@@ -3,13 +3,13 @@
 # the PyPI/OSV advisory data on 2026-10-22: no known vulnerabilities.
 # flask-cors was removed in v13: CORS is implemented in the server itself.
 flask==3.1.3
-gunicorn==26.2.0
-numpy==2.5.4
+gunicorn==27.0.1
+numpy==2.5.5
 
 # Flask's dependencies (previously unpinned, so builds floated)
 werkzeug==3.1.9
 jinja2==3.1.6
 markupsafe==3.0.4
 itsdangerous==2.2.0
-click==8.5.0
+click==8.5.1
 blinker==1.9.0
