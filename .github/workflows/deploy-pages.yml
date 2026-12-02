@@ -46,6 +46,9 @@ jobs:
       contents: read                    # the tests need no write access
     with:
       skip_e2e: ${{ inputs.skip_e2e == true }}
+      # The rehearsal of the build -> deploy artifact hand-off already passed on
+      # the pull request; here the build and deploy jobs below do it for real.
+      skip_release_dry_run: true
 
   build:
     name: Build the site

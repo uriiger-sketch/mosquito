@@ -83,6 +83,21 @@ test('every job runs on a named runner image, never a floating -latest label', (
   assert.deepEqual(loose, [], 'pin runs-on to a versioned image such as ubuntu-24.04');
 });
 
+// ci.yml's release dry run rehearses the deploy's artifact hand-off; it proves
+// nothing unless it uses the very actions the deploy uses, in separate jobs.
+test('the release dry run uses the deploy\'s artifact actions, across two jobs', () => {
+  const all = FILES.map(read).join('\n');
+  for (const action of ['upload-pages-artifact', 'download-artifact']) {
+    const refs = new Set([...all.matchAll(new RegExp(`actions/${action}@([0-9a-f]{40})`, 'g'))].map(m => m[1]));
+    assert.equal(refs.size, 1, `${action} pinned to more than one commit: ${[...refs]}`);
+  }
+  const j = jobs(read('ci.yml'));
+  assert.match(j['release-dry-run-build'], /upload-pages-artifact@/);
+  assert.doesNotMatch(j['release-dry-run-build'], /download-artifact@/);
+  assert.match(j['release-dry-run'], /needs: release-dry-run-build/);
+  assert.match(j['release-dry-run'], /download-artifact@/);
+});
+
 test('no workflow interpolates event data into a shell script', () => {
   for (const f of FILES) {
     assert.doesNotMatch(read(f), /\$\{\{\s*github\.event\./, f);

@@ -21,6 +21,10 @@ on:
         description: Skip the backend image smoke test (not needed to publish the static site)
         type: boolean
         default: false
+      skip_release_dry_run:
+        description: Skip the release packaging rehearsal (the deploy does the real hand-off)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -152,15 +156,22 @@ jobs:
 
   # The deploy (deploy-pages.yml) runs only on main, so its artifact hand-off
   # was never exercised before a merge: an upload-pages-artifact or
-  # download-artifact upgrade that changed the format would first fail on a
-  # production deploy. This job runs the same build -> upload -> download ->
-  # unpack -> special-file check on every push and pull request. Its artifact
-  # name differs from the deploy's `github-pages`: when deploy-pages.yml calls
-  # this workflow both run in one workflow run, where names must be unique.
-  release-dry-run:
-    name: Release packaging dry run
+  # download-artifact upgrade that changed it would first fail on a production
+  # deploy. These two jobs rehearse it on every push and pull request exactly as
+  # the deploy does it: one job builds and uploads, a SEPARATE job downloads,
+  # unpacks and checks, and the content digests must match. (A download in the
+  # uploading job itself once failed straight after the upload: "No artifacts
+  # found for ID".) Skipped when deploy-pages.yml calls this workflow: the
+  # deploy does the real hand-off moments later, so a rehearsal there could only
+  # add a way to block a release. Its artifact name differs from `github-pages`.
+  release-dry-run-build:
+    name: Release dry run (build + upload)
+    if: ${{ !inputs.skip_release_dry_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      artifact: ${{ steps.site.outputs.artifact }}
+      digest: ${{ steps.site.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -173,25 +184,42 @@ jobs:
       - name: Install the minifiers
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      # The artifact name is fixed here and handed to the next job, so
+      # re-running only that job still finds this attempt's upload.
       - name: Build the site
+        id: site
         env:
           SITE_SHA: ${{ github.sha }}
           SITE_RUN: ${{ github.run_number }}
-        run: bash tools/build-site.sh _site
+        run: |
+          set -euo pipefail
+          bash tools/build-site.sh _site
+          digest=$(cd _site && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "artifact=release-dry-run-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "site digest $digest ($(find _site -type f | wc -l) files)"
 
       - name: Upload (as the deploy's build job does)
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
-          name: release-dry-run-${{ github.run_attempt }}
+          name: ${{ steps.site.outputs.artifact }}
 
+  release-dry-run:
+    name: Release dry run (download + unpack, as the deploy job)
+    needs: release-dry-run-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
       - name: Download (as the deploy job does)
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-dry-run-${{ github.run_attempt }}
+          name: ${{ needs.release-dry-run-build.outputs.artifact }}
           path: ${{ runner.temp }}/pages
 
       - name: Unpack and check (as the deploy job does)
+        env:
+          EXPECTED: ${{ needs.release-dry-run-build.outputs.digest }}
         run: |
           set -euo pipefail
           site="$RUNNER_TEMP/release-site"
@@ -199,8 +227,10 @@ jobs:
           tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C "$site"
           odd=$(find "$site" ! -type f ! -type d -print)
           if [ -n "$odd" ]; then echo "::error::symlinks or special files in the artifact:"; echo "$odd"; exit 1; fi
-          diff -r _site "$site"
-          echo "artifact round trip identical: $(find "$site" -type f | wc -l) files"
+          got=$(cd "$site" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "built    $EXPECTED"
+          echo "unpacked $got ($(find "$site" -type f | wc -l) files)"
+          if [ -z "$EXPECTED" ] || [ "$got" != "$EXPECTED" ]; then echo "::error::the unpacked site differs from the built one"; exit 1; fi
 
   docker:
     name: Backend image smoke test
