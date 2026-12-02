@@ -69,6 +69,20 @@ test('the deploy gate includes the backend image test (Railway builds the Docker
   assert.doesNotMatch(read('deploy-pages.yml'), /skip_docker:\s*true/);
 });
 
+// ubuntu-latest moves without notice: in November 2026 it became Ubuntu 26.04,
+// where the pinned Playwright could not install Chromium, and every run failed.
+test('every job runs on a named runner image, never a floating -latest label', () => {
+  const loose = [];
+  for (const f of FILES) {
+    for (const [name, body] of Object.entries(jobs(read(f)))) {
+      if (/^\s+uses:\s*\.\//m.test(body)) continue;          // reusable workflow: its own jobs are checked
+      const m = body.match(/^\s+runs-on:\s*(\S+)\s*$/m);
+      if (!m || !/^ubuntu-\d{2}\.\d{2}$/.test(m[1])) loose.push(`${f}: ${name}: ${m ? m[1] : '(none)'}`);
+    }
+  }
+  assert.deepEqual(loose, [], 'pin runs-on to a versioned image such as ubuntu-24.04');
+});
+
 test('no workflow interpolates event data into a shell script', () => {
   for (const f of FILES) {
     assert.doesNotMatch(read(f), /\$\{\{\s*github\.event\./, f);

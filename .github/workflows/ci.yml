@@ -2,6 +2,12 @@ name: CI
 
 # Runs on every push and pull request, and is reused by deploy-pages.yml
 # (workflow_call), which publishes the site only if these jobs pass.
+#
+# Every job names its runner image (ubuntu-24.04), never ubuntu-latest: in
+# November 2026 GitHub moved ubuntu-latest to Ubuntu 26.04, the pinned
+# Playwright refused to install Chromium there, and every CI run and deploy
+# failed before a single test ran. An OS upgrade is a reviewed one-line change
+# here (tests/workflows.test.js enforces the pin), not a surprise.
 on:
   push:
   pull_request:
@@ -22,7 +28,7 @@ permissions:
 jobs:
   node:
     name: JS unit tests + detector benchmark
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -60,7 +66,7 @@ jobs:
 
   python:
     name: Server tests (Python 3.12)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -84,10 +90,13 @@ jobs:
   e2e:
     name: End-to-end (Playwright, Chromium)
     if: ${{ !inputs.skip_e2e }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      PLAYWRIGHT_VERSION: 1.56.1
+      # Must support the runner image above (1.56.1 could not install on Ubuntu
+      # 26.04; 1.63.0 supports 24.04 and 26.04). Keep it equal to the version
+      # the suite is run with locally, so a local pass means a CI pass.
+      PLAYWRIGHT_VERSION: 1.63.0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -144,7 +153,7 @@ jobs:
   docker:
     name: Backend image smoke test
     if: ${{ !inputs.skip_docker }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

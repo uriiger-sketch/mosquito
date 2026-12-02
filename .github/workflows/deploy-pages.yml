@@ -50,7 +50,7 @@ jobs:
   build:
     name: Build the site
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -91,7 +91,7 @@ jobs:
   deploy:
     name: Publish (release branch + Pages)
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write                   # push the release branch
       pages: write
