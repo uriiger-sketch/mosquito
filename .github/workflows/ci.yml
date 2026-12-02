@@ -150,6 +150,58 @@ jobs:
           bash tools/build-site.sh "$RUNNER_TEMP/site" > /dev/null
           SITE_ROOT="$RUNNER_TEMP/site" node --test --test-concurrency=1 tests/e2e/detection.e2e.js
 
+  # The deploy (deploy-pages.yml) runs only on main, so its artifact hand-off
+  # was never exercised before a merge: an upload-pages-artifact or
+  # download-artifact upgrade that changed the format would first fail on a
+  # production deploy. This job runs the same build -> upload -> download ->
+  # unpack -> special-file check on every push and pull request. Its artifact
+  # name differs from the deploy's `github-pages`: when deploy-pages.yml calls
+  # this workflow both run in one workflow run, where names must be unique.
+  release-dry-run:
+    name: Release packaging dry run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install the minifiers
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build the site
+        env:
+          SITE_SHA: ${{ github.sha }}
+          SITE_RUN: ${{ github.run_number }}
+        run: bash tools/build-site.sh _site
+
+      - name: Upload (as the deploy's build job does)
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+          name: release-dry-run-${{ github.run_attempt }}
+
+      - name: Download (as the deploy job does)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-dry-run-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pages
+
+      - name: Unpack and check (as the deploy job does)
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/release-site"
+          mkdir -p "$site"
+          tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C "$site"
+          odd=$(find "$site" ! -type f ! -type d -print)
+          if [ -n "$odd" ]; then echo "::error::symlinks or special files in the artifact:"; echo "$odd"; exit 1; fi
+          diff -r _site "$site"
+          echo "artifact round trip identical: $(find "$site" -type f | wc -l) files"
+
   docker:
     name: Backend image smoke test
     if: ${{ !inputs.skip_docker }}
