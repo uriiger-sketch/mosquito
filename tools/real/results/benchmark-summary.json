@@ -1,0 +1,4506 @@
+{
+ "version": "a54b04943b",
+ "notes": [
+  "humbugdb: no audio directory /home/user/mosquito-real-data/humbugdb/audio (Zenodo 4904800 not downloaded)",
+  "humbugdb-github (MozzBNN copies of 4 HumBugDB recordings): 165 segments",
+  "classification-platform: An. arabiensis, 7 pieces of ≤ 5 s",
+  "humbug-culex: 94 crowd-labelled episodes in 36 recordings (genus only)",
+  "biodcase: 271380 labelled clips",
+  "abuzz: 3517 windows of 5 s from 300 recordings (4.89 h)",
+  "--max-per-stratum 500 (biodcase): 10701 of 275163 clips kept (seeded random subset per dataset × species × sex × site)"
+ ],
+ "sets": {
+  "acoustic": {
+   "key": "acoustic",
+   "label": "All acoustic labelled clips (microphone/phone; BioDCASE separately)",
+   "clips": 3783,
+   "clipsWithF0": 2772,
+   "recordings": 274,
+   "sites": [
+    "CDC insect cultures, Atlanta",
+    "Oxford Zoology",
+    "unknown (HumBug)",
+    "HumBug Culex culture (MFCC_features)",
+    "Auburn University",
+    "UC Davis",
+    "Abuzz phone-comparison lab (unnamed)",
+    "San Mateo County MVCD"
+   ],
+   "tasks": {
+    "genus": {
+     "loc": {
+      "n": 2772,
+      "k": 3,
+      "acc": 0.20418,
+      "bacc": 0.32955,
+      "recall": {
+       "Aedes": 0.82185,
+       "Anopheles": 0.018008,
+       "Culex": 0.14879
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 489,
+        "Anopheles": 10,
+        "Culex": 29,
+        "Culiseta": 10,
+        "Toxorhynchites": 57
+       },
+       "Anopheles": {
+        "Aedes": 1766,
+        "Anopheles": 34,
+        "Culex": 69,
+        "Culiseta": 15,
+        "Toxorhynchites": 4
+       },
+       "Culex": {
+        "Aedes": 118,
+        "Anopheles": 32,
+        "Culex": 43,
+        "Culiseta": 82,
+        "Toxorhynchites": 14
+       }
+      },
+      "recordings": 274,
+      "sites": 8,
+      "accCiRecording": {
+       "lo": 0.12302,
+       "hi": 0.29449,
+       "B": 2000,
+       "groups": 274
+      },
+      "accCiSite": {
+       "lo": 0.04169,
+       "hi": 0.36231,
+       "B": 2000,
+       "groups": 8
+      },
+      "baccCiRecording": {
+       "lo": 0.2799,
+       "hi": 0.36652,
+       "B": 500,
+       "groups": 274
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.52084,
+       "majority": "Anopheles",
+       "majorityAcc": 0.6811
+      }
+     },
+     "none": {
+      "n": 2772,
+      "k": 3,
+      "acc": 0.19553,
+      "bacc": 0.29168,
+      "recall": {
+       "Aedes": 0.82857,
+       "Anopheles": 0.022246,
+       "Culex": 0.024221
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 493,
+        "Anopheles": 21,
+        "Culex": 14,
+        "Culiseta": 10,
+        "Toxorhynchites": 57
+       },
+       "Anopheles": {
+        "Aedes": 1777,
+        "Anopheles": 42,
+        "Culex": 50,
+        "Culiseta": 15,
+        "Toxorhynchites": 4
+       },
+       "Culex": {
+        "Aedes": 150,
+        "Anopheles": 48,
+        "Culex": 7,
+        "Culiseta": 67,
+        "Toxorhynchites": 17
+       }
+      },
+      "recordings": 274,
+      "sites": 8,
+      "accCiRecording": {
+       "lo": 0.1136,
+       "hi": 0.28712,
+       "B": 2000,
+       "groups": 274
+      },
+      "accCiSite": {
+       "lo": 0.027891,
+       "hi": 0.36015,
+       "B": 2000,
+       "groups": 8
+      },
+      "baccCiRecording": {
+       "lo": 0.248,
+       "hi": 0.3209,
+       "B": 500,
+       "groups": 274
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.52084,
+       "majority": "Anopheles",
+       "majorityAcc": 0.6811
+      }
+     }
+    },
+    "species": {
+     "loc": {
+      "n": 2177,
+      "k": 6,
+      "acc": 0.041341,
+      "bacc": 0.081225,
+      "recall": {
+       "aedes_aegypti": 0.048433,
+       "aedes_albopictus": 0.14754,
+       "anopheles": 0.0044199,
+       "anopheles_stephensi": 0,
+       "culex": 0,
+       "culex_pipiens": 0.28696
+      },
+      "confusion": {
+       "aedes_aegypti": {
+        "aedes_aegypti": 17,
+        "aedes_albopictus": 25,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 56,
+        "anopheles": 0,
+        "anopheles_stephensi": 1,
+        "culex": 10,
+        "culex_pipiens": 170,
+        "culiseta_annulata": 16,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 56
+       },
+       "aedes_albopictus": {
+        "aedes_aegypti": 77,
+        "aedes_albopictus": 36,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 14,
+        "anopheles": 0,
+        "anopheles_stephensi": 0,
+        "culex": 16,
+        "culex_pipiens": 99,
+        "culiseta_annulata": 1,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 1
+       },
+       "anopheles": {
+        "aedes_aegypti": 128,
+        "aedes_albopictus": 44,
+        "aedes_japonicus": 3,
+        "aedes_vexans": 320,
+        "anopheles": 4,
+        "anopheles_stephensi": 2,
+        "culex": 47,
+        "culex_pipiens": 316,
+        "culiseta_annulata": 9,
+        "mansonia_uniformis": 17,
+        "ochlerotatus_caspius": 13,
+        "toxorhynchites": 2
+       },
+       "anopheles_stephensi": {
+        "aedes_aegypti": 161,
+        "aedes_albopictus": 43,
+        "aedes_japonicus": 88,
+        "aedes_vexans": 13,
+        "anopheles": 4,
+        "anopheles_stephensi": 0,
+        "culex": 3,
+        "culex_pipiens": 52,
+        "culiseta_annulata": 5,
+        "mansonia_uniformis": 32,
+        "ochlerotatus_caspius": 16,
+        "toxorhynchites": 1
+       },
+       "culex": {
+        "aedes_aegypti": 4,
+        "aedes_albopictus": 2,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 20,
+        "anopheles": 0,
+        "anopheles_stephensi": 15,
+        "culex": 0,
+        "culex_pipiens": 21,
+        "culiseta_annulata": 70,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 12
+       },
+       "culex_pipiens": {
+        "aedes_aegypti": 0,
+        "aedes_albopictus": 0,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 66,
+        "anopheles": 2,
+        "anopheles_stephensi": 5,
+        "culex": 0,
+        "culex_pipiens": 33,
+        "culiseta_annulata": 8,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 1
+       }
+      },
+      "recordings": 171,
+      "sites": 7,
+      "accCiRecording": {
+       "lo": 0.018798,
+       "hi": 0.073604,
+       "B": 2000,
+       "groups": 171
+      },
+      "accCiSite": {
+       "lo": 0.0038357,
+       "hi": 0.11244,
+       "B": 2000,
+       "groups": 7
+      },
+      "baccCiRecording": {
+       "lo": 0.045669,
+       "hi": 0.12235,
+       "B": 500,
+       "groups": 171
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.2554,
+       "majority": "anopheles",
+       "majorityAcc": 0.41571
+      }
+     },
+     "none": {
+      "n": 2177,
+      "k": 6,
+      "acc": 0.033073,
+      "bacc": 0.049068,
+      "recall": {
+       "aedes_aegypti": 0.048433,
+       "aedes_albopictus": 0.13525,
+       "anopheles": 0.0099448,
+       "anopheles_stephensi": 0,
+       "culex": 0.048611,
+       "culex_pipiens": 0.052174
+      },
+      "confusion": {
+       "aedes_aegypti": {
+        "aedes_aegypti": 17,
+        "aedes_albopictus": 7,
+        "aedes_japonicus": 19,
+        "aedes_vexans": 29,
+        "anopheles": 3,
+        "anopheles_stephensi": 2,
+        "culex": 10,
+        "culex_pipiens": 77,
+        "culiseta_annulata": 16,
+        "mansonia_uniformis": 72,
+        "ochlerotatus_caspius": 43,
+        "toxorhynchites": 56
+       },
+       "aedes_albopictus": {
+        "aedes_aegypti": 77,
+        "aedes_albopictus": 33,
+        "aedes_japonicus": 3,
+        "aedes_vexans": 7,
+        "anopheles": 6,
+        "anopheles_stephensi": 0,
+        "culex": 10,
+        "culex_pipiens": 58,
+        "culiseta_annulata": 1,
+        "mansonia_uniformis": 38,
+        "ochlerotatus_caspius": 10,
+        "toxorhynchites": 1
+       },
+       "anopheles": {
+        "aedes_aegypti": 128,
+        "aedes_albopictus": 44,
+        "aedes_japonicus": 3,
+        "aedes_vexans": 220,
+        "anopheles": 9,
+        "anopheles_stephensi": 3,
+        "culex": 41,
+        "culex_pipiens": 126,
+        "culiseta_annulata": 9,
+        "mansonia_uniformis": 171,
+        "ochlerotatus_caspius": 149,
+        "toxorhynchites": 2
+       },
+       "anopheles_stephensi": {
+        "aedes_aegypti": 161,
+        "aedes_albopictus": 43,
+        "aedes_japonicus": 88,
+        "aedes_vexans": 13,
+        "anopheles": 4,
+        "anopheles_stephensi": 0,
+        "culex": 3,
+        "culex_pipiens": 52,
+        "culiseta_annulata": 5,
+        "mansonia_uniformis": 32,
+        "ochlerotatus_caspius": 16,
+        "toxorhynchites": 1
+       },
+       "culex": {
+        "aedes_aegypti": 10,
+        "aedes_albopictus": 2,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 8,
+        "anopheles": 10,
+        "anopheles_stephensi": 17,
+        "culex": 7,
+        "culex_pipiens": 10,
+        "culiseta_annulata": 56,
+        "mansonia_uniformis": 5,
+        "ochlerotatus_caspius": 4,
+        "toxorhynchites": 15
+       },
+       "culex_pipiens": {
+        "aedes_aegypti": 0,
+        "aedes_albopictus": 0,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 23,
+        "anopheles": 3,
+        "anopheles_stephensi": 5,
+        "culex": 6,
+        "culex_pipiens": 6,
+        "culiseta_annulata": 8,
+        "mansonia_uniformis": 18,
+        "ochlerotatus_caspius": 45,
+        "toxorhynchites": 1
+       }
+      },
+      "recordings": 171,
+      "sites": 7,
+      "accCiRecording": {
+       "lo": 0.015363,
+       "hi": 0.06018,
+       "B": 2000,
+       "groups": 171
+      },
+      "accCiSite": {
+       "lo": 0.0055914,
+       "hi": 0.05343,
+       "B": 2000,
+       "groups": 7
+      },
+      "baccCiRecording": {
+       "lo": 0.024345,
+       "hi": 0.077935,
+       "B": 500,
+       "groups": 171
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.2554,
+       "majority": "anopheles",
+       "majorityAcc": 0.41571
+      }
+     }
+    },
+    "sex": {
+     "loc": {
+      "n": 21,
+      "k": 2,
+      "acc": 0.47619,
+      "bacc": 0.5,
+      "recall": {
+       "female": 1,
+       "male": 0
+      },
+      "confusion": {
+       "female": {
+        "female": 10,
+        "male": 0
+       },
+       "male": {
+        "female": 11,
+        "male": 0
+       }
+      },
+      "recordings": 1,
+      "sites": 1,
+      "accCiRecording": null,
+      "accCiSite": null,
+      "baccCiRecording": null,
+      "chance": {
+       "uniform": 0.5,
+       "prior": 0.50113,
+       "majority": "male",
+       "majorityAcc": 0.52381
+      }
+     },
+     "none": {
+      "n": 21,
+      "k": 2,
+      "acc": 0.47619,
+      "bacc": 0.5,
+      "recall": {
+       "female": 1,
+       "male": 0
+      },
+      "confusion": {
+       "female": {
+        "female": 10,
+        "male": 0
+       },
+       "male": {
+        "female": 11,
+        "male": 0
+       }
+      },
+      "recordings": 1,
+      "sites": 1,
+      "accCiRecording": null,
+      "accCiSite": null,
+      "baccCiRecording": null,
+      "chance": {
+       "uniform": 0.5,
+       "prior": 0.50113,
+       "majority": "male",
+       "majorityAcc": 0.52381
+      }
+     }
+    }
+   },
+   "recordingLevel": {
+    "genus": {
+     "loc": {
+      "n": 276,
+      "k": 3,
+      "acc": 0.097826,
+      "bacc": 0.25369,
+      "accCiSite": {
+       "lo": 0.015264,
+       "hi": 0.36847,
+       "B": 2000,
+       "groups": 8
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.60305,
+       "majority": "Anopheles",
+       "majorityAcc": 0.75725
+      },
+      "sites": 8
+     },
+     "none": {
+      "n": 276,
+      "k": 3,
+      "acc": 0.10507,
+      "bacc": 0.27221,
+      "accCiSite": {
+       "lo": 0.022899,
+       "hi": 0.37302,
+       "B": 2000,
+       "groups": 8
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.60305,
+       "majority": "Anopheles",
+       "majorityAcc": 0.75725
+      },
+      "sites": 8
+     }
+    },
+    "species": {
+     "loc": {
+      "n": 173,
+      "k": 6,
+      "acc": 0.034682,
+      "bacc": 0.080208,
+      "accCiSite": {
+       "lo": 0.013984,
+       "hi": 0.11111,
+       "B": 2000,
+       "groups": 7
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.27428,
+       "majority": "anopheles",
+       "majorityAcc": 0.36994
+      },
+      "sites": 7
+     },
+     "none": {
+      "n": 173,
+      "k": 6,
+      "acc": 0.028902,
+      "bacc": 0.052431,
+      "accCiSite": {
+       "lo": 0.013274,
+       "hi": 0.083333,
+       "B": 2000,
+       "groups": 7
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.27428,
+       "majority": "anopheles",
+       "majorityAcc": 0.36994
+      },
+      "sites": 7
+     }
+    },
+    "sex": {
+     "loc": {
+      "n": 2,
+      "k": 2,
+      "acc": 0.5,
+      "bacc": 0.5,
+      "accCiSite": null,
+      "chance": {
+       "uniform": 0.5,
+       "prior": 0.5,
+       "majority": "female",
+       "majorityAcc": 0.5
+      },
+      "sites": 1
+     },
+     "none": {
+      "n": 2,
+      "k": 2,
+      "acc": 0.5,
+      "bacc": 0.5,
+      "accCiSite": null,
+      "chance": {
+       "uniform": 0.5,
+       "prior": 0.5,
+       "majority": "female",
+       "majorityAcc": 0.5
+      },
+      "sites": 1
+     }
+    }
+   },
+   "reportable": 0.98737,
+   "named": 0.049062,
+   "genusAccReportable": 0.19803,
+   "perSite": [
+    {
+     "site": "CDC insect cultures, Atlanta",
+     "clips": 1289,
+     "recordings": 47,
+     "genusLoc": 0.33825,
+     "genusNone": 0.34523,
+     "genera": [
+      "Aedes",
+      "Culex",
+      "Anopheles"
+     ],
+     "species": 0.041893,
+     "f0": {
+      "n": 1289,
+      "median": 575.02,
+      "q25": 537.3,
+      "q75": 604.91,
+      "q05": 475.72,
+      "q95": 660.68,
+      "lnMedian": 6.3544,
+      "lnRobustSD": 0.082522,
+      "lnIqrSD": 0.087857,
+      "lnMean": 6.3356,
+      "lnSD": 0.12152
+     }
+    },
+    {
+     "site": "Oxford Zoology",
+     "clips": 38,
+     "recordings": 1,
+     "genusLoc": 0.34211,
+     "genusNone": 0.026316,
+     "genera": [
+      "Culex"
+     ],
+     "species": 0.052632,
+     "f0": {
+      "n": 38,
+      "median": 495.43,
+      "q25": 402.14,
+      "q75": 597.86,
+      "q05": 306.35,
+      "q95": 619.92,
+      "lnMedian": 6.2052,
+      "lnRobustSD": 0.28233,
+      "lnIqrSD": 0.29397,
+      "lnMean": 6.1612,
+      "lnSD": 0.23787
+     }
+    },
+    {
+     "site": "unknown (HumBug)",
+     "clips": 5,
+     "recordings": 1,
+     "genusLoc": 1,
+     "genusNone": 1,
+     "genera": [
+      "Anopheles"
+     ],
+     "species": 0.8,
+     "f0": {
+      "n": 5,
+      "median": 421.45,
+      "q25": 418.58,
+      "q75": 426.89,
+      "q05": 415.08,
+      "q95": 430.78,
+      "lnMedian": 6.0437,
+      "lnRobustSD": 0.019005,
+      "lnIqrSD": 0.014584,
+      "lnMean": 6.0463,
+      "lnSD": 0.016289
+     }
+    },
+    {
+     "site": "HumBug Culex culture (MFCC_features)",
+     "clips": 30,
+     "recordings": 16,
+     "genusLoc": 0,
+     "genusNone": 0,
+     "genera": [
+      "Culex"
+     ],
+     "species": null,
+     "f0": {
+      "n": 30,
+      "median": 494.54,
+      "q25": 341.12,
+      "q75": 660.17,
+      "q05": 325.78,
+      "q95": 700.72,
+      "lnMedian": 6.2035,
+      "lnRobustSD": 0.51031,
+      "lnIqrSD": 0.48946,
+      "lnMean": 6.1495,
+      "lnSD": 0.33682
+     }
+    },
+    {
+     "site": "Auburn University",
+     "clips": 58,
+     "recordings": 5,
+     "genusLoc": 0.86207,
+     "genusNone": 0.91379,
+     "genera": [
+      "Aedes"
+     ],
+     "species": 0.017241,
+     "f0": {
+      "n": 58,
+      "median": 539.71,
+      "q25": 509.64,
+      "q75": 556.86,
+      "q05": 445.32,
+      "q95": 607.29,
+      "lnMedian": 6.291,
+      "lnRobustSD": 0.068157,
+      "lnIqrSD": 0.065683,
+      "lnMean": 6.2751,
+      "lnSD": 0.15405
+     }
+    },
+    {
+     "site": "UC Davis",
+     "clips": 73,
+     "recordings": 7,
+     "genusLoc": 0.082192,
+     "genusNone": 0.082192,
+     "genera": [
+      "Aedes"
+     ],
+     "species": 0,
+     "f0": {
+      "n": 73,
+      "median": 302.42,
+      "q25": 299.48,
+      "q75": 356.8,
+      "q05": 293.01,
+      "q95": 494.07,
+      "lnMedian": 5.7118,
+      "lnRobustSD": 0.031604,
+      "lnIqrSD": 0.12983,
+      "lnMean": 5.8085,
+      "lnSD": 0.19183
+     }
+    },
+    {
+     "site": "Abuzz phone-comparison lab (unnamed)",
+     "clips": 1065,
+     "recordings": 179,
+     "genusLoc": 0.024413,
+     "genusNone": 0.024413,
+     "genera": [
+      "Anopheles"
+     ],
+     "species": 0,
+     "f0": {
+      "n": 1065,
+      "median": 620.55,
+      "q25": 570.77,
+      "q75": 735.26,
+      "q05": 464.02,
+      "q95": 876.85,
+      "lnMedian": 6.4306,
+      "lnRobustSD": 0.15945,
+      "lnIqrSD": 0.18773,
+      "lnMean": 6.4506,
+      "lnSD": 0.19386
+     }
+    },
+    {
+     "site": "San Mateo County MVCD",
+     "clips": 214,
+     "recordings": 18,
+     "genusLoc": 0.14019,
+     "genusNone": 0.028037,
+     "genera": [
+      "Culex"
+     ],
+     "species": 0.051402,
+     "f0": {
+      "n": 214,
+      "median": 476.9,
+      "q25": 350.8,
+      "q75": 544.66,
+      "q05": 309.27,
+      "q95": 576.27,
+      "lnMedian": 6.1673,
+      "lnRobustSD": 0.27458,
+      "lnIqrSD": 0.32612,
+      "lnMean": 6.0824,
+      "lnSD": 0.23102
+     }
+    }
+   ],
+   "fitted": {
+    "genus": {
+     "recording": {
+      "groups": 274,
+      "n": 2772,
+      "k": 3,
+      "acc": 0.59343,
+      "bacc": 0.43989,
+      "nSeen": 2772,
+      "accSeen": 0.59343,
+      "baccSeen": 0.43989,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.51584,
+       "majority": 0.6811,
+       "n": 2772
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 28,
+        "Anopheles": 461,
+        "Culex": 106
+       },
+       "Anopheles": {
+        "Aedes": 282,
+        "Anopheles": 1475,
+        "Culex": 131
+       },
+       "Culex": {
+        "Aedes": 22,
+        "Anopheles": 125,
+        "Culex": 142
+       }
+      }
+     },
+     "site": {
+      "groups": 8,
+      "n": 2772,
+      "k": 3,
+      "acc": 0.49495,
+      "bacc": 0.3868,
+      "nSeen": 2772,
+      "accSeen": 0.49495,
+      "baccSeen": 0.3868,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.42842,
+       "majority": 0.6811,
+       "n": 2772
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 28,
+        "Anopheles": 459,
+        "Culex": 108
+       },
+       "Anopheles": {
+        "Aedes": 387,
+        "Anopheles": 1207,
+        "Culex": 294
+       },
+       "Culex": {
+        "Aedes": 27,
+        "Anopheles": 125,
+        "Culex": 137
+       }
+      }
+     },
+     "device": {
+      "groups": 13,
+      "n": 2772,
+      "k": 3,
+      "acc": 0.60065,
+      "bacc": 0.4874,
+      "nSeen": 2772,
+      "accSeen": 0.60065,
+      "baccSeen": 0.4874,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.51068,
+       "majority": 0.6811,
+       "n": 2772
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 135,
+        "Anopheles": 341,
+        "Culex": 119
+       },
+       "Anopheles": {
+        "Aedes": 261,
+        "Anopheles": 1385,
+        "Culex": 242
+       },
+       "Culex": {
+        "Aedes": 16,
+        "Anopheles": 128,
+        "Culex": 145
+       }
+      }
+     }
+    },
+    "species": {
+     "recording": {
+      "groups": 258,
+      "n": 2742,
+      "k": 9,
+      "acc": 0.24763,
+      "bacc": 0.23734,
+      "nSeen": 2742,
+      "accSeen": 0.24763,
+      "baccSeen": 0.23734,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.12272,
+       "majority": 0.1911,
+       "n": 2742
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 41,
+        "Anopheles arabiensis": 10,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 178,
+        "Anopheles minimus": 11,
+        "Anopheles stephensi": 14,
+        "Culex pipiens": 19,
+        "Culex quinquefasciatus": 78
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 65,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 126,
+        "Anopheles minimus": 2,
+        "Anopheles stephensi": 27,
+        "Culex pipiens": 12,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 69,
+        "Anopheles arabiensis": 15,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 129,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 31,
+        "Culex pipiens": 123,
+        "Culex quinquefasciatus": 14
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 19,
+        "Anopheles arabiensis": 14,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 48,
+        "Anopheles minimus": 34,
+        "Anopheles stephensi": 21,
+        "Culex pipiens": 33,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 121,
+        "Anopheles arabiensis": 16,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 337,
+        "Anopheles minimus": 2,
+        "Anopheles stephensi": 6,
+        "Culex pipiens": 29,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 90,
+        "Anopheles arabiensis": 6,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 85,
+        "Anopheles minimus": 127,
+        "Anopheles stephensi": 49,
+        "Culex pipiens": 18,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 183,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 84,
+        "Anopheles minimus": 109,
+        "Anopheles stephensi": 23,
+        "Culex pipiens": 5,
+        "Culex quinquefasciatus": 10
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 1,
+        "Anopheles arabiensis": 5,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 79,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 13,
+        "Culex quinquefasciatus": 17
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 14,
+        "Anopheles arabiensis": 3,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 19,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 1,
+        "Culex pipiens": 8,
+        "Culex quinquefasciatus": 99
+       }
+      }
+     },
+     "site": {
+      "groups": 7,
+      "n": 2742,
+      "k": 9,
+      "acc": 0.17505,
+      "bacc": 0.13487,
+      "nSeen": 1400,
+      "accSeen": 0.34286,
+      "baccSeen": 0.30347,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.031444,
+       "majority": 0.029905,
+       "n": 2742
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 2,
+        "Anopheles arabiensis": 10,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 210,
+        "Anopheles minimus": 11,
+        "Anopheles stephensi": 23,
+        "Culex pipiens": 19,
+        "Culex quinquefasciatus": 76
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 0,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 141,
+        "Anopheles minimus": 2,
+        "Anopheles stephensi": 78,
+        "Culex pipiens": 13,
+        "Culex quinquefasciatus": 3
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 0,
+        "Anopheles arabiensis": 1,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 157,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 70,
+        "Culex pipiens": 140,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 34,
+        "Aedes albopictus": 39,
+        "Anopheles arabiensis": 14,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 49,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 33,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 2,
+        "Aedes albopictus": 19,
+        "Anopheles arabiensis": 16,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 420,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 25,
+        "Culex pipiens": 35,
+        "Culex quinquefasciatus": 7
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 130,
+        "Aedes albopictus": 126,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 94,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 18,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 105,
+        "Aedes albopictus": 196,
+        "Anopheles arabiensis": 6,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 96,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 5,
+        "Culex quinquefasciatus": 10
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 6,
+        "Aedes albopictus": 1,
+        "Anopheles arabiensis": 16,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 80,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 0,
+        "Culex quinquefasciatus": 12
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 43,
+        "Aedes albopictus": 9,
+        "Anopheles arabiensis": 5,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 20,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 5,
+        "Culex pipiens": 3,
+        "Culex quinquefasciatus": 59
+       }
+      }
+     },
+     "device": {
+      "groups": 12,
+      "n": 2742,
+      "k": 9,
+      "acc": 0.25456,
+      "bacc": 0.26456,
+      "nSeen": 2742,
+      "accSeen": 0.25456,
+      "baccSeen": 0.26456,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.11931,
+       "majority": 0.13786,
+       "n": 2742
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 4,
+        "Aedes albopictus": 26,
+        "Anopheles arabiensis": 16,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 166,
+        "Anopheles minimus": 11,
+        "Anopheles stephensi": 14,
+        "Culex pipiens": 36,
+        "Culex quinquefasciatus": 78
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 21,
+        "Aedes albopictus": 77,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 83,
+        "Anopheles minimus": 2,
+        "Anopheles stephensi": 25,
+        "Culex pipiens": 23,
+        "Culex quinquefasciatus": 9
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 7,
+        "Aedes albopictus": 56,
+        "Anopheles arabiensis": 63,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 74,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 35,
+        "Culex pipiens": 132,
+        "Culex quinquefasciatus": 14
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 17,
+        "Anopheles arabiensis": 15,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 38,
+        "Anopheles minimus": 35,
+        "Anopheles stephensi": 21,
+        "Culex pipiens": 41,
+        "Culex quinquefasciatus": 14
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 19,
+        "Aedes albopictus": 76,
+        "Anopheles arabiensis": 25,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 265,
+        "Anopheles minimus": 3,
+        "Anopheles stephensi": 4,
+        "Culex pipiens": 119,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 5,
+        "Aedes albopictus": 86,
+        "Anopheles arabiensis": 9,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 81,
+        "Anopheles minimus": 130,
+        "Anopheles stephensi": 45,
+        "Culex pipiens": 19,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 8,
+        "Aedes albopictus": 170,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 84,
+        "Anopheles minimus": 108,
+        "Anopheles stephensi": 26,
+        "Culex pipiens": 8,
+        "Culex quinquefasciatus": 10
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 1,
+        "Anopheles arabiensis": 8,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 56,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 33,
+        "Culex quinquefasciatus": 17
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 15,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 17,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 1,
+        "Culex pipiens": 7,
+        "Culex quinquefasciatus": 100
+       }
+      }
+     }
+    },
+    "sex": {}
+   }
+  },
+  "albert9": {
+   "key": "albert9",
+   "label": "Albert's challenge: the nine BioDCASE vector species (Aedes, Anopheles, Culex), HumBug + Abuzz recordings",
+   "clips": 3689,
+   "clipsWithF0": 2742,
+   "recordings": 258,
+   "sites": [
+    "CDC insect cultures, Atlanta",
+    "Oxford Zoology",
+    "unknown (HumBug)",
+    "Auburn University",
+    "UC Davis",
+    "Abuzz phone-comparison lab (unnamed)",
+    "San Mateo County MVCD"
+   ],
+   "tasks": {
+    "genus": {
+     "loc": {
+      "n": 2742,
+      "k": 3,
+      "acc": 0.20642,
+      "bacc": 0.33529,
+      "recall": {
+       "Aedes": 0.82185,
+       "Anopheles": 0.018008,
+       "Culex": 0.16602
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 489,
+        "Anopheles": 10,
+        "Culex": 29,
+        "Culiseta": 10,
+        "Toxorhynchites": 57
+       },
+       "Anopheles": {
+        "Aedes": 1766,
+        "Anopheles": 34,
+        "Culex": 69,
+        "Culiseta": 15,
+        "Toxorhynchites": 4
+       },
+       "Culex": {
+        "Aedes": 102,
+        "Anopheles": 32,
+        "Culex": 43,
+        "Culiseta": 69,
+        "Toxorhynchites": 13
+       }
+      },
+      "recordings": 258,
+      "sites": 7,
+      "accCiRecording": {
+       "lo": 0.12592,
+       "hi": 0.29259,
+       "B": 2000,
+       "groups": 258
+      },
+      "accCiSite": {
+       "lo": 0.044216,
+       "hi": 0.38633,
+       "B": 2000,
+       "groups": 7
+      },
+      "baccCiRecording": {
+       "lo": 0.28521,
+       "hi": 0.37409,
+       "B": 500,
+       "groups": 258
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.53011,
+       "majority": "Anopheles",
+       "majorityAcc": 0.68855
+      }
+     },
+     "none": {
+      "n": 2742,
+      "k": 3,
+      "acc": 0.19767,
+      "bacc": 0.29261,
+      "recall": {
+       "Aedes": 0.82857,
+       "Anopheles": 0.022246,
+       "Culex": 0.027027
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 493,
+        "Anopheles": 21,
+        "Culex": 14,
+        "Culiseta": 10,
+        "Toxorhynchites": 57
+       },
+       "Anopheles": {
+        "Aedes": 1777,
+        "Anopheles": 42,
+        "Culex": 50,
+        "Culiseta": 15,
+        "Toxorhynchites": 4
+       },
+       "Culex": {
+        "Aedes": 134,
+        "Anopheles": 48,
+        "Culex": 7,
+        "Culiseta": 54,
+        "Toxorhynchites": 16
+       }
+      },
+      "recordings": 258,
+      "sites": 7,
+      "accCiRecording": {
+       "lo": 0.11483,
+       "hi": 0.2844,
+       "B": 2000,
+       "groups": 258
+      },
+      "accCiSite": {
+       "lo": 0.028369,
+       "hi": 0.36347,
+       "B": 2000,
+       "groups": 7
+      },
+      "baccCiRecording": {
+       "lo": 0.24747,
+       "hi": 0.32145,
+       "B": 500,
+       "groups": 258
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.53011,
+       "majority": "Anopheles",
+       "majorityAcc": 0.68855
+      }
+     }
+    },
+    "species": {
+     "loc": {
+      "n": 2177,
+      "k": 6,
+      "acc": 0.041341,
+      "bacc": 0.081225,
+      "recall": {
+       "aedes_aegypti": 0.048433,
+       "aedes_albopictus": 0.14754,
+       "anopheles": 0.0044199,
+       "anopheles_stephensi": 0,
+       "culex": 0,
+       "culex_pipiens": 0.28696
+      },
+      "confusion": {
+       "aedes_aegypti": {
+        "aedes_aegypti": 17,
+        "aedes_albopictus": 25,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 56,
+        "anopheles": 0,
+        "anopheles_stephensi": 1,
+        "culex": 10,
+        "culex_pipiens": 170,
+        "culiseta_annulata": 16,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 56
+       },
+       "aedes_albopictus": {
+        "aedes_aegypti": 77,
+        "aedes_albopictus": 36,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 14,
+        "anopheles": 0,
+        "anopheles_stephensi": 0,
+        "culex": 16,
+        "culex_pipiens": 99,
+        "culiseta_annulata": 1,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 1
+       },
+       "anopheles": {
+        "aedes_aegypti": 128,
+        "aedes_albopictus": 44,
+        "aedes_japonicus": 3,
+        "aedes_vexans": 320,
+        "anopheles": 4,
+        "anopheles_stephensi": 2,
+        "culex": 47,
+        "culex_pipiens": 316,
+        "culiseta_annulata": 9,
+        "mansonia_uniformis": 17,
+        "ochlerotatus_caspius": 13,
+        "toxorhynchites": 2
+       },
+       "anopheles_stephensi": {
+        "aedes_aegypti": 161,
+        "aedes_albopictus": 43,
+        "aedes_japonicus": 88,
+        "aedes_vexans": 13,
+        "anopheles": 4,
+        "anopheles_stephensi": 0,
+        "culex": 3,
+        "culex_pipiens": 52,
+        "culiseta_annulata": 5,
+        "mansonia_uniformis": 32,
+        "ochlerotatus_caspius": 16,
+        "toxorhynchites": 1
+       },
+       "culex": {
+        "aedes_aegypti": 4,
+        "aedes_albopictus": 2,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 20,
+        "anopheles": 0,
+        "anopheles_stephensi": 15,
+        "culex": 0,
+        "culex_pipiens": 21,
+        "culiseta_annulata": 70,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 12
+       },
+       "culex_pipiens": {
+        "aedes_aegypti": 0,
+        "aedes_albopictus": 0,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 66,
+        "anopheles": 2,
+        "anopheles_stephensi": 5,
+        "culex": 0,
+        "culex_pipiens": 33,
+        "culiseta_annulata": 8,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 1
+       }
+      },
+      "recordings": 171,
+      "sites": 7,
+      "accCiRecording": {
+       "lo": 0.018798,
+       "hi": 0.073604,
+       "B": 2000,
+       "groups": 171
+      },
+      "accCiSite": {
+       "lo": 0.0038357,
+       "hi": 0.11244,
+       "B": 2000,
+       "groups": 7
+      },
+      "baccCiRecording": {
+       "lo": 0.045669,
+       "hi": 0.12235,
+       "B": 500,
+       "groups": 171
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.2554,
+       "majority": "anopheles",
+       "majorityAcc": 0.41571
+      }
+     },
+     "none": {
+      "n": 2177,
+      "k": 6,
+      "acc": 0.033073,
+      "bacc": 0.049068,
+      "recall": {
+       "aedes_aegypti": 0.048433,
+       "aedes_albopictus": 0.13525,
+       "anopheles": 0.0099448,
+       "anopheles_stephensi": 0,
+       "culex": 0.048611,
+       "culex_pipiens": 0.052174
+      },
+      "confusion": {
+       "aedes_aegypti": {
+        "aedes_aegypti": 17,
+        "aedes_albopictus": 7,
+        "aedes_japonicus": 19,
+        "aedes_vexans": 29,
+        "anopheles": 3,
+        "anopheles_stephensi": 2,
+        "culex": 10,
+        "culex_pipiens": 77,
+        "culiseta_annulata": 16,
+        "mansonia_uniformis": 72,
+        "ochlerotatus_caspius": 43,
+        "toxorhynchites": 56
+       },
+       "aedes_albopictus": {
+        "aedes_aegypti": 77,
+        "aedes_albopictus": 33,
+        "aedes_japonicus": 3,
+        "aedes_vexans": 7,
+        "anopheles": 6,
+        "anopheles_stephensi": 0,
+        "culex": 10,
+        "culex_pipiens": 58,
+        "culiseta_annulata": 1,
+        "mansonia_uniformis": 38,
+        "ochlerotatus_caspius": 10,
+        "toxorhynchites": 1
+       },
+       "anopheles": {
+        "aedes_aegypti": 128,
+        "aedes_albopictus": 44,
+        "aedes_japonicus": 3,
+        "aedes_vexans": 220,
+        "anopheles": 9,
+        "anopheles_stephensi": 3,
+        "culex": 41,
+        "culex_pipiens": 126,
+        "culiseta_annulata": 9,
+        "mansonia_uniformis": 171,
+        "ochlerotatus_caspius": 149,
+        "toxorhynchites": 2
+       },
+       "anopheles_stephensi": {
+        "aedes_aegypti": 161,
+        "aedes_albopictus": 43,
+        "aedes_japonicus": 88,
+        "aedes_vexans": 13,
+        "anopheles": 4,
+        "anopheles_stephensi": 0,
+        "culex": 3,
+        "culex_pipiens": 52,
+        "culiseta_annulata": 5,
+        "mansonia_uniformis": 32,
+        "ochlerotatus_caspius": 16,
+        "toxorhynchites": 1
+       },
+       "culex": {
+        "aedes_aegypti": 10,
+        "aedes_albopictus": 2,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 8,
+        "anopheles": 10,
+        "anopheles_stephensi": 17,
+        "culex": 7,
+        "culex_pipiens": 10,
+        "culiseta_annulata": 56,
+        "mansonia_uniformis": 5,
+        "ochlerotatus_caspius": 4,
+        "toxorhynchites": 15
+       },
+       "culex_pipiens": {
+        "aedes_aegypti": 0,
+        "aedes_albopictus": 0,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 23,
+        "anopheles": 3,
+        "anopheles_stephensi": 5,
+        "culex": 6,
+        "culex_pipiens": 6,
+        "culiseta_annulata": 8,
+        "mansonia_uniformis": 18,
+        "ochlerotatus_caspius": 45,
+        "toxorhynchites": 1
+       }
+      },
+      "recordings": 171,
+      "sites": 7,
+      "accCiRecording": {
+       "lo": 0.015363,
+       "hi": 0.06018,
+       "B": 2000,
+       "groups": 171
+      },
+      "accCiSite": {
+       "lo": 0.0055914,
+       "hi": 0.05343,
+       "B": 2000,
+       "groups": 7
+      },
+      "baccCiRecording": {
+       "lo": 0.024345,
+       "hi": 0.077935,
+       "B": 500,
+       "groups": 171
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.2554,
+       "majority": "anopheles",
+       "majorityAcc": 0.41571
+      }
+     }
+    },
+    "sex": {
+     "loc": {
+      "n": 21,
+      "k": 2,
+      "acc": 0.47619,
+      "bacc": 0.5,
+      "recall": {
+       "female": 1,
+       "male": 0
+      },
+      "confusion": {
+       "female": {
+        "female": 10,
+        "male": 0
+       },
+       "male": {
+        "female": 11,
+        "male": 0
+       }
+      },
+      "recordings": 1,
+      "sites": 1,
+      "accCiRecording": null,
+      "accCiSite": null,
+      "baccCiRecording": null,
+      "chance": {
+       "uniform": 0.5,
+       "prior": 0.50113,
+       "majority": "male",
+       "majorityAcc": 0.52381
+      }
+     },
+     "none": {
+      "n": 21,
+      "k": 2,
+      "acc": 0.47619,
+      "bacc": 0.5,
+      "recall": {
+       "female": 1,
+       "male": 0
+      },
+      "confusion": {
+       "female": {
+        "female": 10,
+        "male": 0
+       },
+       "male": {
+        "female": 11,
+        "male": 0
+       }
+      },
+      "recordings": 1,
+      "sites": 1,
+      "accCiRecording": null,
+      "accCiSite": null,
+      "baccCiRecording": null,
+      "chance": {
+       "uniform": 0.5,
+       "prior": 0.50113,
+       "majority": "male",
+       "majorityAcc": 0.52381
+      }
+     }
+    }
+   },
+   "recordingLevel": {
+    "genus": {
+     "loc": {
+      "n": 260,
+      "k": 3,
+      "acc": 0.10385,
+      "bacc": 0.25369,
+      "accCiSite": {
+       "lo": 0.016215,
+       "hi": 0.42037,
+       "B": 2000,
+       "groups": 7
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.6663,
+       "majority": "Anopheles",
+       "majorityAcc": 0.80385
+      },
+      "sites": 7
+     },
+     "none": {
+      "n": 260,
+      "k": 3,
+      "acc": 0.11154,
+      "bacc": 0.28702,
+      "accCiSite": {
+       "lo": 0.023684,
+       "hi": 0.43049,
+       "B": 2000,
+       "groups": 7
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.6663,
+       "majority": "Anopheles",
+       "majorityAcc": 0.80385
+      },
+      "sites": 7
+     }
+    },
+    "species": {
+     "loc": {
+      "n": 173,
+      "k": 6,
+      "acc": 0.034682,
+      "bacc": 0.080208,
+      "accCiSite": {
+       "lo": 0.013984,
+       "hi": 0.11111,
+       "B": 2000,
+       "groups": 7
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.27428,
+       "majority": "anopheles",
+       "majorityAcc": 0.36994
+      },
+      "sites": 7
+     },
+     "none": {
+      "n": 173,
+      "k": 6,
+      "acc": 0.028902,
+      "bacc": 0.052431,
+      "accCiSite": {
+       "lo": 0.013274,
+       "hi": 0.083333,
+       "B": 2000,
+       "groups": 7
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.27428,
+       "majority": "anopheles",
+       "majorityAcc": 0.36994
+      },
+      "sites": 7
+     }
+    },
+    "sex": {
+     "loc": {
+      "n": 2,
+      "k": 2,
+      "acc": 0.5,
+      "bacc": 0.5,
+      "accCiSite": null,
+      "chance": {
+       "uniform": 0.5,
+       "prior": 0.5,
+       "majority": "female",
+       "majorityAcc": 0.5
+      },
+      "sites": 1
+     },
+     "none": {
+      "n": 2,
+      "k": 2,
+      "acc": 0.5,
+      "bacc": 0.5,
+      "accCiSite": null,
+      "chance": {
+       "uniform": 0.5,
+       "prior": 0.5,
+       "majority": "female",
+       "majorityAcc": 0.5
+      },
+      "sites": 1
+     }
+    }
+   },
+   "reportable": 0.9876,
+   "named": 0.045952,
+   "genusAccReportable": 0.20015,
+   "perSite": [
+    {
+     "site": "CDC insect cultures, Atlanta",
+     "clips": 1289,
+     "recordings": 47,
+     "genusLoc": 0.33825,
+     "genusNone": 0.34523,
+     "genera": [
+      "Aedes",
+      "Culex",
+      "Anopheles"
+     ],
+     "species": 0.041893,
+     "f0": {
+      "n": 1289,
+      "median": 575.02,
+      "q25": 537.3,
+      "q75": 604.91,
+      "q05": 475.72,
+      "q95": 660.68,
+      "lnMedian": 6.3544,
+      "lnRobustSD": 0.082522,
+      "lnIqrSD": 0.087857,
+      "lnMean": 6.3356,
+      "lnSD": 0.12152
+     }
+    },
+    {
+     "site": "Oxford Zoology",
+     "clips": 38,
+     "recordings": 1,
+     "genusLoc": 0.34211,
+     "genusNone": 0.026316,
+     "genera": [
+      "Culex"
+     ],
+     "species": 0.052632,
+     "f0": {
+      "n": 38,
+      "median": 495.43,
+      "q25": 402.14,
+      "q75": 597.86,
+      "q05": 306.35,
+      "q95": 619.92,
+      "lnMedian": 6.2052,
+      "lnRobustSD": 0.28233,
+      "lnIqrSD": 0.29397,
+      "lnMean": 6.1612,
+      "lnSD": 0.23787
+     }
+    },
+    {
+     "site": "unknown (HumBug)",
+     "clips": 5,
+     "recordings": 1,
+     "genusLoc": 1,
+     "genusNone": 1,
+     "genera": [
+      "Anopheles"
+     ],
+     "species": 0.8,
+     "f0": {
+      "n": 5,
+      "median": 421.45,
+      "q25": 418.58,
+      "q75": 426.89,
+      "q05": 415.08,
+      "q95": 430.78,
+      "lnMedian": 6.0437,
+      "lnRobustSD": 0.019005,
+      "lnIqrSD": 0.014584,
+      "lnMean": 6.0463,
+      "lnSD": 0.016289
+     }
+    },
+    {
+     "site": "Auburn University",
+     "clips": 58,
+     "recordings": 5,
+     "genusLoc": 0.86207,
+     "genusNone": 0.91379,
+     "genera": [
+      "Aedes"
+     ],
+     "species": 0.017241,
+     "f0": {
+      "n": 58,
+      "median": 539.71,
+      "q25": 509.64,
+      "q75": 556.86,
+      "q05": 445.32,
+      "q95": 607.29,
+      "lnMedian": 6.291,
+      "lnRobustSD": 0.068157,
+      "lnIqrSD": 0.065683,
+      "lnMean": 6.2751,
+      "lnSD": 0.15405
+     }
+    },
+    {
+     "site": "UC Davis",
+     "clips": 73,
+     "recordings": 7,
+     "genusLoc": 0.082192,
+     "genusNone": 0.082192,
+     "genera": [
+      "Aedes"
+     ],
+     "species": 0,
+     "f0": {
+      "n": 73,
+      "median": 302.42,
+      "q25": 299.48,
+      "q75": 356.8,
+      "q05": 293.01,
+      "q95": 494.07,
+      "lnMedian": 5.7118,
+      "lnRobustSD": 0.031604,
+      "lnIqrSD": 0.12983,
+      "lnMean": 5.8085,
+      "lnSD": 0.19183
+     }
+    },
+    {
+     "site": "Abuzz phone-comparison lab (unnamed)",
+     "clips": 1065,
+     "recordings": 179,
+     "genusLoc": 0.024413,
+     "genusNone": 0.024413,
+     "genera": [
+      "Anopheles"
+     ],
+     "species": 0,
+     "f0": {
+      "n": 1065,
+      "median": 620.55,
+      "q25": 570.77,
+      "q75": 735.26,
+      "q05": 464.02,
+      "q95": 876.85,
+      "lnMedian": 6.4306,
+      "lnRobustSD": 0.15945,
+      "lnIqrSD": 0.18773,
+      "lnMean": 6.4506,
+      "lnSD": 0.19386
+     }
+    },
+    {
+     "site": "San Mateo County MVCD",
+     "clips": 214,
+     "recordings": 18,
+     "genusLoc": 0.14019,
+     "genusNone": 0.028037,
+     "genera": [
+      "Culex"
+     ],
+     "species": 0.051402,
+     "f0": {
+      "n": 214,
+      "median": 476.9,
+      "q25": 350.8,
+      "q75": 544.66,
+      "q05": 309.27,
+      "q95": 576.27,
+      "lnMedian": 6.1673,
+      "lnRobustSD": 0.27458,
+      "lnIqrSD": 0.32612,
+      "lnMean": 6.0824,
+      "lnSD": 0.23102
+     }
+    }
+   ],
+   "fitted": {
+    "genus": {
+     "recording": {
+      "groups": 258,
+      "n": 2742,
+      "k": 3,
+      "acc": 0.59446,
+      "bacc": 0.44101,
+      "nSeen": 2742,
+      "accSeen": 0.59446,
+      "baccSeen": 0.44101,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.52506,
+       "majority": 0.68855,
+       "n": 2742
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 26,
+        "Anopheles": 461,
+        "Culex": 108
+       },
+       "Anopheles": {
+        "Aedes": 263,
+        "Anopheles": 1475,
+        "Culex": 150
+       },
+       "Culex": {
+        "Aedes": 18,
+        "Anopheles": 112,
+        "Culex": 129
+       }
+      }
+     },
+     "site": {
+      "groups": 7,
+      "n": 2742,
+      "k": 3,
+      "acc": 0.49708,
+      "bacc": 0.40348,
+      "nSeen": 2742,
+      "accSeen": 0.49708,
+      "baccSeen": 0.40348,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.43921,
+       "majority": 0.68855,
+       "n": 2742
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 25,
+        "Anopheles": 459,
+        "Culex": 111
+       },
+       "Anopheles": {
+        "Aedes": 387,
+        "Anopheles": 1200,
+        "Culex": 301
+       },
+       "Culex": {
+        "Aedes": 9,
+        "Anopheles": 112,
+        "Culex": 138
+       }
+      }
+     },
+     "device": {
+      "groups": 12,
+      "n": 2742,
+      "k": 3,
+      "acc": 0.59993,
+      "bacc": 0.49286,
+      "nSeen": 2742,
+      "accSeen": 0.59993,
+      "baccSeen": 0.49286,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.52093,
+       "majority": 0.68855,
+       "n": 2742
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 134,
+        "Anopheles": 340,
+        "Culex": 121
+       },
+       "Anopheles": {
+        "Aedes": 237,
+        "Anopheles": 1375,
+        "Culex": 276
+       },
+       "Culex": {
+        "Aedes": 9,
+        "Anopheles": 114,
+        "Culex": 136
+       }
+      }
+     }
+    },
+    "species": {
+     "recording": {
+      "groups": 258,
+      "n": 2742,
+      "k": 9,
+      "acc": 0.24763,
+      "bacc": 0.23734,
+      "nSeen": 2742,
+      "accSeen": 0.24763,
+      "baccSeen": 0.23734,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.12272,
+       "majority": 0.1911,
+       "n": 2742
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 41,
+        "Anopheles arabiensis": 10,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 178,
+        "Anopheles minimus": 11,
+        "Anopheles stephensi": 14,
+        "Culex pipiens": 19,
+        "Culex quinquefasciatus": 78
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 65,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 126,
+        "Anopheles minimus": 2,
+        "Anopheles stephensi": 27,
+        "Culex pipiens": 12,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 69,
+        "Anopheles arabiensis": 15,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 129,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 31,
+        "Culex pipiens": 123,
+        "Culex quinquefasciatus": 14
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 19,
+        "Anopheles arabiensis": 14,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 48,
+        "Anopheles minimus": 34,
+        "Anopheles stephensi": 21,
+        "Culex pipiens": 33,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 121,
+        "Anopheles arabiensis": 16,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 337,
+        "Anopheles minimus": 2,
+        "Anopheles stephensi": 6,
+        "Culex pipiens": 29,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 90,
+        "Anopheles arabiensis": 6,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 85,
+        "Anopheles minimus": 127,
+        "Anopheles stephensi": 49,
+        "Culex pipiens": 18,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 183,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 84,
+        "Anopheles minimus": 109,
+        "Anopheles stephensi": 23,
+        "Culex pipiens": 5,
+        "Culex quinquefasciatus": 10
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 1,
+        "Anopheles arabiensis": 5,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 79,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 13,
+        "Culex quinquefasciatus": 17
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 14,
+        "Anopheles arabiensis": 3,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 19,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 1,
+        "Culex pipiens": 8,
+        "Culex quinquefasciatus": 99
+       }
+      }
+     },
+     "site": {
+      "groups": 7,
+      "n": 2742,
+      "k": 9,
+      "acc": 0.17505,
+      "bacc": 0.13487,
+      "nSeen": 1400,
+      "accSeen": 0.34286,
+      "baccSeen": 0.30347,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.031444,
+       "majority": 0.029905,
+       "n": 2742
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 2,
+        "Anopheles arabiensis": 10,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 210,
+        "Anopheles minimus": 11,
+        "Anopheles stephensi": 23,
+        "Culex pipiens": 19,
+        "Culex quinquefasciatus": 76
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 0,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 141,
+        "Anopheles minimus": 2,
+        "Anopheles stephensi": 78,
+        "Culex pipiens": 13,
+        "Culex quinquefasciatus": 3
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 0,
+        "Anopheles arabiensis": 1,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 157,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 70,
+        "Culex pipiens": 140,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 34,
+        "Aedes albopictus": 39,
+        "Anopheles arabiensis": 14,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 49,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 33,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 2,
+        "Aedes albopictus": 19,
+        "Anopheles arabiensis": 16,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 420,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 25,
+        "Culex pipiens": 35,
+        "Culex quinquefasciatus": 7
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 130,
+        "Aedes albopictus": 126,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 94,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 18,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 105,
+        "Aedes albopictus": 196,
+        "Anopheles arabiensis": 6,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 96,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 5,
+        "Culex quinquefasciatus": 10
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 6,
+        "Aedes albopictus": 1,
+        "Anopheles arabiensis": 16,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 80,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 0,
+        "Culex quinquefasciatus": 12
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 43,
+        "Aedes albopictus": 9,
+        "Anopheles arabiensis": 5,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 20,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 5,
+        "Culex pipiens": 3,
+        "Culex quinquefasciatus": 59
+       }
+      }
+     },
+     "device": {
+      "groups": 12,
+      "n": 2742,
+      "k": 9,
+      "acc": 0.25456,
+      "bacc": 0.26456,
+      "nSeen": 2742,
+      "accSeen": 0.25456,
+      "baccSeen": 0.26456,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.11931,
+       "majority": 0.13786,
+       "n": 2742
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 4,
+        "Aedes albopictus": 26,
+        "Anopheles arabiensis": 16,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 166,
+        "Anopheles minimus": 11,
+        "Anopheles stephensi": 14,
+        "Culex pipiens": 36,
+        "Culex quinquefasciatus": 78
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 21,
+        "Aedes albopictus": 77,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 83,
+        "Anopheles minimus": 2,
+        "Anopheles stephensi": 25,
+        "Culex pipiens": 23,
+        "Culex quinquefasciatus": 9
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 7,
+        "Aedes albopictus": 56,
+        "Anopheles arabiensis": 63,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 74,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 35,
+        "Culex pipiens": 132,
+        "Culex quinquefasciatus": 14
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 17,
+        "Anopheles arabiensis": 15,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 38,
+        "Anopheles minimus": 35,
+        "Anopheles stephensi": 21,
+        "Culex pipiens": 41,
+        "Culex quinquefasciatus": 14
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 19,
+        "Aedes albopictus": 76,
+        "Anopheles arabiensis": 25,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 265,
+        "Anopheles minimus": 3,
+        "Anopheles stephensi": 4,
+        "Culex pipiens": 119,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 5,
+        "Aedes albopictus": 86,
+        "Anopheles arabiensis": 9,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 81,
+        "Anopheles minimus": 130,
+        "Anopheles stephensi": 45,
+        "Culex pipiens": 19,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 8,
+        "Aedes albopictus": 170,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 84,
+        "Anopheles minimus": 108,
+        "Anopheles stephensi": 26,
+        "Culex pipiens": 8,
+        "Culex quinquefasciatus": 10
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 1,
+        "Anopheles arabiensis": 8,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 56,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 33,
+        "Culex quinquefasciatus": 17
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 15,
+        "Anopheles arabiensis": 4,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 17,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 1,
+        "Culex pipiens": 7,
+        "Culex quinquefasciatus": 100
+       }
+      }
+     }
+    },
+    "sex": {}
+   }
+  },
+  "abuzz": {
+   "key": "abuzz",
+   "label": "Abuzz (Mukundarajan et al. 2017): every species, lab colonies, phones",
+   "clips": 3517,
+   "clipsWithF0": 2606,
+   "recordings": 253,
+   "sites": [
+    "Auburn University",
+    "CDC insect cultures, Atlanta",
+    "UC Davis",
+    "Abuzz phone-comparison lab (unnamed)",
+    "San Mateo County MVCD"
+   ],
+   "tasks": {
+    "genus": {
+     "loc": {
+      "n": 2606,
+      "k": 3,
+      "acc": 0.18266,
+      "bacc": 0.32495,
+      "recall": {
+       "Aedes": 0.81925,
+       "Anopheles": 0.015401,
+       "Culex": 0.14019
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 417,
+        "Anopheles": 10,
+        "Culex": 15,
+        "Culiseta": 10,
+        "Toxorhynchites": 57
+       },
+       "Anopheles": {
+        "Aedes": 1766,
+        "Anopheles": 29,
+        "Culex": 69,
+        "Culiseta": 15,
+        "Toxorhynchites": 4
+       },
+       "Culex": {
+        "Aedes": 87,
+        "Anopheles": 32,
+        "Culex": 30,
+        "Culiseta": 52,
+        "Toxorhynchites": 13
+       }
+      },
+      "recordings": 253,
+      "sites": 5,
+      "accCiRecording": {
+       "lo": 0.10538,
+       "hi": 0.2769,
+       "B": 2000,
+       "groups": 253
+      },
+      "accCiSite": {
+       "lo": 0.037751,
+       "hi": 0.34884,
+       "B": 2000,
+       "groups": 5
+      },
+      "baccCiRecording": {
+       "lo": 0.27323,
+       "hi": 0.36718,
+       "B": 500,
+       "groups": 253
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.56699,
+       "majority": "Anopheles",
+       "majorityAcc": 0.72256
+      }
+     },
+     "none": {
+      "n": 2606,
+      "k": 3,
+      "acc": 0.17767,
+      "bacc": 0.29094,
+      "recall": {
+       "Aedes": 0.82515,
+       "Anopheles": 0.019649,
+       "Culex": 0.028037
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 420,
+        "Anopheles": 13,
+        "Culex": 9,
+        "Culiseta": 10,
+        "Toxorhynchites": 57
+       },
+       "Anopheles": {
+        "Aedes": 1777,
+        "Anopheles": 37,
+        "Culex": 50,
+        "Culiseta": 15,
+        "Toxorhynchites": 4
+       },
+       "Culex": {
+        "Aedes": 107,
+        "Anopheles": 36,
+        "Culex": 6,
+        "Culiseta": 52,
+        "Toxorhynchites": 13
+       }
+      },
+      "recordings": 253,
+      "sites": 5,
+      "accCiRecording": {
+       "lo": 0.09878,
+       "hi": 0.27074,
+       "B": 2000,
+       "groups": 253
+      },
+      "accCiSite": {
+       "lo": 0.026606,
+       "hi": 0.35191,
+       "B": 2000,
+       "groups": 5
+      },
+      "baccCiRecording": {
+       "lo": 0.24087,
+       "hi": 0.32235,
+       "B": 500,
+       "groups": 253
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.56699,
+       "majority": "Anopheles",
+       "majorityAcc": 0.72256
+      }
+     }
+    },
+    "species": {
+     "loc": {
+      "n": 2041,
+      "k": 6,
+      "acc": 0.027438,
+      "bacc": 0.062749,
+      "recall": {
+       "aedes_aegypti": 0.046296,
+       "aedes_albopictus": 0.043243,
+       "anopheles": 0,
+       "anopheles_stephensi": 0,
+       "culex": 0,
+       "culex_pipiens": 0.28696
+      },
+      "confusion": {
+       "aedes_aegypti": {
+        "aedes_aegypti": 15,
+        "aedes_albopictus": 2,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 55,
+        "anopheles": 0,
+        "anopheles_stephensi": 1,
+        "culex": 9,
+        "culex_pipiens": 170,
+        "culiseta_annulata": 16,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 56
+       },
+       "aedes_albopictus": {
+        "aedes_aegypti": 65,
+        "aedes_albopictus": 8,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 10,
+        "anopheles": 0,
+        "anopheles_stephensi": 0,
+        "culex": 3,
+        "culex_pipiens": 97,
+        "culiseta_annulata": 1,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 1
+       },
+       "anopheles": {
+        "aedes_aegypti": 128,
+        "aedes_albopictus": 44,
+        "aedes_japonicus": 3,
+        "aedes_vexans": 320,
+        "anopheles": 0,
+        "anopheles_stephensi": 2,
+        "culex": 46,
+        "culex_pipiens": 316,
+        "culiseta_annulata": 9,
+        "mansonia_uniformis": 17,
+        "ochlerotatus_caspius": 13,
+        "toxorhynchites": 2
+       },
+       "anopheles_stephensi": {
+        "aedes_aegypti": 161,
+        "aedes_albopictus": 43,
+        "aedes_japonicus": 88,
+        "aedes_vexans": 13,
+        "anopheles": 4,
+        "anopheles_stephensi": 0,
+        "culex": 3,
+        "culex_pipiens": 52,
+        "culiseta_annulata": 5,
+        "mansonia_uniformis": 32,
+        "ochlerotatus_caspius": 16,
+        "toxorhynchites": 1
+       },
+       "culex": {
+        "aedes_aegypti": 0,
+        "aedes_albopictus": 0,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 14,
+        "anopheles": 0,
+        "anopheles_stephensi": 15,
+        "culex": 0,
+        "culex_pipiens": 5,
+        "culiseta_annulata": 53,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 12
+       },
+       "culex_pipiens": {
+        "aedes_aegypti": 0,
+        "aedes_albopictus": 0,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 66,
+        "anopheles": 2,
+        "anopheles_stephensi": 5,
+        "culex": 0,
+        "culex_pipiens": 33,
+        "culiseta_annulata": 8,
+        "mansonia_uniformis": 0,
+        "ochlerotatus_caspius": 0,
+        "toxorhynchites": 1
+       }
+      },
+      "recordings": 166,
+      "sites": 5,
+      "accCiRecording": {
+       "lo": 0.013825,
+       "hi": 0.044634,
+       "B": 2000,
+       "groups": 166
+      },
+      "accCiSite": {
+       "lo": 0.00083056,
+       "hi": 0.11021,
+       "B": 2000,
+       "groups": 5
+      },
+      "baccCiRecording": {
+       "lo": 0.037782,
+       "hi": 0.085795,
+       "B": 500,
+       "groups": 166
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.27533,
+       "majority": "anopheles",
+       "majorityAcc": 0.44096
+      }
+     },
+     "none": {
+      "n": 2041,
+      "k": 6,
+      "acc": 0.019108,
+      "bacc": 0.032962,
+      "recall": {
+       "aedes_aegypti": 0.046296,
+       "aedes_albopictus": 0.043243,
+       "anopheles": 0.0055556,
+       "anopheles_stephensi": 0,
+       "culex": 0.050505,
+       "culex_pipiens": 0.052174
+      },
+      "confusion": {
+       "aedes_aegypti": {
+        "aedes_aegypti": 15,
+        "aedes_albopictus": 1,
+        "aedes_japonicus": 2,
+        "aedes_vexans": 28,
+        "anopheles": 3,
+        "anopheles_stephensi": 2,
+        "culex": 9,
+        "culex_pipiens": 77,
+        "culiseta_annulata": 16,
+        "mansonia_uniformis": 72,
+        "ochlerotatus_caspius": 43,
+        "toxorhynchites": 56
+       },
+       "aedes_albopictus": {
+        "aedes_aegypti": 65,
+        "aedes_albopictus": 8,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 3,
+        "anopheles": 0,
+        "anopheles_stephensi": 0,
+        "culex": 3,
+        "culex_pipiens": 57,
+        "culiseta_annulata": 1,
+        "mansonia_uniformis": 37,
+        "ochlerotatus_caspius": 10,
+        "toxorhynchites": 1
+       },
+       "anopheles": {
+        "aedes_aegypti": 128,
+        "aedes_albopictus": 44,
+        "aedes_japonicus": 3,
+        "aedes_vexans": 220,
+        "anopheles": 5,
+        "anopheles_stephensi": 3,
+        "culex": 40,
+        "culex_pipiens": 126,
+        "culiseta_annulata": 9,
+        "mansonia_uniformis": 171,
+        "ochlerotatus_caspius": 149,
+        "toxorhynchites": 2
+       },
+       "anopheles_stephensi": {
+        "aedes_aegypti": 161,
+        "aedes_albopictus": 43,
+        "aedes_japonicus": 88,
+        "aedes_vexans": 13,
+        "anopheles": 4,
+        "anopheles_stephensi": 0,
+        "culex": 3,
+        "culex_pipiens": 52,
+        "culiseta_annulata": 5,
+        "mansonia_uniformis": 32,
+        "ochlerotatus_caspius": 16,
+        "toxorhynchites": 1
+       },
+       "culex": {
+        "aedes_aegypti": 0,
+        "aedes_albopictus": 0,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 4,
+        "anopheles": 2,
+        "anopheles_stephensi": 15,
+        "culex": 5,
+        "culex_pipiens": 2,
+        "culiseta_annulata": 53,
+        "mansonia_uniformis": 3,
+        "ochlerotatus_caspius": 3,
+        "toxorhynchites": 12
+       },
+       "culex_pipiens": {
+        "aedes_aegypti": 0,
+        "aedes_albopictus": 0,
+        "aedes_japonicus": 0,
+        "aedes_vexans": 23,
+        "anopheles": 3,
+        "anopheles_stephensi": 5,
+        "culex": 6,
+        "culex_pipiens": 6,
+        "culiseta_annulata": 8,
+        "mansonia_uniformis": 18,
+        "ochlerotatus_caspius": 45,
+        "toxorhynchites": 1
+       }
+      },
+      "recordings": 166,
+      "sites": 5,
+      "accCiRecording": {
+       "lo": 0.010331,
+       "hi": 0.028907,
+       "B": 2000,
+       "groups": 166
+      },
+      "accCiSite": {
+       "lo": 0.00083056,
+       "hi": 0.038898,
+       "B": 2000,
+       "groups": 5
+      },
+      "baccCiRecording": {
+       "lo": 0.019296,
+       "hi": 0.045969,
+       "B": 500,
+       "groups": 166
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.27533,
+       "majority": "anopheles",
+       "majorityAcc": 0.44096
+      }
+     }
+    }
+   },
+   "recordingLevel": {
+    "genus": {
+     "loc": {
+      "n": 253,
+      "k": 3,
+      "acc": 0.090909,
+      "bacc": 0.25172,
+      "accCiSite": {
+       "lo": 0.0131,
+       "hi": 0.38095,
+       "B": 2000,
+       "groups": 5
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.69236,
+       "majority": "Anopheles",
+       "majorityAcc": 0.82213
+      },
+      "sites": 5
+     },
+     "none": {
+      "n": 253,
+      "k": 3,
+      "acc": 0.098814,
+      "bacc": 0.28876,
+      "accCiSite": {
+       "lo": 0.022633,
+       "hi": 0.41558,
+       "B": 2000,
+       "groups": 5
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.69236,
+       "majority": "Anopheles",
+       "majorityAcc": 0.82213
+      },
+      "sites": 5
+     }
+    },
+    "species": {
+     "loc": {
+      "n": 166,
+      "k": 6,
+      "acc": 0.018072,
+      "bacc": 0.044312,
+      "accCiSite": {
+       "lo": 0,
+       "hi": 0.075472,
+       "B": 2000,
+       "groups": 5
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.28836,
+       "majority": "anopheles",
+       "majorityAcc": 0.37952
+      },
+      "sites": 5
+     },
+     "none": {
+      "n": 166,
+      "k": 6,
+      "acc": 0.012048,
+      "bacc": 0.019312,
+      "accCiSite": {
+       "lo": 0,
+       "hi": 0.037736,
+       "B": 2000,
+       "groups": 5
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.28836,
+       "majority": "anopheles",
+       "majorityAcc": 0.37952
+      },
+      "sites": 5
+     }
+    }
+   },
+   "reportable": 0.98695,
+   "named": 0.046431,
+   "genusAccReportable": 0.18002,
+   "perSite": [
+    {
+     "site": "Auburn University",
+     "clips": 58,
+     "recordings": 5,
+     "genusLoc": 0.86207,
+     "genusNone": 0.91379,
+     "genera": [
+      "Aedes"
+     ],
+     "species": 0.017241,
+     "f0": {
+      "n": 58,
+      "median": 539.71,
+      "q25": 509.64,
+      "q75": 556.86,
+      "q05": 445.32,
+      "q95": 607.29,
+      "lnMedian": 6.291,
+      "lnRobustSD": 0.068157,
+      "lnIqrSD": 0.065683,
+      "lnMean": 6.2751,
+      "lnSD": 0.15405
+     }
+    },
+    {
+     "site": "CDC insect cultures, Atlanta",
+     "clips": 1196,
+     "recordings": 44,
+     "genusLoc": 0.30435,
+     "genusNone": 0.31104,
+     "genera": [
+      "Aedes",
+      "Anopheles"
+     ],
+     "species": 0.022575,
+     "f0": {
+      "n": 1196,
+      "median": 572.66,
+      "q25": 536.89,
+      "q75": 599.78,
+      "q05": 479.14,
+      "q95": 636.23,
+      "lnMedian": 6.3503,
+      "lnRobustSD": 0.076604,
+      "lnIqrSD": 0.082109,
+      "lnMean": 6.3287,
+      "lnSD": 0.11389
+     }
+    },
+    {
+     "site": "UC Davis",
+     "clips": 73,
+     "recordings": 7,
+     "genusLoc": 0.082192,
+     "genusNone": 0.082192,
+     "genera": [
+      "Aedes"
+     ],
+     "species": 0,
+     "f0": {
+      "n": 73,
+      "median": 302.42,
+      "q25": 299.48,
+      "q75": 356.8,
+      "q05": 293.01,
+      "q95": 494.07,
+      "lnMedian": 5.7118,
+      "lnRobustSD": 0.031604,
+      "lnIqrSD": 0.12983,
+      "lnMean": 5.8085,
+      "lnSD": 0.19183
+     }
+    },
+    {
+     "site": "Abuzz phone-comparison lab (unnamed)",
+     "clips": 1065,
+     "recordings": 179,
+     "genusLoc": 0.024413,
+     "genusNone": 0.024413,
+     "genera": [
+      "Anopheles"
+     ],
+     "species": 0,
+     "f0": {
+      "n": 1065,
+      "median": 620.55,
+      "q25": 570.77,
+      "q75": 735.26,
+      "q05": 464.02,
+      "q95": 876.85,
+      "lnMedian": 6.4306,
+      "lnRobustSD": 0.15945,
+      "lnIqrSD": 0.18773,
+      "lnMean": 6.4506,
+      "lnSD": 0.19386
+     }
+    },
+    {
+     "site": "San Mateo County MVCD",
+     "clips": 214,
+     "recordings": 18,
+     "genusLoc": 0.14019,
+     "genusNone": 0.028037,
+     "genera": [
+      "Culex"
+     ],
+     "species": 0.051402,
+     "f0": {
+      "n": 214,
+      "median": 476.9,
+      "q25": 350.8,
+      "q75": 544.66,
+      "q05": 309.27,
+      "q95": 576.27,
+      "lnMedian": 6.1673,
+      "lnRobustSD": 0.27458,
+      "lnIqrSD": 0.32612,
+      "lnMean": 6.0824,
+      "lnSD": 0.23102
+     }
+    }
+   ],
+   "fitted": {
+    "genus": {
+     "recording": {
+      "groups": 253,
+      "n": 2606,
+      "k": 3,
+      "acc": 0.62778,
+      "bacc": 0.45156,
+      "nSeen": 2606,
+      "accSeen": 0.62778,
+      "baccSeen": 0.45156,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.5623,
+       "majority": 0.72256,
+       "n": 2606
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 24,
+        "Anopheles": 394,
+        "Culex": 91
+       },
+       "Anopheles": {
+        "Aedes": 255,
+        "Anopheles": 1503,
+        "Culex": 125
+       },
+       "Culex": {
+        "Aedes": 18,
+        "Anopheles": 87,
+        "Culex": 109
+       }
+      }
+     },
+     "site": {
+      "groups": 5,
+      "n": 2606,
+      "k": 3,
+      "acc": 0.47813,
+      "bacc": 0.23395,
+      "nSeen": 2392,
+      "accSeen": 0.5209,
+      "baccSeen": 0.35092,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.47626,
+       "majority": 0.72256,
+       "n": 2606
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 28,
+        "Anopheles": 394,
+        "Culex": 87
+       },
+       "Anopheles": {
+        "Aedes": 373,
+        "Anopheles": 1218,
+        "Culex": 292
+       },
+       "Culex": {
+        "Aedes": 127,
+        "Anopheles": 87,
+        "Culex": 0
+       }
+      }
+     },
+     "device": {
+      "groups": 9,
+      "n": 2606,
+      "k": 3,
+      "acc": 0.63239,
+      "bacc": 0.49409,
+      "nSeen": 2606,
+      "accSeen": 0.63239,
+      "baccSeen": 0.49409,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.56221,
+       "majority": 0.72256,
+       "n": 2606
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 97,
+        "Anopheles": 306,
+        "Culex": 106
+       },
+       "Anopheles": {
+        "Aedes": 188,
+        "Anopheles": 1438,
+        "Culex": 257
+       },
+       "Culex": {
+        "Aedes": 11,
+        "Anopheles": 90,
+        "Culex": 113
+       }
+      }
+     }
+    },
+    "species": {
+     "recording": {
+      "groups": 253,
+      "n": 2606,
+      "k": 9,
+      "acc": 0.21604,
+      "bacc": 0.26286,
+      "nSeen": 2606,
+      "accSeen": 0.21604,
+      "baccSeen": 0.26286,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.12808,
+       "majority": 0.20107,
+       "n": 2606
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 128,
+        "Anopheles arabiensis": 9,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 87,
+        "Anopheles minimus": 3,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 20,
+        "Culex quinquefasciatus": 77
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 120,
+        "Anopheles arabiensis": 2,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 53,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 5,
+        "Culex pipiens": 3,
+        "Culex quinquefasciatus": 2
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 111,
+        "Anopheles arabiensis": 15,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 85,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 32,
+        "Culex pipiens": 124,
+        "Culex quinquefasciatus": 9
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 34,
+        "Anopheles arabiensis": 13,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 33,
+        "Anopheles minimus": 34,
+        "Anopheles stephensi": 21,
+        "Culex pipiens": 34,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 274,
+        "Anopheles arabiensis": 15,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 183,
+        "Anopheles minimus": 2,
+        "Anopheles stephensi": 6,
+        "Culex pipiens": 32,
+        "Culex quinquefasciatus": 12
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 137,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 37,
+        "Anopheles minimus": 127,
+        "Anopheles stephensi": 49,
+        "Culex pipiens": 18,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 236,
+        "Anopheles arabiensis": 5,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 30,
+        "Anopheles minimus": 109,
+        "Anopheles stephensi": 23,
+        "Culex pipiens": 5,
+        "Culex quinquefasciatus": 10
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 11,
+        "Anopheles arabiensis": 5,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 69,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 13,
+        "Culex quinquefasciatus": 17
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 4,
+        "Anopheles arabiensis": 1,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 6,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 6,
+        "Culex quinquefasciatus": 82
+       }
+      }
+     },
+     "site": {
+      "groups": 5,
+      "n": 2606,
+      "k": 9,
+      "acc": 0.15695,
+      "bacc": 0.086726,
+      "nSeen": 848,
+      "accSeen": 0.48231,
+      "baccSeen": 0.39027,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.030869,
+       "majority": 0.031466,
+       "n": 2606
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 6,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 205,
+        "Anopheles minimus": 3,
+        "Anopheles stephensi": 6,
+        "Culex pipiens": 20,
+        "Culex quinquefasciatus": 77
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 0,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 138,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 41,
+        "Culex pipiens": 4,
+        "Culex quinquefasciatus": 2
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 0,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 157,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 70,
+        "Culex pipiens": 140,
+        "Culex quinquefasciatus": 9
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 46,
+        "Aedes albopictus": 40,
+        "Anopheles arabiensis": 13,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 36,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 34,
+        "Culex quinquefasciatus": 13
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 3,
+        "Aedes albopictus": 29,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 409,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 25,
+        "Culex pipiens": 39,
+        "Culex quinquefasciatus": 12
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 145,
+        "Aedes albopictus": 156,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 49,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 18,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 117,
+        "Aedes albopictus": 242,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 37,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 5,
+        "Culex quinquefasciatus": 10
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 18,
+        "Aedes albopictus": 11,
+        "Anopheles arabiensis": 17,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 69,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 0,
+        "Culex quinquefasciatus": 0
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 86,
+        "Aedes albopictus": 4,
+        "Anopheles arabiensis": 3,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 6,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 0,
+        "Culex quinquefasciatus": 0
+       }
+      }
+     },
+     "device": {
+      "groups": 9,
+      "n": 2606,
+      "k": 9,
+      "acc": 0.22985,
+      "bacc": 0.30171,
+      "nSeen": 2606,
+      "accSeen": 0.22985,
+      "baccSeen": 0.30171,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.12474,
+       "majority": 0.14505,
+       "n": 2606
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 31,
+        "Aedes albopictus": 113,
+        "Anopheles arabiensis": 18,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 46,
+        "Anopheles minimus": 3,
+        "Anopheles stephensi": 1,
+        "Culex pipiens": 35,
+        "Culex quinquefasciatus": 77
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 15,
+        "Aedes albopictus": 138,
+        "Anopheles arabiensis": 2,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 9,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 4,
+        "Culex pipiens": 15,
+        "Culex quinquefasciatus": 2
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 5,
+        "Aedes albopictus": 104,
+        "Anopheles arabiensis": 59,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 31,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 32,
+        "Culex pipiens": 136,
+        "Culex quinquefasciatus": 9
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 4,
+        "Aedes albopictus": 34,
+        "Anopheles arabiensis": 14,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 20,
+        "Anopheles minimus": 35,
+        "Anopheles stephensi": 21,
+        "Culex pipiens": 40,
+        "Culex quinquefasciatus": 14
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 27,
+        "Aedes albopictus": 233,
+        "Anopheles arabiensis": 23,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 97,
+        "Anopheles minimus": 3,
+        "Anopheles stephensi": 8,
+        "Culex pipiens": 121,
+        "Culex quinquefasciatus": 12
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 5,
+        "Aedes albopictus": 134,
+        "Anopheles arabiensis": 9,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 32,
+        "Anopheles minimus": 130,
+        "Anopheles stephensi": 46,
+        "Culex pipiens": 19,
+        "Culex quinquefasciatus": 8
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 7,
+        "Aedes albopictus": 226,
+        "Anopheles arabiensis": 5,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 26,
+        "Anopheles minimus": 108,
+        "Anopheles stephensi": 28,
+        "Culex pipiens": 8,
+        "Culex quinquefasciatus": 10
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 11,
+        "Anopheles arabiensis": 8,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 46,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 33,
+        "Culex quinquefasciatus": 16
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 4,
+        "Anopheles arabiensis": 2,
+        "Anopheles dirus": 0,
+        "Anopheles gambiae": 5,
+        "Anopheles minimus": 0,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 4,
+        "Culex quinquefasciatus": 83
+       }
+      }
+     }
+    }
+   }
+  },
+  "biodcase": {
+   "key": "biodcase",
+   "label": "BioDCASE 2026 Task 5 development set (9 species, 5 domains)",
+   "clips": 6918,
+   "clipsWithF0": 5577,
+   "recordings": 5,
+   "sites": [
+    "D1",
+    "D3",
+    "D4",
+    "D5",
+    "D2"
+   ],
+   "tasks": {
+    "genus": {
+     "none": {
+      "n": 5577,
+      "k": 3,
+      "acc": 0.33746,
+      "bacc": 0.38406,
+      "recall": {
+       "Aedes": 0.91346,
+       "Anopheles": 0.069439,
+       "Culex": 0.16929
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 1446,
+        "Anopheles": 74,
+        "Culex": 57,
+        "Culiseta": 3,
+        "Toxorhynchites": 3
+       },
+       "Anopheles": {
+        "Aedes": 2009,
+        "Anopheles": 167,
+        "Culex": 206,
+        "Culiseta": 14,
+        "Toxorhynchites": 9
+       },
+       "Culex": {
+        "Aedes": 942,
+        "Anopheles": 311,
+        "Culex": 269,
+        "Culiseta": 43,
+        "Toxorhynchites": 24
+       }
+      },
+      "recordings": 5,
+      "sites": 5,
+      "accCiRecording": {
+       "lo": 0.21216,
+       "hi": 0.46482,
+       "B": 2000,
+       "groups": 5
+      },
+      "accCiSite": {
+       "lo": 0.21216,
+       "hi": 0.46482,
+       "B": 2000,
+       "groups": 5
+      },
+      "baccCiRecording": {
+       "lo": 0.32143,
+       "hi": 0.39586,
+       "B": 500,
+       "groups": 5
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.34771,
+       "majority": "Anopheles",
+       "majorityAcc": 0.43124
+      }
+     }
+    },
+    "species": {
+     "none": {
+      "n": 5115,
+      "k": 6,
+      "acc": 0.12454,
+      "bacc": 0.11926,
+      "recall": {
+       "aedes_aegypti": 0.10091,
+       "aedes_albopictus": 0.066667,
+       "anopheles": 0.034921,
+       "anopheles_stephensi": 0.0027174,
+       "culex": 0.40575,
+       "culex_pipiens": 0.10462
+      },
+      "confusion": {
+       "aedes_aegypti": {
+        "aedes_aegypti": 78,
+        "aedes_albopictus": 85,
+        "aedes_japonicus": 118,
+        "aedes_vexans": 145,
+        "anopheles": 34,
+        "anopheles_stephensi": 10,
+        "culex": 66,
+        "culex_pipiens": 58,
+        "culiseta_annulata": 5,
+        "mansonia_uniformis": 80,
+        "ochlerotatus_caspius": 91,
+        "toxorhynchites": 3
+       },
+       "aedes_albopictus": {
+        "aedes_aegypti": 107,
+        "aedes_albopictus": 54,
+        "aedes_japonicus": 371,
+        "aedes_vexans": 34,
+        "anopheles": 8,
+        "anopheles_stephensi": 2,
+        "culex": 16,
+        "culex_pipiens": 59,
+        "culiseta_annulata": 0,
+        "mansonia_uniformis": 65,
+        "ochlerotatus_caspius": 94,
+        "toxorhynchites": 0
+       },
+       "anopheles": {
+        "aedes_aegypti": 84,
+        "aedes_albopictus": 37,
+        "aedes_japonicus": 461,
+        "aedes_vexans": 367,
+        "anopheles": 55,
+        "anopheles_stephensi": 18,
+        "culex": 213,
+        "culex_pipiens": 83,
+        "culiseta_annulata": 9,
+        "mansonia_uniformis": 96,
+        "ochlerotatus_caspius": 144,
+        "toxorhynchites": 8
+       },
+       "anopheles_stephensi": {
+        "aedes_aegypti": 107,
+        "aedes_albopictus": 29,
+        "aedes_japonicus": 50,
+        "aedes_vexans": 40,
+        "anopheles": 10,
+        "anopheles_stephensi": 1,
+        "culex": 28,
+        "culex_pipiens": 50,
+        "culiseta_annulata": 9,
+        "mansonia_uniformis": 31,
+        "ochlerotatus_caspius": 13,
+        "toxorhynchites": 0
+       },
+       "culex": {
+        "aedes_aegypti": 56,
+        "aedes_albopictus": 15,
+        "aedes_japonicus": 18,
+        "aedes_vexans": 90,
+        "anopheles": 148,
+        "anopheles_stephensi": 48,
+        "culex": 381,
+        "culex_pipiens": 52,
+        "culiseta_annulata": 45,
+        "mansonia_uniformis": 36,
+        "ochlerotatus_caspius": 26,
+        "toxorhynchites": 24
+       },
+       "culex_pipiens": {
+        "aedes_aegypti": 218,
+        "aedes_albopictus": 221,
+        "aedes_japonicus": 34,
+        "aedes_vexans": 10,
+        "anopheles": 13,
+        "anopheles_stephensi": 14,
+        "culex": 13,
+        "culex_pipiens": 68,
+        "culiseta_annulata": 4,
+        "mansonia_uniformis": 36,
+        "ochlerotatus_caspius": 19,
+        "toxorhynchites": 0
+       }
+      },
+      "recordings": 5,
+      "sites": 5,
+      "accCiRecording": {
+       "lo": 0.030829,
+       "hi": 0.1607,
+       "B": 2000,
+       "groups": 5
+      },
+      "accCiSite": {
+       "lo": 0.030829,
+       "hi": 0.1607,
+       "B": 2000,
+       "groups": 5
+      },
+      "baccCiRecording": {
+       "lo": 0.028202,
+       "hi": 0.16313,
+       "B": 500,
+       "groups": 5
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.19775,
+       "majority": "anopheles",
+       "majorityAcc": 0.30792
+      }
+     }
+    }
+   },
+   "recordingLevel": {
+    "genus": {
+     "none": {
+      "n": 29,
+      "k": 3,
+      "acc": 0.31034,
+      "bacc": 0.38095,
+      "accCiSite": {
+       "lo": 0.21951,
+       "hi": 0.42308,
+       "B": 2000,
+       "groups": 5
+      },
+      "chance": {
+       "uniform": 0.33333,
+       "prior": 0.36742,
+       "majority": "Anopheles",
+       "majorityAcc": 0.48276
+      },
+      "sites": 5
+     }
+    },
+    "species": {
+     "none": {
+      "n": 23,
+      "k": 6,
+      "acc": 0.086957,
+      "bacc": 0.11111,
+      "accCiSite": {
+       "lo": 0,
+       "hi": 0.14286,
+       "B": 2000,
+       "groups": 5
+      },
+      "chance": {
+       "uniform": 0.16667,
+       "prior": 0.16824,
+       "majority": "aedes_aegypti",
+       "majorityAcc": 0.17391
+      },
+      "sites": 5
+     }
+    }
+   },
+   "reportable": 0.96557,
+   "named": 0.014883,
+   "genusAccReportable": 0.31866,
+   "perSite": [
+    {
+     "site": "D1",
+     "clips": 1599,
+     "recordings": 1,
+     "genusLoc": 0.18887,
+     "genusNone": 0.18887,
+     "genera": [
+      "Aedes",
+      "Culex",
+      "Anopheles"
+     ],
+     "species": 0.094286,
+     "f0": {
+      "n": 1599,
+      "median": 520.68,
+      "q25": 448.86,
+      "q75": 593.99,
+      "q05": 365.61,
+      "q95": 753.06,
+      "lnMedian": 6.2551,
+      "lnRobustSD": 0.20373,
+      "lnIqrSD": 0.20767,
+      "lnMean": 6.2513,
+      "lnSD": 0.2134
+     }
+    },
+    {
+     "site": "D3",
+     "clips": 498,
+     "recordings": 1,
+     "genusLoc": 0.35341,
+     "genusNone": 0.35341,
+     "genera": [
+      "Aedes",
+      "Culex",
+      "Anopheles"
+     ],
+     "species": 0.063325,
+     "f0": {
+      "n": 498,
+      "median": 619.2,
+      "q25": 531.07,
+      "q75": 735.89,
+      "q05": 449.18,
+      "q95": 875.55,
+      "lnMedian": 6.4284,
+      "lnRobustSD": 0.23848,
+      "lnIqrSD": 0.24179,
+      "lnMean": 6.4342,
+      "lnSD": 0.2136
+     }
+    },
+    {
+     "site": "D4",
+     "clips": 188,
+     "recordings": 1,
+     "genusLoc": 0.15426,
+     "genusNone": 0.15426,
+     "genera": [
+      "Aedes",
+      "Culex",
+      "Anopheles"
+     ],
+     "species": 0.009901,
+     "f0": {
+      "n": 188,
+      "median": 595.68,
+      "q25": 474.92,
+      "q75": 653.11,
+      "q05": 349.04,
+      "q95": 823.1,
+      "lnMedian": 6.3897,
+      "lnRobustSD": 0.23379,
+      "lnIqrSD": 0.23617,
+      "lnMean": 6.3351,
+      "lnSD": 0.25711
+     }
+    },
+    {
+     "site": "D5",
+     "clips": 2747,
+     "recordings": 1,
+     "genusLoc": 0.3775,
+     "genusNone": 0.3775,
+     "genera": [
+      "Aedes",
+      "Culex",
+      "Anopheles"
+     ],
+     "species": 0.17073,
+     "f0": {
+      "n": 2747,
+      "median": 608.53,
+      "q25": 492.55,
+      "q75": 763.9,
+      "q05": 427.22,
+      "q95": 855.44,
+      "lnMedian": 6.411,
+      "lnRobustSD": 0.32433,
+      "lnIqrSD": 0.32531,
+      "lnMean": 6.4113,
+      "lnSD": 0.23441
+     }
+    },
+    {
+     "site": "D2",
+     "clips": 545,
+     "recordings": 1,
+     "genusLoc": 0.62018,
+     "genusNone": 0.62018,
+     "genera": [
+      "Aedes",
+      "Culex",
+      "Anopheles"
+     ],
+     "species": 0.022541,
+     "f0": {
+      "n": 545,
+      "median": 623.33,
+      "q25": 562.44,
+      "q75": 991.48,
+      "q05": 521.55,
+      "q95": 1093.2,
+      "lnMedian": 6.4351,
+      "lnRobustSD": 0.18016,
+      "lnIqrSD": 0.42025,
+      "lnMean": 6.5512,
+      "lnSD": 0.27359
+     }
+    }
+   ],
+   "fitted": {
+    "genus": {
+     "recording": {
+      "groups": 5,
+      "n": 5577,
+      "k": 3,
+      "acc": 0.37511,
+      "bacc": 0.40174,
+      "nSeen": 5577,
+      "accSeen": 0.37511,
+      "baccSeen": 0.40174,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.33692,
+       "majority": 0.43124,
+       "n": 5577
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 685,
+        "Anopheles": 433,
+        "Culex": 465
+       },
+       "Anopheles": {
+        "Aedes": 827,
+        "Anopheles": 529,
+        "Culex": 1049
+       },
+       "Culex": {
+        "Aedes": 179,
+        "Anopheles": 532,
+        "Culex": 878
+       }
+      }
+     },
+     "site": {
+      "groups": 5,
+      "n": 5577,
+      "k": 3,
+      "acc": 0.37511,
+      "bacc": 0.40174,
+      "nSeen": 5577,
+      "accSeen": 0.37511,
+      "baccSeen": 0.40174,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.33692,
+       "majority": 0.43124,
+       "n": 5577
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 685,
+        "Anopheles": 433,
+        "Culex": 465
+       },
+       "Anopheles": {
+        "Aedes": 827,
+        "Anopheles": 529,
+        "Culex": 1049
+       },
+       "Culex": {
+        "Aedes": 179,
+        "Anopheles": 532,
+        "Culex": 878
+       }
+      }
+     },
+     "device": {
+      "groups": 5,
+      "n": 5577,
+      "k": 3,
+      "acc": 0.37511,
+      "bacc": 0.40174,
+      "nSeen": 5577,
+      "accSeen": 0.37511,
+      "baccSeen": 0.40174,
+      "chance": {
+       "k": 3,
+       "uniform": 0.33333,
+       "prior": 0.33692,
+       "majority": 0.43124,
+       "n": 5577
+      },
+      "confusion": {
+       "Aedes": {
+        "Aedes": 685,
+        "Anopheles": 433,
+        "Culex": 465
+       },
+       "Anopheles": {
+        "Aedes": 827,
+        "Anopheles": 529,
+        "Culex": 1049
+       },
+       "Culex": {
+        "Aedes": 179,
+        "Anopheles": 532,
+        "Culex": 878
+       }
+      }
+     }
+    },
+    "species": {
+     "recording": {
+      "groups": 5,
+      "n": 5577,
+      "k": 9,
+      "acc": 0.25282,
+      "bacc": 0.22464,
+      "nSeen": 5577,
+      "accSeen": 0.25282,
+      "baccSeen": 0.22464,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.10833,
+       "majority": 0.093957,
+       "n": 5577
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 27,
+        "Aedes albopictus": 39,
+        "Anopheles arabiensis": 94,
+        "Anopheles dirus": 71,
+        "Anopheles gambiae": 126,
+        "Anopheles minimus": 55,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 288,
+        "Culex quinquefasciatus": 73
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 299,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 22,
+        "Anopheles gambiae": 45,
+        "Anopheles minimus": 156,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 255,
+        "Culex quinquefasciatus": 25
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 51,
+        "Anopheles arabiensis": 175,
+        "Anopheles dirus": 67,
+        "Anopheles gambiae": 44,
+        "Anopheles minimus": 156,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 119,
+        "Culex quinquefasciatus": 321
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 5,
+        "Aedes albopictus": 3,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 19,
+        "Anopheles gambiae": 1,
+        "Anopheles minimus": 6,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 18,
+        "Culex quinquefasciatus": 69
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 122,
+        "Anopheles arabiensis": 25,
+        "Anopheles dirus": 36,
+        "Anopheles gambiae": 92,
+        "Anopheles minimus": 181,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 138,
+        "Culex quinquefasciatus": 48
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 99,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 10,
+        "Anopheles gambiae": 49,
+        "Anopheles minimus": 14,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 139,
+        "Culex quinquefasciatus": 30
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 4,
+        "Aedes albopictus": 54,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 40,
+        "Anopheles gambiae": 9,
+        "Anopheles minimus": 10,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 199,
+        "Culex quinquefasciatus": 52
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 1,
+        "Anopheles arabiensis": 24,
+        "Anopheles dirus": 5,
+        "Anopheles gambiae": 35,
+        "Anopheles minimus": 24,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 536,
+        "Culex quinquefasciatus": 24
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 0,
+        "Anopheles arabiensis": 475,
+        "Anopheles dirus": 20,
+        "Anopheles gambiae": 15,
+        "Anopheles minimus": 10,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 171,
+        "Culex quinquefasciatus": 248
+       }
+      }
+     },
+     "site": {
+      "groups": 5,
+      "n": 5577,
+      "k": 9,
+      "acc": 0.25282,
+      "bacc": 0.22464,
+      "nSeen": 5577,
+      "accSeen": 0.25282,
+      "baccSeen": 0.22464,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.10833,
+       "majority": 0.093957,
+       "n": 5577
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 27,
+        "Aedes albopictus": 39,
+        "Anopheles arabiensis": 94,
+        "Anopheles dirus": 71,
+        "Anopheles gambiae": 126,
+        "Anopheles minimus": 55,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 288,
+        "Culex quinquefasciatus": 73
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 299,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 22,
+        "Anopheles gambiae": 45,
+        "Anopheles minimus": 156,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 255,
+        "Culex quinquefasciatus": 25
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 51,
+        "Anopheles arabiensis": 175,
+        "Anopheles dirus": 67,
+        "Anopheles gambiae": 44,
+        "Anopheles minimus": 156,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 119,
+        "Culex quinquefasciatus": 321
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 5,
+        "Aedes albopictus": 3,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 19,
+        "Anopheles gambiae": 1,
+        "Anopheles minimus": 6,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 18,
+        "Culex quinquefasciatus": 69
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 122,
+        "Anopheles arabiensis": 25,
+        "Anopheles dirus": 36,
+        "Anopheles gambiae": 92,
+        "Anopheles minimus": 181,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 138,
+        "Culex quinquefasciatus": 48
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 99,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 10,
+        "Anopheles gambiae": 49,
+        "Anopheles minimus": 14,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 139,
+        "Culex quinquefasciatus": 30
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 4,
+        "Aedes albopictus": 54,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 40,
+        "Anopheles gambiae": 9,
+        "Anopheles minimus": 10,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 199,
+        "Culex quinquefasciatus": 52
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 1,
+        "Anopheles arabiensis": 24,
+        "Anopheles dirus": 5,
+        "Anopheles gambiae": 35,
+        "Anopheles minimus": 24,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 536,
+        "Culex quinquefasciatus": 24
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 0,
+        "Anopheles arabiensis": 475,
+        "Anopheles dirus": 20,
+        "Anopheles gambiae": 15,
+        "Anopheles minimus": 10,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 171,
+        "Culex quinquefasciatus": 248
+       }
+      }
+     },
+     "device": {
+      "groups": 5,
+      "n": 5577,
+      "k": 9,
+      "acc": 0.25282,
+      "bacc": 0.22464,
+      "nSeen": 5577,
+      "accSeen": 0.25282,
+      "baccSeen": 0.22464,
+      "chance": {
+       "k": 9,
+       "uniform": 0.11111,
+       "prior": 0.10833,
+       "majority": 0.093957,
+       "n": 5577
+      },
+      "confusion": {
+       "Aedes aegypti": {
+        "Aedes aegypti": 27,
+        "Aedes albopictus": 39,
+        "Anopheles arabiensis": 94,
+        "Anopheles dirus": 71,
+        "Anopheles gambiae": 126,
+        "Anopheles minimus": 55,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 288,
+        "Culex quinquefasciatus": 73
+       },
+       "Aedes albopictus": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 299,
+        "Anopheles arabiensis": 7,
+        "Anopheles dirus": 22,
+        "Anopheles gambiae": 45,
+        "Anopheles minimus": 156,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 255,
+        "Culex quinquefasciatus": 25
+       },
+       "Anopheles arabiensis": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 51,
+        "Anopheles arabiensis": 175,
+        "Anopheles dirus": 67,
+        "Anopheles gambiae": 44,
+        "Anopheles minimus": 156,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 119,
+        "Culex quinquefasciatus": 321
+       },
+       "Anopheles dirus": {
+        "Aedes aegypti": 5,
+        "Aedes albopictus": 3,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 19,
+        "Anopheles gambiae": 1,
+        "Anopheles minimus": 6,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 18,
+        "Culex quinquefasciatus": 69
+       },
+       "Anopheles gambiae": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 122,
+        "Anopheles arabiensis": 25,
+        "Anopheles dirus": 36,
+        "Anopheles gambiae": 92,
+        "Anopheles minimus": 181,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 138,
+        "Culex quinquefasciatus": 48
+       },
+       "Anopheles minimus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 99,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 10,
+        "Anopheles gambiae": 49,
+        "Anopheles minimus": 14,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 139,
+        "Culex quinquefasciatus": 30
+       },
+       "Anopheles stephensi": {
+        "Aedes aegypti": 4,
+        "Aedes albopictus": 54,
+        "Anopheles arabiensis": 0,
+        "Anopheles dirus": 40,
+        "Anopheles gambiae": 9,
+        "Anopheles minimus": 10,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 199,
+        "Culex quinquefasciatus": 52
+       },
+       "Culex pipiens": {
+        "Aedes aegypti": 1,
+        "Aedes albopictus": 1,
+        "Anopheles arabiensis": 24,
+        "Anopheles dirus": 5,
+        "Anopheles gambiae": 35,
+        "Anopheles minimus": 24,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 536,
+        "Culex quinquefasciatus": 24
+       },
+       "Culex quinquefasciatus": {
+        "Aedes aegypti": 0,
+        "Aedes albopictus": 0,
+        "Anopheles arabiensis": 475,
+        "Anopheles dirus": 20,
+        "Anopheles gambiae": 15,
+        "Anopheles minimus": 10,
+        "Anopheles stephensi": 0,
+        "Culex pipiens": 171,
+        "Culex quinquefasciatus": 248
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "humbugdbPlan": {
+  "Anopheles arabiensis": {
+   "clips": 1985,
+   "minutes": 315.56,
+   "recordings": 934,
+   "sites": [
+    "CDC insect cultures, Atlanta (culture)",
+    "Ifakara (cup)",
+    "Ifakara (field)"
+   ],
+   "devices": [
+    "Alcatel 4009X",
+    "tascam",
+    "itel A16"
+   ],
+   "female": 820,
+   "male": 11
+  },
+  "Anopheles gambiae": {
+   "clips": 832,
+   "minutes": 51.907,
+   "recordings": 401,
+   "sites": [
+    "CDC insect cultures, Atlanta (culture)",
+    "Ifakara (cup)",
+    "USAMRU-K (culture)",
+    "LSTMH Culture cages, London (culture)"
+   ],
+   "devices": [
+    "Alcatel 4009X",
+    "tascam",
+    "Alcatel 4015X",
+    "olympus"
+   ],
+   "female": 784,
+   "male": 6
+  },
+  "Culex quinquefasciatus": {
+   "clips": 678,
+   "minutes": 124.64,
+   "recordings": 40,
+   "sites": [
+    "CDC insect cultures, Atlanta (culture)",
+    "Oxford Zoology (culture)",
+    "Oxford Zoology (cup)"
+   ],
+   "devices": [
+    "Alcatel 4009X",
+    "Alcatel",
+    "Telinga"
+   ],
+   "female": 0,
+   "male": 0
+  },
+  "Culex pipiens": {
+   "clips": 545,
+   "minutes": 135.96,
+   "recordings": 336,
+   "sites": [
+    "Ifakara (cup)"
+   ],
+   "devices": [
+    "tascam"
+   ],
+   "female": 528,
+   "male": 17
+  },
+  "Anopheles dirus": {
+   "clips": 129,
+   "minutes": 15.241,
+   "recordings": 48,
+   "sites": [
+    "CDC insect cultures, Atlanta (culture)",
+    "field site near Pu Teuy Village (cup)"
+   ],
+   "devices": [
+    "Alcatel 4009X",
+    "olympus"
+   ],
+   "female": 110,
+   "male": 0
+  },
+  "Aedes aegypti": {
+   "clips": 123,
+   "minutes": 22.193,
+   "recordings": 50,
+   "sites": [
+    "CDC insect cultures, Atlanta (culture)",
+    "Ifakara (cup)"
+   ],
+   "devices": [
+    "Alcatel 4009X",
+    "tascam"
+   ],
+   "female": 89,
+   "male": 0
+  },
+  "Aedes albopictus": {
+   "clips": 79,
+   "minutes": 0.69797,
+   "recordings": 1,
+   "sites": [
+    "CDC insect cultures, Atlanta (culture)"
+   ],
+   "devices": [
+    "Alcatel 4009X"
+   ],
+   "female": 19,
+   "male": 11
+  },
+  "Anopheles stephensi": {
+   "clips": 45,
+   "minutes": 1.1642,
+   "recordings": 2,
+   "sites": [
+    "CDC insect cultures, Atlanta (culture)",
+    "LSTMH Culture cages, London (culture)"
+   ],
+   "devices": [
+    "Alcatel 4009X",
+    "olympus"
+   ],
+   "female": 3,
+   "male": 2
+  },
+  "Anopheles minimus": {
+   "clips": 20,
+   "minutes": 1.0494,
+   "recordings": 7,
+   "sites": [
+    "CDC insect cultures, Atlanta (culture)",
+    "field site near Pu Teuy Village (cup)"
+   ],
+   "devices": [
+    "Alcatel 4009X",
+    "olympus"
+   ],
+   "female": 8,
+   "male": 0
+  }
+ },
+ "command": "node tools/real/benchmark.js --jobs 2 --max-per-stratum 500 --cap-datasets biodcase --json tools/real/results/benchmark-summary.json --distributions tools/real/results/f0-distributions.json"
+}
