@@ -696,6 +696,7 @@ button.sp-tile:hover { background: var(--surface-3); }
 .lg-dot.ring { background: transparent; border: 2px solid var(--text-1); width: 11px; height: 11px; }
 .lg-dot.dash { background: transparent; border: 1.5px dashed var(--text-2); width: 11px; height: 11px; }
 .lg-sq { width: 11px; height: 11px; border-radius: 2px; background: var(--accent); opacity: 0.8; }
+.lg-sq.presence { background: rgba(241,245,249,0.35); box-shadow: inset 0 0 0 1px #f1f5f9; opacity: 1; }
 .map-status {
   position: absolute; inset: 0; z-index: 600;
   display: grid; place-items: center; padding: var(--sp-6); text-align: center;
@@ -2903,6 +2904,9 @@ class FederatedLearningClient {
    server, this device's own detections, and the user's position.
 ════════════════════════════════════════════════════════════ */
 
+// The "mosquitoes heard" layer's single colour: neutral, unlike any species colour.
+const PRESENCE_COLOR = '#f1f5f9';
+
 class MapController {
   constructor() {
     this.map          = null;
@@ -2917,10 +2921,17 @@ class MapController {
     this.totalDetections = 0;
     this.DENSITY_THRESHOLD = 100; // detections before permanent square appears
 
+    // Community layers from the server (/hotspots), redrawn in place on refresh.
+    this.hotspotLayer  = null;   // species squares (≥ 50 rows consistent with one species)
+    this.presenceLayer = null;   // "mosquitoes heard" squares: presence rows, no taxon
+    this.presenceCells = [];     // [{lat, lng, total}] as drawn
+    this._hotspotsAt   = 0;
+
     // Hooks set by the App (UI feedback without coupling this class to the DOM)
     this.onTileError = null;
     this.onTileOk    = null;
     this.onRecords   = null;
+    this.onPresence  = null;     // (squares, detections) after the presence layer is drawn
   }
 
   init() {
@@ -2961,7 +2972,7 @@ class MapController {
       this.addSimpleHeatmap(this.allPoints, this._yearFilter ?? null);
     });
 
-    // Load server hotspots (cells with ≥100 user detections)
+    // Community layers from the server: species hotspots and "mosquitoes heard"
     this.loadServerHotspots();
 
     // Apply GPS location if it arrived before map was ready
@@ -2991,36 +3002,79 @@ class MapController {
 
   async loadServerHotspots() {
     const _url = window.SERVER_URL;
-    if (!_url) return;
+    if (!_url || !this.map) return;
+    this._hotspotsAt = Date.now();
     try {
       const resp = await fetchWithTimeout(`${_url}/hotspots`, {}, 8000);
       if (!resp.ok) return;
       const data = await resp.json();
-      if (!this.map) return;
+      if (!this.map || !data || typeof data !== 'object') return;
       const colorOf = (id) => (SPECIES_BY_ID[id] && SPECIES_BY_ID[id].color) || '#5cd6c2';
       const nameOf  = (id) => (SPECIES_BY_ID[id] && SPECIES_BY_ID[id].name) || id;
+      if (this.hotspotLayer) this.hotspotLayer.clearLayers();
+      else this.hotspotLayer = L.layerGroup().addTo(this.map);
 
-      // Confirmed hotspots (≥100 detections) as solid squares
-      for (const cell of (data.hotspots || [])) {
-        if (!Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
+      // Species hotspots (≥100 detections consistent with one species) as solid squares
+      for (const cell of (Array.isArray(data.hotspots) ? data.hotspots : [])) {
+        if (!cell || !Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
         const color = colorOf(cell.species);
         L.rectangle([[cell.lat - 0.025, cell.lng - 0.025], [cell.lat + 0.025, cell.lng + 0.025]],
           { color, fillColor: color, fillOpacity: 0.55, weight: 2, opacity: 0.9 })
-          .addTo(this.map)
+          .addTo(this.hotspotLayer)
           .bindPopup(`<b>Community hotspot</b><br>${esc(cell.total)} confident mosquito detections in this 5 km zone<br>` +
                      `<small>Consistent with <span class="sci">${esc(nameOf(cell.species))}</span> · acoustic, unconfirmed</small>`);
       }
       // Emerging cells (50–99) as faint outlines
-      for (const cell of (data.approaching || [])) {
-        if (!Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
+      for (const cell of (Array.isArray(data.approaching) ? data.approaching : [])) {
+        if (!cell || !Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
         const color = colorOf(cell.species);
         L.rectangle([[cell.lat - 0.025, cell.lng - 0.025], [cell.lat + 0.025, cell.lng + 0.025]],
           { color, fillColor: color, fillOpacity: 0.15, weight: 1, opacity: 0.5, dashArray: '4,4' })
-          .addTo(this.map)
+          .addTo(this.hotspotLayer)
           .bindPopup(`<b>Emerging zone</b><br>${esc(cell.total)} of 100 detections needed for a hotspot<br>` +
                      `<small>Consistent with <span class="sci">${esc(nameOf(cell.species))}</span> · acoustic, unconfirmed</small>`);
       }
+      this.drawPresence(data.presence, data.presence_step, data.presence_total);
     } catch (e) { console.warn('hotspots:', e); }
+  }
+
+  // Re-read the community layers when the map is shown again, at most every 30 s.
+  refreshServerLayers() {
+    if (this.map && Date.now() - this._hotspotsAt >= 30000) this.loadServerHotspots();
+  }
+
+  // "Mosquitoes heard": presence rows — a confident detection that names no
+  // species — counted per public grid square (the server's /hotspots
+  // 'presence' bucket: each row at the shifted, rounded point /log already
+  // shows for it, so this layer is no more precise than the log). One neutral
+  // colour, shade by count; no species colour, name or disease: nothing here
+  // says which mosquito. Server values are checked and escaped like any other.
+  drawPresence(cells, step, total) {
+    if (!this.map) return;
+    if (this.presenceLayer) this.presenceLayer.clearLayers();
+    else this.presenceLayer = L.layerGroup().addTo(this.map);
+    const s = Number.isFinite(step) && step > 0 && step <= 1 ? step : 0.05;
+    const km = Math.max(1, Math.round(s * 111));
+    const list = (Array.isArray(cells) ? cells : [])
+      .filter(c => c && Number.isFinite(c.lat) && Number.isFinite(c.lng) && Math.abs(c.lat) <= 90 &&
+                   Math.abs(c.lng) <= 180 && Number.isFinite(c.total) && c.total >= 1)
+      .map(c => ({ lat: c.lat, lng: c.lng, total: Math.floor(c.total) }));
+    const max = list.reduce((m, c) => Math.max(m, c.total), 1);
+    for (const c of list) {
+      const k = Math.log1p(c.total) / Math.log1p(Math.max(max, 10));
+      L.rectangle([[c.lat - s / 2, c.lng - s / 2], [c.lat + s / 2, c.lng + s / 2]], {
+        color: PRESENCE_COLOR, fillColor: PRESENCE_COLOR, fillOpacity: 0.12 + 0.38 * k,
+        weight: 1, opacity: 0.75, className: 'presence-cell',
+      }).addTo(this.presenceLayer)
+        .bindPopup(`<b>Mosquitoes heard</b><br>${esc(c.total.toLocaleString())} confident acoustic ` +
+                   `detection${c.total === 1 ? '' : 's'} in this ~${esc(km)} km square<br>` +
+                   `<small>Any mosquito: no species is claimed · location shifted and rounded for privacy</small>`);
+    }
+    this.presenceCells = list;
+    if (this.onPresence) {
+      const n = Number.isFinite(total) && total >= 0 ? Math.floor(total) : list.reduce((a, c) => a + c.total, 0);
+      this.onPresence(list.length, n);
+    }
   }
 
   filterByYear(yr) {
@@ -3187,7 +3241,10 @@ class MapController {
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot" style="--c:var(--text-2)"></span></span><span>Established population</span></div>` +
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot ring"></span></span><span>Invasive — first detection</span></div>` +
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot dash"></span></span><span>Detected, not established</span></div>` +
-      `<div class="lg-row"><span class="lg-dots"><span class="lg-sq"></span></span><span>Community hotspot (≥ 100 acoustic detections)</span></div>`;
+      `<h3>Community detections</h3>` +
+      `<div class="lg-row"><span class="lg-dots"><span class="lg-sq presence"></span></span><span>Mosquitoes heard — any mosquito, no species claimed; darker = more ` +
+      `<span class="faint" id="lg-presence">· none yet</span></span></div>` +
+      `<div class="lg-row"><span class="lg-dots"><span class="lg-sq"></span></span><span>Species hotspot (≥ 100 detections consistent with one species)</span></div>`;
   }
 }
 
@@ -4272,7 +4329,8 @@ class App {
       ['Writable', h.writable ? 'Yes' : 'No'], ['Disk free', Number.isFinite(h.disk_free_mb) ? `${num(h.disk_free_mb)} MB` : null],
       ['Single instance', h.single_instance === null ? null : h.single_instance ? 'Yes' : 'NO — another process holds DATA_DIR'],
       ['Connected now', num(h.active_now)], ['Devices ever', num(h.unique_devices)], ['Sessions', num(h.total_sessions)],
-      ['Detections', `${num(h.total_detections)} total · ${num(h.log_size)} in memory (cap ${num(h.log_cap)})`],
+      ['Detections', `${num(h.total_detections)} total (${num(h.presence_detections)} presence-only) · ` +
+                     `${num(h.log_size)} in memory (cap ${num(h.log_cap)})`],
       ['Model', `round ${num(h.total_rounds)} · ${num(h.total_uploads)} uploads`],
       ['Last state save', h.last_state_save ? fmtStamp(h.last_state_save) : null],
       ['Counters', Object.entries(h.counters || {}).map(([k, v]) => `${k} ${v}`).join(' · ')],
@@ -4287,11 +4345,12 @@ class App {
     $('#adm-log').innerHTML = lv.join('') || '<p class="adm-note">No log records at this level.</p>';
 
     const rows = (dets.detections || []).map((e) => `<tr><td>${esc(e.id)}</td><td>${esc(fmtStamp(e.ts))}</td>` +
-      `<td>${esc(String(e.device || '').slice(0, 8))}</td><td>${esc(e.name || e.species)}</td>` +
+      `<td>${esc(String(e.device || '').slice(0, 8))}</td>` +
+      `<td>${e.level === 'presence' ? '<span class="faint">presence (no species)</span>' : esc(e.name || e.species || '—')}</td>` +
       `<td>${esc(Number.isFinite(e.conf) ? e.conf.toFixed(2) : '—')}</td><td>${esc(Number.isFinite(e.freq) ? e.freq.toFixed(1) : '—')}</td>` +
       `<td>${esc(Number.isFinite(e.lat) ? `${e.lat.toFixed(4)}, ${e.lng.toFixed(4)}` : '—')}</td><td>${esc(e.appVersion || '—')}</td></tr>`);
     $('#adm-det').innerHTML = `<caption class="sr-only">Detections stored on the server</caption>` +
-      `<thead><tr><th scope="col">#</th><th scope="col">Time</th><th scope="col">Device</th><th scope="col">Species</th>` +
+      `<thead><tr><th scope="col">#</th><th scope="col">Time</th><th scope="col">Device</th><th scope="col">Species / level</th>` +
       `<th scope="col">Conf</th><th scope="col">Hz</th><th scope="col">Shared location</th><th scope="col">App</th></tr></thead>` +
       `<tbody>${rows.join('') || '<tr><td colspan="8">None</td></tr>'}</tbody>`;
     setText($('#adm-det-sub'), `Newest ${num(dets.returned)} of ` +
@@ -4328,6 +4387,10 @@ class App {
     this.mapCtrl.onTileError = () => setHidden($('#map-tiles-banner'), false);
     this.mapCtrl.onTileOk    = () => setHidden($('#map-tiles-banner'), true);
     this.mapCtrl.onRecords   = (n) => setText($('#map-records'), n.toLocaleString());
+    this.mapCtrl.onPresence  = (squares, n) => {
+      const el = $('#lg-presence');
+      if (el) setText(el, squares ? `· ${n.toLocaleString()} in ${squares.toLocaleString()} square${squares === 1 ? '' : 's'}` : '· none yet');
+    };
     this.wireYearSlider();
   }
 
@@ -4356,6 +4419,7 @@ class App {
     if (this.mapInited) {
       if (this.mapCtrl.map) {
         try { this.mapCtrl.applyPendingUserLocation(); } catch (e) {}
+        try { this.mapCtrl.refreshServerLayers(); } catch (e) {}
         setTimeout(() => { try { this.mapCtrl.map.invalidateSize(); } catch (e) {} }, 60);
       }
       return;
