@@ -31,6 +31,9 @@ function harness() {
   vm.createContext(ctx);
   vm.runInContext(`${src[0]}\nthis.FederatedLearningClient = FederatedLearningClient;`, ctx);
   return {
+    ctx,
+    // A client on fresh storage.
+    client() { store = new Map(); return new ctx.FederatedLearningClient(); },
     // One install (storage kept), reporting from noisy fixes: returns report(lat, lng).
     install() {
       store = new Map();
@@ -84,4 +87,41 @@ test('GPS noise near a grid line does not split an install between two cells', (
   for (let i = 0; i < 80; i++) lats.push(report(32.04009 + gauss() * 25 / M, 34.7955 + gauss() * 25 / (M * COS))[0]);
   const spread = Math.max(...lats) - Math.min(...lats);
   assert.ok(spread < 0.005, `reports span ${spread.toFixed(4)}° — split across cells`);   // jitter alone: ±0.001°
+});
+
+test('room temperature: a climate estimate is sent only with the shared location, and computed AT it', () => {
+  // The estimate from the precise fix would, near the edge of a climate grid
+  // cell, tell which side of the edge the home is on. The client must only ever
+  // evaluate the climate at the point it shares (and send none without one).
+  const h = harness();
+  const calls = [];
+  const app = h.ctx.window._app;
+  app.climateRoomTemp = (lat, lng) => { calls.push([lat, lng]); return { tempC: 27.26, tempSD: 2.6 }; };
+  const fc = h.client();
+  const send = (det) => {
+    fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455, ...det });
+    return JSON.parse(JSON.stringify(fc._loadQueue().pop()));     // as it goes on the wire
+  };
+
+  let p = send({ tempC: 25.31, tempSD: 2.5, tempSource: 'climate' });
+  assert.deepEqual(calls, [[p.lat, p.lng]], 'climate evaluated at the shared point only');
+  assert.ok(metres([p.lat, p.lng], HOME) > 100);
+  assert.equal(p.tempC, 27.5);                     // 27.26 at the shared point, to 0.5 °C
+  assert.equal(p.tempSource, 'climate');
+
+  p = send({ tempC: 22.26, tempSD: 1, tempSource: 'manual' });
+  assert.deepEqual([p.tempC, p.tempSource], [22.5, 'manual']);
+  p = send({ tempC: 26, tempSD: 3.5, tempSource: 'default' });
+  assert.deepEqual([p.tempC, p.tempSource], [26, 'default']);
+  p = send({});                                    // an engine without temperature
+  assert.ok(!('tempC' in p) && !('tempSource' in p));
+
+  // No shared location → no climate temperature at all.
+  Object.assign(app, { deviceLat: null, deviceLng: null });
+  calls.length = 0;
+  p = send({ tempC: 25.31, tempSD: 2.5, tempSource: 'climate' });
+  assert.equal(p.lat, null);
+  assert.deepEqual(calls, []);
+  assert.ok(!('tempC' in p) && !('tempSource' in p));
+  Object.assign(app, { deviceLat: HOME[0], deviceLng: HOME[1] });
 });

@@ -60,8 +60,11 @@ Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosqui
    beyond estimator noise). Steady lines are classified as machines and
    notched out.
 3. **Identify** — a Bayesian posterior over the enabled species from the
-   measured f0 (H1–H3, sub-bin precision), per-species wingbeat spread and
-   temperature uncertainty, location priors and a mild time-of-day prior.
+   measured f0 (H1–H3, sub-bin precision), per-species wingbeat spread, the
+   room temperature (wingbeats rise ≈ 1.5 %/°C: the user's thermometer reading
+   if set, else an estimate from the local monthly climate, looked up on the
+   device, else 26 ± 3.5 °C — [`docs/TEMPERATURE.md`](docs/TEMPERATURE.md)),
+   location priors and a mild time-of-day prior.
    The app shows the leading candidates (and genera) with their probabilities
    as "Consistent with: …", always labelled unconfirmed — a hypothesis, not an
    identification (see above).
@@ -128,6 +131,11 @@ everyday-sound benchmark as a held-out test):
   server adds a second secret offset, snaps to its ~5 km grid and rotates device
   pseudonyms daily. A phone's public point stays the same each day, but the grid
   makes many phones share it.
+- It also carries the room temperature the identifier assumed and its source
+  (manual, climate or default), to 0.5 °C. A climate value is computed at the
+  coarsened shared point, never at the precise fix, and none is sent without a
+  shared location; the climate data itself is bundled with the app and looked
+  up on the device. The server stores it but never publishes it.
 - While the app is open it sends a heartbeat (no location: just that it is open),
   and it shares small noise-added updates to the detector's model.
 - Detection history is stored only on the device and can be exported (CSV or
@@ -144,12 +152,16 @@ index.html               UI (design system, App, map, history, spectrogram)
 js/species.js            species catalogue, regional priors, local names/disease
 js/audio-engine.js       microphone capture
 js/detector.js           detection + identification engine (pure DSP, runs in Node too)
+js/climate.js            room temperature for the identifier: climate lookup + indoor model
+assets/climate-normals.json  1991-2020 monthly land temperature normals (NOAA GHCN_CAMS, ~52 KB gzipped)
 sw.js                    service worker (network-first app code, cached tiles)
 vendor/, assets/fonts/   self-hosted Leaflet and fonts (no third-party CDNs)
 federated_server.py      Flask backend: detections, map hotspots, federated model
 tools/eval/              accuracy evaluation harness + regression thresholds
 tests/                   unit/contract tests, tests/server (pytest), tests/e2e (Playwright: detection + app↔server)
 docs/EVALUATION.md       evaluation method and results
+docs/TEMPERATURE.md      room-temperature conditioning: model, climate data + licence, privacy
+tools/build_climate_data.py  rebuilds assets/climate-normals.json from the NOAA source
 docs/REAL_DATA.md        real recordings: sources, held-out results, findings
 tools/real/              real-data fetch, tuning, training and held-out evaluators
 DEPLOY.md                backend and Pages deployment guide

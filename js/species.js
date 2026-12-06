@@ -154,9 +154,23 @@ SPECIES_DB.forEach(sp => { if (!sp.genus) sp.genus = sp.name.split(' ')[0]; });
 // the mid-range values; per-species overrides can be set on the entries.
 //   freqSigma    between-individual SD of f0 at T_REF (Hz)
 //   freqTempCoef fractional f0 change per °C
-// The identifier also marginalises over the unknown room temperature
-// (N(T_MEAN, T_SD²)), which adds ≈ 5 % spread on top of freqSigma.
-const WINGBEAT_MODEL = { T_REF: 26, T_MEAN: 26, T_SD: 3.5, CV: 0.06, TEMP_COEF: 0.015 };
+// Without a known room temperature the identifier marginalises over
+// N(T_MEAN, T_SD²), which adds ≈ 5 % spread on top of freqSigma. With one
+// (MosquitoClassifier.setTemperature: the user's setting, or the local climate
+// via js/climate.js) the population is evaluated at that temperature, its SD
+// replacing T_SD; accepted between T_MIN and T_MAX (°C). docs/TEMPERATURE.md.
+//
+// TODO(air density): Keogh's point is that air density, not temperature as
+// such, sets the aerodynamic load; temperature is its main driver indoors, and
+// that part is already inside TEMP_COEF (it was measured in ordinary air at
+// different temperatures). What is NOT modelled is density from altitude and
+// weather (≈ −10 % per 1000 m; ±3 % with pressure systems). No verified,
+// mosquito-specific coefficient for f0 versus air density at constant
+// temperature was found, so none is used: inventing one would bias every
+// highland identification. Add it here (and an extra variance term in
+// SpeciesModel._params) once it is measured, e.g. in the planned lab sessions
+// with logged temperature and pressure.
+const WINGBEAT_MODEL = { T_REF: 26, T_MEAN: 26, T_SD: 3.5, CV: 0.06, TEMP_COEF: 0.015, T_MIN: 10, T_MAX: 40 };
 SPECIES_DB.forEach(sp => {
   if (sp.freqSigma === undefined) sp.freqSigma = Math.round(sp.freq * WINGBEAT_MODEL.CV * 10) / 10;
   if (sp.freqTempCoef === undefined) sp.freqTempCoef = WINGBEAT_MODEL.TEMP_COEF;
