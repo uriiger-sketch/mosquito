@@ -93,7 +93,9 @@ The sources are tried in priority order:
    into a night-time room temperature by the indoor model in §4. It is looked
    up at the point the device's detections share (the ~2 km grid cell moved by
    the install's secret offset: `FederatedLearningClient.sharedPoint`), never
-   at the precise fix (§6). The two are at most ~3 km apart.
+   at the precise fix (§6). The two are at most ~3.5 km apart (half a grid
+   cell's diagonal, with the hysteresis that keeps an install in its cell,
+   plus the ≤ 1.5 km offset; 3.47 km at the equator).
 3. **Default**: N(26, 3.5²), the engine's built-in assumption, used with no
    location, with no shared point (a browser that cannot keep the secret
    offset shares no location at all), outside the data, or when the data
@@ -284,7 +286,7 @@ from them. So they are computed from shared data only
 - **Location priors.** The identifier's native-range and time-of-day priors,
   and the list of native species that decides which species are enabled, use
   the shared point too (`App.priorLocation`), not the fix. The native ranges
-  are drawn at the scale of degrees, so the ≤ ~3 km shift changes nothing a
+  are drawn at the scale of degrees, so the ≤ ~3.5 km shift changes nothing a
   user notices.
 - **No shared location** (a browser that cannot keep the secret offset). The
   device then evaluates its priors and its native list at the fix, for its own
