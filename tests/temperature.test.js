@@ -28,7 +28,7 @@ function referencePosterior(model, f0, ctx) {
     const cv = (sp.freqSigma ?? sp.freq * M.CV) / sp.freq;
     const sd = Math.sqrt(cv * cv + (beta * M.T_SD) ** 2 + model.MEAS ** 2);
     const mu = Math.log(sp.freq * (1 + beta * (M.T_MEAN - M.T_REF)));
-    return { sp, mu, sd, muM: mu + Math.log(model.MALE_RATIO), sdM: Math.sqrt(sd * sd + model.MALE_RATIO_SD ** 2) };
+    return { sp, mu, sd, muM: mu + Math.log(sp.maleRatio ?? model.MALE_RATIO), sdM: Math.sqrt(sd * sd + model.MALE_RATIO_SD ** 2) };
   });
   const lf = Math.log(f0), nat = model._natives(ctx.lat, ctx.lng);
   let z = 0, zMin = Infinity, zMale = 0;
@@ -107,13 +107,15 @@ test('a hot room shifts the identification down the catalogue, a cold room up �
       assert.ok(Math.abs(a.maleP - b.maleP) < 1e-9);
     }
   }
-  // Concretely: Culex (453 Hz at 26 °C) beats at ≈ 412 Hz in a 20 °C room and
-  // ≈ 494 Hz at 32 °C; a known temperature names it, the marginal model does not.
+  // Concretely (refit catalogue, docs/CATALOGUE.md): Cx. quinquefasciatus
+  // (400 Hz at 26 °C) beats at ≈ 364 Hz in a 20 °C room, An. gambiae (528 Hz)
+  // at ≈ 576 Hz at 32 °C; a known temperature makes each the best match, the
+  // marginal model does not (Culiseta, Ae. albopictus).
   const cx = eng.SPECIES_DB.find(s => s.id === 'culex');
-  for (const T of [20, 32]) {
-    const f = cx.freq * (1 + M.TEMP_COEF * (T - M.T_REF));
-    assert.equal(model.posterior(f, ctx(T)).post[0].id, 'culex', `${T} °C`);
-    assert.notEqual(model.posterior(f, { lat: null, lng: null }).post[0].id, 'culex', `${T} °C, temperature unknown`);
+  for (const [id, T] of [['culex', 20], ['anopheles', 32]]) {
+    const f = eng.SPECIES_DB.find(s => s.id === id).freq * (1 + M.TEMP_COEF * (T - M.T_REF));
+    assert.equal(model.posterior(f, ctx(T)).post[0].id, id, `${id} at ${T} °C`);
+    assert.notEqual(model.posterior(f, { lat: null, lng: null }).post[0].id, id, `${id} at ${T} °C, temperature unknown`);
   }
   // A known temperature narrows the population (σ from tempSD, not T_SD).
   const p1 = model.posterior(cx.freq, ctx(26)).post[0], p0 = model.posterior(cx.freq, { lat: null, lng: null }).post[0];
@@ -148,11 +150,13 @@ test('setTemperature: validation, and every Detection reports the temperature an
   for (const d of manual) assert.deepEqual([d.tempC, d.tempSD, d.tempSource], [30, 1, 'manual']);
   const clim = dets({ temp: [24.3, 2.8, 'climate'] });
   for (const d of clim) assert.deepEqual([d.tempC, d.tempSD, d.tempSource], [24.3, 2.8, 'climate']);
-  // Same audio, different room: the 617 Hz tone is an Aedes either way, but the
-  // species probabilities follow the temperature.
+  // Same audio, different room: the species probabilities follow the
+  // temperature — in the cold the higher-pitched Ae. japonicus (730 Hz at
+  // 26 °C) gains, in the heat the lower-pitched An. gambiae (528 Hz).
   const pOf = (ds, id) => (ds[ds.length - 1].posterior.find(p => p.id === id) || { p: 0 }).p;
   const hot = dets({ temp: [34, 1, 'manual'] }), cold = dets({ temp: [18, 1, 'manual'] });
-  assert.ok(pOf(cold, 'aedes_albopictus') > pOf(hot, 'aedes_albopictus'), 'cold room: the higher-pitched species gains');
+  assert.ok(pOf(cold, 'aedes_japonicus') > pOf(hot, 'aedes_japonicus'), 'cold room: the higher-pitched species gains');
+  assert.ok(pOf(hot, 'anopheles') > pOf(cold, 'anopheles'), 'hot room: the lower-pitched species gains');
 });
 
 test('identify(f0, context()) reproduces a Detection\'s identification; context({ temperature: false }) omits the temperature', () => {

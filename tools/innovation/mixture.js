@@ -120,17 +120,20 @@ function compAt(c, T, sT) {
 // SpeciesModel in js/detector.js): female and male per species.
 //   eng: require('../lib/load-engine')()   (SPECIES_DB, WINGBEAT_MODEL)
 //   o.ids: species ids (default all); o.sexes: ['F','M']; o.meas (0.004);
-//   o.maleRatio (1.42), o.maleRatioSD (0.07) — SpeciesModel's values.
+//   o.maleRatio (default: each species' maleRatio, the genus' published
+//   male/female ratio), o.maleRatioSD (WINGBEAT_MODEL.MALE_RATIO_SD) —
+//   SpeciesModel's values.
 function catalogueComponents(eng, o = {}) {
   const { SPECIES_DB, WINGBEAT_MODEL: W } = eng;
   const ids = o.ids || SPECIES_DB.map(s => s.id);
   const sexes = o.sexes || ['F', 'M'];
-  const meas = o.meas ?? 0.004, mr = o.maleRatio ?? 1.42, mrSD = o.maleRatioSD ?? 0.07;
+  const meas = o.meas ?? 0.004, mrSD = o.maleRatioSD ?? W.MALE_RATIO_SD ?? 0.10;
   const out = [];
   for (const id of ids) {
     const sp = SPECIES_DB.find(s => s.id === id);
     if (!sp) throw new Error('unknown species ' + id);
     const cv = (sp.freqSigma ?? sp.freq * W.CV) / sp.freq, beta = sp.freqTempCoef ?? W.TEMP_COEF;
+    const mr = o.maleRatio ?? sp.maleRatio ?? W.MALE_RATIO;
     const sdF = Math.sqrt(cv * cv + meas * meas);
     for (const sex of sexes) {
       const male = sex === 'M';

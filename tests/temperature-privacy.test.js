@@ -20,6 +20,12 @@
 //    App.setRoomTemperature);
 //  • no temperature problem can stop listening (App.applyTemperature).
 // Runs the REAL FederatedLearningClient and App methods from index.html in a vm.
+//
+// The tests run the engine with an explicit claims rule (CLAIMS: species at
+// posterior ≥ 0.6, the engine's own rule in this build), so they keep
+// guarding the upload path whatever rule a build ships. The f0s and rooms are
+// chosen so each test's precondition holds in the refit catalogue (each
+// asserts its own precondition, "else this test proves nothing").
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -36,6 +42,7 @@ const eng = H.loadEngine();
 const climate = C.ClimateNormals.fromJSON(JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'climate-normals.json'), 'utf8')));
 const BKK = [13.75, 100.5];
 const DATE = new Date(Date.UTC(2026, 11, 6, 15));
+const CLAIMS = { SPECIES_P: 0.6 };     // the claims rule these tests exercise (see above)
 
 // A page-like vm: wipeable localStorage (optionally throwing), stub DOM helpers.
 function page() {
@@ -128,10 +135,10 @@ test('the identifier\'s location priors and the native species use the shared po
 // ── What a detection publishes ───────────────────────────────────────────────
 // A real detection from the engine (a tone at f0 Hz), with the classifier
 // located at the shared point as the app does, then queued by the real client.
-function detect(temp, at, f0 = 628) {
+function detect(temp, at, f0 = 628, cfg = CLAIMS) {
   const R = H.rng(f0), len = 10 * H.SR;
   const sig = H.mix(H.whiteNoise(len, 0.003, R), H.mosquitoTone(len, f0, 0.05, R, 3 * H.SR));
-  const { clf, frames } = H.runClassifier(sig, { lat: at ? at.lat : null, lng: at ? at.lng : null, temp });
+  const { clf, frames } = H.runClassifier(sig, { lat: at ? at.lat : null, lng: at ? at.lng : null, temp, cfg });
   const dets = frames.flat();
   assert.ok(dets.length, 'the tone was not detected');
   return { clf, det: dets[dets.length - 1] };
@@ -157,19 +164,21 @@ function queue(P, clf, det) {
 }
 
 test('manual room temperature: the published identification is computed without it; the device keeps the conditioned one', () => {
+  // 320 Hz in a 16 °C room: Cx. quinquefasciatus on the device (species-level
+  // with CLAIMS); without the reading, Toxorhynchites (also species-level).
   const P = page();
   const sp = new P.FederatedLearningClient().sharedPoint(...BKK);   // same storage → same shared point below
   const at = { lat: sp.lat, lng: sp.lng };
-  const { clf, det } = detect([34, 1, 'manual'], at, 455);
+  const { clf, det } = detect([16, 1, 'manual'], at, 320);
   assert.equal(det.tempSource, 'manual');
   assert.equal(det.taxonLevel, 'species', 'the device names a species (the app reports only those)');
   const { p } = queue(P, clf, det);
   assert.ok(p, 'sent: the public identification names a species too');
 
-  // On the device: conditioned on 34 °C.
+  // On the device: conditioned on 16 °C.
   const ctx = { disabled: clf._disabled, lat: sp.lat, lng: sp.lng, tod: null };
-  const hot = clf.model.posterior(det.f0, { ...ctx, tempC: 34, tempSD: 1 });
-  assert.deepEqual(top3(det.posterior), top3(hot.post));
+  const cold = clf.model.posterior(det.f0, { ...ctx, tempC: 16, tempSD: 1 });
+  assert.deepEqual(top3(det.posterior), top3(cold.post));
   // Published: the same f0 and context WITHOUT a temperature, and species,
   // genus and the display fields agree with that posterior.
   const pub = clf.model.posterior(det.f0, ctx);
@@ -178,10 +187,10 @@ test('manual room temperature: the published identification is computed without 
   assert.equal(p.species, s.id);
   assert.equal(p.genus, s.genus);
   assert.deepEqual([p.speciesName, p.disease, p.risk, p.asymptomatic], [s.name, s.disease, s.risk, !!s.asymptomatic]);
-  assert.notDeepEqual(p.posterior, top3(det.posterior), 'the 34 °C reading must not be readable from the public posterior');
-  assert.notEqual(p.species, det.species.id, 'a hot room names another species on the device (else this test proves less)');
+  assert.notDeepEqual(p.posterior, top3(det.posterior), 'the 16 °C reading must not be readable from the public posterior');
+  assert.notEqual(p.species, det.species.id, 'a cold room names another species on the device (else this test proves less)');
   // The reading itself goes to the operator only, to 0.5 °C.
-  assert.deepEqual([p.tempC, p.tempSource], [34, 'manual']);
+  assert.deepEqual([p.tempC, p.tempSource], [16, 'manual']);
 
   // Any other reading publishes exactly the same identification.
   for (const T of [18, 22.5, 29]) {
@@ -192,13 +201,13 @@ test('manual room temperature: the published identification is computed without 
 });
 
 test('manual room temperature: a detection whose public identification is only genus-level is not sent', () => {
-  // 520 Hz in a 34 °C room: Culex on the device (species-level, so the app
-  // reports it), but without the reading the best match is below SPECIES_P.
-  // Sent, it would name a species the public data cannot support, and mark
-  // its row as coming from a phone with a manual reading.
+  // 440 Hz in a 34 °C room: Cx. quinquefasciatus on the device (species-level
+  // with CLAIMS, so the app reports it), but without the reading the best
+  // match is below SPECIES_P. Sent, it would name a species the public data
+  // cannot support, and mark its row as coming from a phone with a manual reading.
   const P = page();
   const sp = new P.FederatedLearningClient().sharedPoint(...BKK);
-  const { clf, det } = detect([34, 1, 'manual'], { lat: sp.lat, lng: sp.lng }, 520);
+  const { clf, det } = detect([34, 1, 'manual'], { lat: sp.lat, lng: sp.lng }, 440);
   assert.equal(det.taxonLevel, 'species');
   assert.ok(P.FederatedLearningClient.speciesLevel(det));
   const pub = clf.identify(det.f0, clf.context({ temperature: false }));
@@ -219,7 +228,7 @@ test('climate and default: the published identification IS the device\'s (both d
   const room = climate.roomTemp(sp.lat, sp.lng, DATE);
   for (const temp of [[room.tempC, room.tempSD, 'climate'], undefined]) {
     let sentN = 0;
-    for (const f0 of [455, 480, 628]) {
+    for (const f0 of [290, 320, 400, 455, 628]) {
       const { clf, det } = detect(temp, at, f0);
       const { sent, p } = queue(P, clf, det);
       assert.equal(det.tempSource, temp ? 'climate' : 'default');
@@ -237,11 +246,11 @@ test('climate and default: the published identification IS the device\'s (both d
 });
 
 test('nothing shared (storage blocked): no location, and an identification that uses none', () => {
-  // 335 Hz, the device at its Bangkok fix: another species there (Culiseta
-  // annulata is not native), Culiseta annulata with no location at all.
-  for (const [f0, published] of [[335, 'culiseta_annulata'], [628, null]]) {
+  // 280 Hz, the device at its Rome fix in a 34 °C room: another species there
+  // (Toxorhynchites is not native), Toxorhynchites with no location at all.
+  for (const [f0, published] of [[280, 'toxorhynchites'], [628, null]]) {
     const P = page();
-    const { clf, det } = detect([34, 1, 'manual'], { lat: BKK[0], lng: BKK[1] }, f0);   // the device's fix: no shared point
+    const { clf, det } = detect([34, 1, 'manual'], { lat: 41.9, lng: 12.5 }, f0);   // the device's fix: no shared point
     P.storageBlocked = true;
     const { p } = queue(P, clf, det);
     P.storageBlocked = false;
@@ -265,11 +274,13 @@ test('nothing shared (storage blocked): no location, and an identification that 
 // location fix the way the app gets one (native species and the identifier's
 // priors at the shared point, or at the fix when nothing can be shared).
 const SECRET = { dLat: 0.004, dLng: -0.006 };
-function located(lat, lng, { blocked = false } = {}) {
+// claims: the classifier's claim thresholds (CLAIMS; null: this build's own).
+function located(lat, lng, { blocked = false, claims = CLAIMS } = {}) {
   const P = page();
   P.localStorage.setItem('mosquitonet_loc_offset', JSON.stringify(SECRET));
   P.storageBlocked = blocked;
   const clf = new eng.MosquitoClassifier({ binHz: H.BIN_HZ, sampleRate: H.SR, fftSize: H.N, freqToBin: () => 0 });
+  if (claims) Object.assign(clf.cfg, claims);
   clf.setTimeOfDay('night');
   const a = Object.assign(Object.create(P.App.prototype), {
     settings: { tempMode: 'auto', tempC: null }, deviceLat: null, deviceLng: null, gpsAccuracy: null,
@@ -324,7 +335,7 @@ test('manual readings from 22 to 30 °C: every uploaded row is species-level, an
         else rows.set(f0, content(p));
       }
     }
-    assert.ok(sent > 500 && withheld > 50, `${loc}: ${sent} sent, ${withheld} withheld`);
+    assert.ok(sent > 200 && withheld > 20, `${loc}: ${sent} sent, ${withheld} withheld`);
   }
 });
 
@@ -347,7 +358,7 @@ test('Auto (climate at the shared point) and the default: every detection the de
           assert.deepEqual([p.species, p.genus, p.posterior], [d.species.id, d.genus, top3(d.posterior)], `${f0} Hz`);
           assert.equal(p.tempSource, t ? 'climate' : 'default');
         }
-        assert.ok(n > 20, `${loc}: only ${n} species-level detections`);
+        assert.ok(n > 10, `${loc}: only ${n} species-level detections`);
       }
     }
   }

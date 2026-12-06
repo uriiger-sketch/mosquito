@@ -26,7 +26,7 @@
  *    voteFraction:0…1,
  *    range:       'near' | 'far',
  *    posterior:   [{ id, p }]  species probabilities, sorted desc, Σp ≤ 1,
- *    maleP:       P(male | f0, location) — males (≈ 1.42× the female wingbeat)
+ *    maleP:       P(male | f0, location) — males (≈ 1.4–1.6× the female wingbeat)
  *                 do not bite; species/posterior sum both sexes,
  *    mode:        'burst' when accumulated from repeated short passes (see
  *                 _burstDetection; confidence then NOT calibrated), else absent,
@@ -545,15 +545,15 @@ class SpeciesModel {
     this.MEAS = 0.004;                       // relative f0 measurement error of a track mean
     this.NON_NATIVE = 0.03;
     // Males. Catalogue frequencies are FEMALE (the biting sex). Males beat
-    // ≈ 1.3–1.6× faster (Cx. quinquefasciatus: ♀ 415–475 Hz, ♂ 534–717 Hz;
-    // Sci Rep 2025 doi:10.1038/s41598-025-89608-7, J R Soc Interface 2022
-    // doi:10.1098/rsif.2022.0285). Real HumBug culture/cup recordings are
+    // ≈ 1.4–1.6× faster; the ratio is per genus (`maleRatio` on each species,
+    // WINGBEAT_MODEL.MALE_RATIO otherwise; sources at WINGBEAT_MODEL in
+    // js/species.js). Real HumBug culture/cup recordings are
     // male-dominated: their Culex flight sits at ≈ 640 Hz (docs/REAL_DATA.md),
     // where a male Culex is indistinguishable by f0 from a female Aedes.
     // Each species therefore also has a male component; its prior is low
     // because males do not seek hosts (a tone beside a sleeper is far more
     // likely female) — an assumption, not fitted (no sexed field data).
-    this.MALE_RATIO = 1.42; this.MALE_RATIO_SD = 0.07; this.MALE_PRIOR = 0.25;
+    this.MALE_RATIO = M.MALE_RATIO ?? 1.42; this.MALE_RATIO_SD = M.MALE_RATIO_SD ?? 0.07; this.MALE_PRIOR = 0.25;
     // Default: room temperature unknown, marginalised over N(T_MEAN, T_SD²).
     this.species = SPECIES_DB.map(sp => this._params(sp, M.T_MEAN, M.T_SD));
     this._tKey = null; this._tSpecies = null;
@@ -562,7 +562,7 @@ class SpeciesModel {
 
   // Log-normal wingbeat population of one species in a room at T ± sdT °C:
   //   ln f0 ~ N(ln(freq·(1 + β(T − T_REF))), cv² + (β·sdT)² + MEAS²)
-  // (linear temperature coefficient β = freqTempCoef; males × MALE_RATIO).
+  // (linear temperature coefficient β = freqTempCoef; males × maleRatio).
   // Air density is NOT modelled separately: β comes from wingbeats measured at
   // different temperatures in ordinary air, so the density change that comes
   // with temperature is already inside it; altitude/pressure is not (see the
@@ -573,7 +573,7 @@ class SpeciesModel {
     const cv = (sp.freqSigma ?? sp.freq * M.CV) / sp.freq;
     const sd = Math.sqrt(cv * cv + (beta * sdT) ** 2 + this.MEAS ** 2);
     const mu = Math.log(sp.freq * (1 + beta * (T - M.T_REF)));
-    return { sp, mu, sd, muM: mu + Math.log(this.MALE_RATIO), sdM: Math.sqrt(sd * sd + this.MALE_RATIO_SD ** 2) };
+    return { sp, mu, sd, muM: mu + Math.log(sp.maleRatio ?? this.MALE_RATIO), sdM: Math.sqrt(sd * sd + this.MALE_RATIO_SD ** 2) };
   }
 
   // Species parameters for the context: at ctx.tempC ± ctx.tempSD when both are

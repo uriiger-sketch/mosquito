@@ -1,0 +1,1921 @@
+{
+ "description": "Catalogue refit and claims-policy validation (docs/CATALOGUE.md). Derived statistics only; no audio. Sources: Abuzz (CC0 1.0), BioDCASE 2026 Task 5 development set (CC BY 4.0), HumBugDB recordings (CC BY 4.0); the HumBug classification-platform An. arabiensis pieces (no licence stated) enter only the scored accuracies — tools/real/SOURCES.md.",
+ "command": "node tools/real/catalogue-fit.js --json tools/real/results/catalogue-fit.json",
+ "rules": {
+  "MIN_CLIPS": 20,
+  "T_LAB": 27,
+  "SD_LAB": 1,
+  "BAND": [
+   250,
+   1100
+  ],
+  "PRIOR": {
+   "F": 3,
+   "M": 1,
+   "O": 1
+  },
+  "MIN_SD": 0.02,
+  "OCTAVE_TOL": 0.11333,
+  "OCTAVE_Z": 3,
+  "OCTAVE_MIN_SD": 0.05,
+  "HARM_MAJORITY": 0.5,
+  "ONE_MODE_SHARE": 0.2,
+  "SEXED_MIN": 0.5,
+  "TARGET_PRECISION": 0.8,
+  "MIN_COVERAGE": 0.05,
+  "GRID": [
+   0.5,
+   0.51,
+   0.52,
+   0.53,
+   0.54,
+   0.55,
+   0.56,
+   0.57,
+   0.58,
+   0.59,
+   0.6,
+   0.61,
+   0.62,
+   0.63,
+   0.64,
+   0.65,
+   0.66,
+   0.67,
+   0.68,
+   0.69,
+   0.7,
+   0.71,
+   0.72,
+   0.73,
+   0.74,
+   0.75,
+   0.76,
+   0.77,
+   0.78,
+   0.79,
+   0.8,
+   0.81,
+   0.82,
+   0.83,
+   0.84,
+   0.85,
+   0.86,
+   0.87,
+   0.88,
+   0.89,
+   0.9,
+   0.91,
+   0.92,
+   0.93,
+   0.94,
+   0.95,
+   0.96,
+   0.97,
+   0.98,
+   0.99,
+   0.995
+  ]
+ },
+ "units": [
+  {
+   "key": "Aedes albopictus | CDC insect cultures, Atlanta",
+   "entry": "aedes_albopictus",
+   "body": "HumBug+Abuzz",
+   "clips": 244,
+   "recordings": 8,
+   "sexLabelled": 0.086066,
+   "femaleHz": 603.13,
+   "withinSD": 0.04989,
+   "maleShare": 2.187e-11,
+   "outlierShare": 0.18256,
+   "rule": null
+  },
+  {
+   "key": "Culex quinquefasciatus | Oxford Zoology",
+   "entry": "culex",
+   "body": "HumBug+Abuzz",
+   "clips": 38,
+   "recordings": 1,
+   "sexLabelled": 0,
+   "femaleHz": 474,
+   "withinSD": 0.23472,
+   "maleShare": 5.8638e-10,
+   "outlierShare": 7.8761e-10,
+   "rule": null
+  },
+  {
+   "key": "Aedes aegypti | CDC insect cultures, Atlanta",
+   "entry": "aedes_aegypti",
+   "body": "HumBug+Abuzz",
+   "clips": 220,
+   "recordings": 9,
+   "sexLabelled": 0,
+   "femaleHz": 580.84,
+   "withinSD": 0.036334,
+   "maleShare": 1.8059e-10,
+   "outlierShare": 0.20729,
+   "rule": null
+  },
+  {
+   "key": "Aedes aegypti | BioDCASE D1",
+   "entry": "aedes_aegypti",
+   "body": "BioDCASE",
+   "clips": 104,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 596.33,
+   "withinSD": 0.17781,
+   "maleShare": 5.2e-10,
+   "outlierShare": 6.0542e-10,
+   "rule": null
+  },
+  {
+   "key": "Aedes aegypti | BioDCASE D3",
+   "entry": "aedes_aegypti",
+   "body": "BioDCASE",
+   "clips": 184,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 515.33,
+   "withinSD": 0.04766,
+   "maleShare": 0.28267,
+   "outlierShare": 0.19924,
+   "rule": null
+  },
+  {
+   "key": "Aedes aegypti | BioDCASE D4",
+   "entry": "aedes_aegypti",
+   "body": "BioDCASE",
+   "clips": 22,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 330.91,
+   "withinSD": 0.086121,
+   "maleShare": 0.69552,
+   "outlierShare": 5.1118e-10,
+   "rule": null
+  },
+  {
+   "key": "Aedes aegypti | BioDCASE D5",
+   "entry": "aedes_aegypti",
+   "body": "BioDCASE",
+   "clips": 463,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 571.15,
+   "withinSD": 0.16937,
+   "maleShare": 3.2277e-10,
+   "outlierShare": 6.555e-10,
+   "rule": null
+  },
+  {
+   "key": "Aedes albopictus | BioDCASE D1",
+   "entry": "aedes_albopictus",
+   "body": "BioDCASE",
+   "clips": 58,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 651.62,
+   "withinSD": 0.03194,
+   "maleShare": 2.8777e-12,
+   "outlierShare": 0.36891,
+   "rule": null
+  },
+  {
+   "key": "Aedes albopictus | BioDCASE D2",
+   "entry": "aedes_albopictus",
+   "body": "BioDCASE",
+   "clips": 338,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 577.66,
+   "withinSD": 0.049558,
+   "maleShare": 0.43465,
+   "outlierShare": 0.033445,
+   "rule": null
+  },
+  {
+   "key": "Aedes albopictus | BioDCASE D5",
+   "entry": "aedes_albopictus",
+   "body": "BioDCASE",
+   "clips": 398,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 821.73,
+   "withinSD": 0.04974,
+   "maleShare": 9.014e-13,
+   "outlierShare": 0.29133,
+   "rule": {
+    "key": "Aedes albopictus | BioDCASE D5",
+    "rule": "one-mode sex",
+    "ratio": 1.3625,
+    "sdOthers": 0.063974,
+    "maleZ": -2.5122,
+    "action": "read as males"
+   }
+  },
+  {
+   "key": "Culex quinquefasciatus | BioDCASE D1",
+   "entry": "culex",
+   "body": "BioDCASE",
+   "clips": 449,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 368.56,
+   "withinSD": 0.15101,
+   "maleShare": 0.62734,
+   "outlierShare": 7.773e-10,
+   "rule": null
+  },
+  {
+   "key": "Culex quinquefasciatus | BioDCASE D5",
+   "entry": "culex",
+   "body": "BioDCASE",
+   "clips": 479,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 453.56,
+   "withinSD": 0.057072,
+   "maleShare": 0.024588,
+   "outlierShare": 0.0072276,
+   "rule": null
+  },
+  {
+   "key": "Anopheles gambiae | BioDCASE D1",
+   "entry": "anopheles",
+   "body": "BioDCASE",
+   "clips": 163,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 535.75,
+   "withinSD": 0.101,
+   "maleShare": 5.1177e-10,
+   "outlierShare": 0.086592,
+   "rule": null
+  },
+  {
+   "key": "Anopheles gambiae | BioDCASE D5",
+   "entry": "anopheles",
+   "body": "BioDCASE",
+   "clips": 479,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 553.22,
+   "withinSD": 0.058691,
+   "maleShare": 0.67589,
+   "outlierShare": 5.1981e-10,
+   "rule": null
+  },
+  {
+   "key": "Anopheles arabiensis | BioDCASE D1",
+   "entry": "anopheles",
+   "body": "BioDCASE",
+   "clips": 467,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 490.48,
+   "withinSD": 0.10605,
+   "maleShare": 0.0000039557,
+   "outlierShare": 0.063517,
+   "rule": null
+  },
+  {
+   "key": "Anopheles arabiensis | BioDCASE D5",
+   "entry": "anopheles",
+   "body": "BioDCASE",
+   "clips": 466,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 500.24,
+   "withinSD": 0.065748,
+   "maleShare": 0.53182,
+   "outlierShare": 0.030762,
+   "rule": null
+  },
+  {
+   "key": "Culex pipiens | BioDCASE D1",
+   "entry": "culex_pipiens",
+   "body": "BioDCASE",
+   "clips": 63,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 651.72,
+   "withinSD": 0.062103,
+   "maleShare": 3.9629e-11,
+   "outlierShare": 0.057658,
+   "rule": null
+  },
+  {
+   "key": "Culex pipiens | BioDCASE D2",
+   "entry": "culex_pipiens",
+   "body": "BioDCASE",
+   "clips": 60,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 656.7,
+   "withinSD": 0.039192,
+   "maleShare": 3.7654e-11,
+   "outlierShare": 0.11265,
+   "rule": null
+  },
+  {
+   "key": "Culex pipiens | BioDCASE D3",
+   "entry": "culex_pipiens",
+   "body": "BioDCASE",
+   "clips": 65,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 647.19,
+   "withinSD": 0.048483,
+   "maleShare": 1.0671e-11,
+   "outlierShare": 0.11901,
+   "rule": null
+  },
+  {
+   "key": "Culex pipiens | BioDCASE D5",
+   "entry": "culex_pipiens",
+   "body": "BioDCASE",
+   "clips": 462,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 628.47,
+   "withinSD": 0.057874,
+   "maleShare": 3.4047e-11,
+   "outlierShare": 0.1309,
+   "rule": null
+  },
+  {
+   "key": "Anopheles stephensi | BioDCASE D1",
+   "entry": "anopheles_stephensi",
+   "body": "BioDCASE",
+   "clips": 96,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 560.98,
+   "withinSD": 0.14951,
+   "maleShare": 0.072955,
+   "outlierShare": 8.9346e-10,
+   "rule": null
+  },
+  {
+   "key": "Anopheles stephensi | BioDCASE D2",
+   "entry": "anopheles_stephensi",
+   "body": "BioDCASE",
+   "clips": 90,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 601.08,
+   "withinSD": 0.065891,
+   "maleShare": 0.16245,
+   "outlierShare": 0.1568,
+   "rule": null
+  },
+  {
+   "key": "Anopheles stephensi | BioDCASE D3",
+   "entry": "anopheles_stephensi",
+   "body": "BioDCASE",
+   "clips": 114,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 596.53,
+   "withinSD": 0.062864,
+   "maleShare": 0.18911,
+   "outlierShare": 0.17888,
+   "rule": null
+  },
+  {
+   "key": "Anopheles stephensi | BioDCASE D4",
+   "entry": "anopheles_stephensi",
+   "body": "BioDCASE",
+   "clips": 68,
+   "recordings": null,
+   "sexLabelled": 0,
+   "femaleHz": 435.28,
+   "withinSD": 0.038632,
+   "maleShare": 0.50384,
+   "outlierShare": 0.26843,
+   "rule": null
+  },
+  {
+   "key": "Aedes aegypti | Auburn University",
+   "entry": "aedes_aegypti",
+   "body": "HumBug+Abuzz",
+   "clips": 58,
+   "recordings": 5,
+   "sexLabelled": 0,
+   "femaleHz": 532.39,
+   "withinSD": 0.066508,
+   "maleShare": 0.018692,
+   "outlierShare": 0.080497,
+   "rule": null
+  },
+  {
+   "key": "Aedes aegypti | UC Davis",
+   "entry": "aedes_aegypti",
+   "body": "HumBug+Abuzz",
+   "clips": 73,
+   "recordings": 7,
+   "sexLabelled": 0,
+   "femaleHz": 300.41,
+   "withinSD": 0.02,
+   "maleShare": 0.035941,
+   "outlierShare": 0.35119,
+   "rule": {
+    "key": "Aedes aegypti | UC Davis",
+    "rule": "octave",
+    "ratio": 0.54478,
+    "sdOthers": 0.088702,
+    "harmonic": {
+     "clips": 73,
+     "fracSubharmonic": 0.31507,
+     "h1Db": 10.173,
+     "h2Db": 7.1439,
+     "halfDb": 0.45643,
+     "estimatorOctave": false
+    },
+    "action": "excluded"
+   }
+  },
+  {
+   "key": "Anopheles arabiensis | CDC insect cultures, Atlanta",
+   "entry": "anopheles",
+   "body": "HumBug+Abuzz",
+   "clips": 376,
+   "recordings": 13,
+   "sexLabelled": 0,
+   "femaleHz": 549.23,
+   "withinSD": 0.10538,
+   "maleShare": 2.8399e-10,
+   "outlierShare": 0.031909,
+   "rule": null
+  },
+  {
+   "key": "Anopheles gambiae | CDC insect cultures, Atlanta",
+   "entry": "anopheles",
+   "body": "HumBug+Abuzz",
+   "clips": 442,
+   "recordings": 16,
+   "sexLabelled": 0,
+   "femaleHz": 571.82,
+   "withinSD": 0.051574,
+   "maleShare": 6.0709e-11,
+   "outlierShare": 0.062114,
+   "rule": null
+  },
+  {
+   "key": "Anopheles gambiae | Abuzz phone-comparison lab (unnamed)",
+   "entry": "anopheles",
+   "body": "HumBug+Abuzz",
+   "clips": 82,
+   "recordings": 34,
+   "sexLabelled": 0,
+   "femaleHz": 555.23,
+   "withinSD": 0.12749,
+   "maleShare": 2.6626e-8,
+   "outlierShare": 8.0751e-10,
+   "rule": null
+  },
+  {
+   "key": "Anopheles stephensi | Abuzz phone-comparison lab (unnamed)",
+   "entry": "anopheles_stephensi",
+   "body": "HumBug+Abuzz",
+   "clips": 418,
+   "recordings": 58,
+   "sexLabelled": 0,
+   "femaleHz": 605.57,
+   "withinSD": 0.052932,
+   "maleShare": 0.25236,
+   "outlierShare": 0.098438,
+   "rule": null
+  },
+  {
+   "key": "Culex pipiens | San Mateo County MVCD",
+   "entry": "culex_pipiens",
+   "body": "HumBug+Abuzz",
+   "clips": 115,
+   "recordings": 8,
+   "sexLabelled": 0,
+   "femaleHz": 541.78,
+   "withinSD": 0.047558,
+   "maleShare": 2.5864e-12,
+   "outlierShare": 0.20427,
+   "rule": null
+  },
+  {
+   "key": "Culex quinquefasciatus | San Mateo County MVCD",
+   "entry": "culex",
+   "body": "HumBug+Abuzz",
+   "clips": 99,
+   "recordings": 10,
+   "sexLabelled": 0,
+   "femaleHz": 343.76,
+   "withinSD": 0.090881,
+   "maleShare": 0.17372,
+   "outlierShare": 6.6811e-10,
+   "rule": null
+  }
+ ],
+ "catalogue": [
+  {
+   "id": "anopheles",
+   "freq": 528,
+   "freqSigma": 56.1,
+   "freqRange": [
+    475,
+    587
+   ],
+   "fitted": true,
+   "units": [
+    "Anopheles gambiae | BioDCASE D1",
+    "Anopheles gambiae | BioDCASE D5",
+    "Anopheles arabiensis | BioDCASE D1",
+    "Anopheles arabiensis | BioDCASE D5",
+    "Anopheles arabiensis | CDC insect cultures, Atlanta",
+    "Anopheles gambiae | CDC insect cultures, Atlanta",
+    "Anopheles gambiae | Abuzz phone-comparison lab (unnamed)"
+   ],
+   "k": 7,
+   "centre": 6.2838,
+   "within2": 0.0084619,
+   "tau2raw": 0.0030442,
+   "tau": 0.053096,
+   "tauFromMedian": false,
+   "cv": 0.10621,
+   "within": 0.091988
+  },
+  {
+   "id": "anopheles_stephensi",
+   "freq": 548,
+   "freqSigma": 88.8,
+   "freqRange": [
+    466,
+    644
+   ],
+   "fitted": true,
+   "units": [
+    "Anopheles stephensi | BioDCASE D1",
+    "Anopheles stephensi | BioDCASE D2",
+    "Anopheles stephensi | BioDCASE D3",
+    "Anopheles stephensi | BioDCASE D4",
+    "Anopheles stephensi | Abuzz phone-comparison lab (unnamed)"
+   ],
+   "k": 5,
+   "centre": 6.3203,
+   "within2": 0.0069879,
+   "tau2raw": 0.019475,
+   "tau": 0.13874,
+   "tauFromMedian": false,
+   "cv": 0.16198,
+   "within": 0.083594
+  },
+  {
+   "id": "aedes_aegypti",
+   "freq": 504,
+   "freqSigma": 124.1,
+   "freqRange": [
+    394,
+    645
+   ],
+   "fitted": true,
+   "units": [
+    "Aedes aegypti | CDC insect cultures, Atlanta",
+    "Aedes aegypti | BioDCASE D1",
+    "Aedes aegypti | BioDCASE D3",
+    "Aedes aegypti | BioDCASE D4",
+    "Aedes aegypti | BioDCASE D5",
+    "Aedes aegypti | Auburn University"
+   ],
+   "k": 6,
+   "centre": 6.2378,
+   "within2": 0.012622,
+   "tau2raw": 0.048216,
+   "tau": 0.21907,
+   "tauFromMedian": false,
+   "cv": 0.2462,
+   "within": 0.11235
+  },
+  {
+   "id": "aedes_albopictus",
+   "freq": 576,
+   "freqSigma": 62.3,
+   "freqRange": [
+    517,
+    642
+   ],
+   "fitted": true,
+   "units": [
+    "Aedes albopictus | CDC insect cultures, Atlanta",
+    "Aedes albopictus | BioDCASE D1",
+    "Aedes albopictus | BioDCASE D2",
+    "Aedes albopictus | BioDCASE D5"
+   ],
+   "k": 4,
+   "centre": 6.3705,
+   "within2": 0.0021098,
+   "tau2raw": 0.009799,
+   "tau": 0.097847,
+   "tauFromMedian": false,
+   "cv": 0.10809,
+   "within": 0.045932
+  },
+  {
+   "id": "culex",
+   "freq": 400,
+   "freqSigma": 72.2,
+   "freqRange": [
+    334,
+    479
+   ],
+   "fitted": true,
+   "units": [
+    "Culex quinquefasciatus | Oxford Zoology",
+    "Culex quinquefasciatus | BioDCASE D1",
+    "Culex quinquefasciatus | BioDCASE D5",
+    "Culex quinquefasciatus | San Mateo County MVCD"
+   ],
+   "k": 4,
+   "centre": 6.007,
+   "within2": 0.022354,
+   "tau2raw": 0.010417,
+   "tau": 0.10096,
+   "tauFromMedian": false,
+   "cv": 0.1804,
+   "within": 0.14951
+  },
+  {
+   "id": "aedes_japonicus",
+   "freq": 730,
+   "freqSigma": 84.8,
+   "freqRange": [
+    650,
+    820
+   ],
+   "fitted": false
+  },
+  {
+   "id": "aedes_vexans",
+   "freq": 515,
+   "freqSigma": 59.8,
+   "freqRange": [
+    459,
+    578
+   ],
+   "fitted": false
+  },
+  {
+   "id": "mansonia_uniformis",
+   "freq": 570,
+   "freqSigma": 66.2,
+   "freqRange": [
+    507,
+    640
+   ],
+   "fitted": false
+  },
+  {
+   "id": "culex_pipiens",
+   "freq": 614,
+   "freqSigma": 57.7,
+   "freqRange": [
+    559,
+    674
+   ],
+   "fitted": true,
+   "units": [
+    "Culex pipiens | BioDCASE D1",
+    "Culex pipiens | BioDCASE D2",
+    "Culex pipiens | BioDCASE D3",
+    "Culex pipiens | BioDCASE D5",
+    "Culex pipiens | San Mateo County MVCD"
+   ],
+   "k": 5,
+   "centre": 6.4355,
+   "within2": 0.0026709,
+   "tau2raw": 0.006375,
+   "tau": 0.078422,
+   "tauFromMedian": false,
+   "cv": 0.09392,
+   "within": 0.051681
+  },
+  {
+   "id": "culiseta_annulata",
+   "freq": 344,
+   "freqSigma": 39.9,
+   "freqRange": [
+    306,
+    386
+   ],
+   "fitted": false
+  },
+  {
+   "id": "ochlerotatus_caspius",
+   "freq": 548,
+   "freqSigma": 63.6,
+   "freqRange": [
+    488,
+    615
+   ],
+   "fitted": false
+  },
+  {
+   "id": "toxorhynchites",
+   "freq": 290,
+   "freqSigma": 33.7,
+   "freqRange": [
+    258,
+    326
+   ],
+   "fitted": false
+  }
+ ],
+ "tauMedian": 0.099401,
+ "sensitivity": {
+  "HumBug+Abuzz only": [
+   {
+    "id": "anopheles",
+    "freq": 550,
+    "cv": 0.1
+   },
+   {
+    "id": "anopheles_stephensi",
+    "freq": 597,
+    "cv": 0.076549
+   },
+   {
+    "id": "aedes_aegypti",
+    "freq": 548,
+    "cv": 0.077007
+   },
+   {
+    "id": "aedes_albopictus",
+    "freq": 594,
+    "cv": 0.074411
+   },
+   {
+    "id": "culex",
+    "freq": 398,
+    "cv": 0.23467
+   },
+   {
+    "id": "culex_pipiens",
+    "freq": 534,
+    "cv": 0.072846
+   }
+  ],
+  "BioDCASE only": [
+   {
+    "id": "anopheles",
+    "freq": 512,
+    "cv": 0.10137
+   },
+   {
+    "id": "anopheles_stephensi",
+    "freq": 536,
+    "cv": 0.17537
+   },
+   {
+    "id": "aedes_aegypti",
+    "freq": 484,
+    "cv": 0.29959
+   },
+   {
+    "id": "aedes_albopictus",
+    "freq": 570,
+    "cv": 0.12614
+   },
+   {
+    "id": "culex",
+    "freq": 403,
+    "cv": 0.18511
+   },
+   {
+    "id": "culex_pipiens",
+    "freq": 636,
+    "cv": 0.053616
+   }
+  ],
+  "reading rules off": [
+   {
+    "id": "anopheles",
+    "freq": 528,
+    "cv": 0.10625
+   },
+   {
+    "id": "anopheles_stephensi",
+    "freq": 548,
+    "cv": 0.16204
+   },
+   {
+    "id": "aedes_aegypti",
+    "freq": 467,
+    "cv": 0.30214
+   },
+   {
+    "id": "aedes_albopictus",
+    "freq": 647,
+    "cv": 0.16275
+   },
+   {
+    "id": "culex",
+    "freq": 400,
+    "cv": 0.1805
+   },
+   {
+    "id": "culex_pipiens",
+    "freq": 614,
+    "cv": 0.093974
+   }
+  ]
+ },
+ "validation": {
+  "HumBug+Abuzz": {
+   "genus:open": {
+    "refit": {
+     "n": 2742,
+     "k": 3,
+     "acc": 0.20496,
+     "bacc": 0.31906,
+     "ci": {
+      "lo": 0.058355,
+      "hi": 0.41127,
+      "B": 1000,
+      "groups": 7
+     },
+     "recall": {
+      "Aedes": 0.87059,
+      "Anopheles": 0.013242,
+      "Culex": 0.073359
+     }
+    },
+    "shipped": {
+     "n": 2742,
+     "k": 3,
+     "acc": 0.19767,
+     "bacc": 0.29261,
+     "ci": {
+      "lo": 0.04482,
+      "hi": 0.54012,
+      "B": 1000,
+      "groups": 7
+     },
+     "recall": {
+      "Aedes": 0.82857,
+      "Anopheles": 0.022246,
+      "Culex": 0.027027
+     }
+    },
+    "fitted": {
+     "n": 2742,
+     "k": 3,
+     "bacc": 0.40348,
+     "ci": {
+      "lo": 0.20221,
+      "hi": 0.43989,
+      "B": 1000,
+      "groups": 7
+     }
+    },
+    "chance": 0.33333,
+    "groups": 7
+   },
+   "genus:closed": {
+    "refit": {
+     "n": 2742,
+     "k": 3,
+     "acc": 0.28264,
+     "bacc": 0.28456,
+     "ci": {
+      "lo": 0.058435,
+      "hi": 0.42248,
+      "B": 1000,
+      "groups": 7
+     },
+     "recall": {
+      "Aedes": 0.005042,
+      "Anopheles": 0.33898,
+      "Culex": 0.50965
+     }
+    },
+    "shipped": {
+     "n": 2742,
+     "k": 3,
+     "acc": 0.15864,
+     "bacc": 0.30678,
+     "ci": {
+      "lo": 0.096286,
+      "hi": 0.51073,
+      "B": 1000,
+      "groups": 7
+     },
+     "recall": {
+      "Aedes": 0.42857,
+      "Anopheles": 0.032309,
+      "Culex": 0.45946
+     }
+    },
+    "fitted": {
+     "n": 2742,
+     "k": 3,
+     "bacc": 0.40348,
+     "ci": {
+      "lo": 0.20221,
+      "hi": 0.43989,
+      "B": 1000,
+      "groups": 7
+     }
+    },
+    "chance": 0.33333,
+    "groups": 7
+   },
+   "species:open": {
+    "refit": {
+     "n": 2177,
+     "k": 6,
+     "acc": 0.011943,
+     "bacc": 0.023985,
+     "ci": {
+      "lo": 0.0045374,
+      "hi": 0.075629,
+      "B": 1000,
+      "groups": 7
+     },
+     "recall": {
+      "aedes_aegypti": 0.005698,
+      "aedes_albopictus": 0.0081967,
+      "anopheles": 0,
+      "anopheles_stephensi": 0.011962,
+      "culex": 0.11806,
+      "culex_pipiens": 0
+     }
+    },
+    "shipped": {
+     "n": 2177,
+     "k": 6,
+     "acc": 0.033073,
+     "bacc": 0.049068,
+     "ci": {
+      "lo": 0.01746,
+      "hi": 0.23004,
+      "B": 1000,
+      "groups": 7
+     },
+     "recall": {
+      "aedes_aegypti": 0.048433,
+      "aedes_albopictus": 0.13525,
+      "anopheles": 0.0099448,
+      "anopheles_stephensi": 0,
+      "culex": 0.048611,
+      "culex_pipiens": 0.052174
+     }
+    },
+    "fitted": {
+     "n": 2177,
+     "k": 6,
+     "bacc": 0.16521,
+     "ci": {
+      "lo": 0.10949,
+      "hi": 0.23834,
+      "B": 1000,
+      "groups": 7
+     }
+    },
+    "chance": 0.16667,
+    "groups": 7
+   },
+   "species:closed": {
+    "refit": {
+     "n": 2177,
+     "k": 6,
+     "acc": 0.056959,
+     "bacc": 0.12959,
+     "ci": {
+      "lo": 0.010752,
+      "hi": 0.22542,
+      "B": 1000,
+      "groups": 7
+     },
+     "recall": {
+      "aedes_aegypti": 0.019943,
+      "aedes_albopictus": 0.016393,
+      "anopheles": 0.0022099,
+      "anopheles_stephensi": 0.016746,
+      "culex": 0.72222,
+      "culex_pipiens": 0
+     }
+    },
+    "shipped": {
+     "n": 2177,
+     "k": 6,
+     "acc": 0.073496,
+     "bacc": 0.16654,
+     "ci": {
+      "lo": 0.038392,
+      "hi": 0.39592,
+      "B": 1000,
+      "groups": 7
+     },
+     "recall": {
+      "aedes_aegypti": 0.048433,
+      "aedes_albopictus": 0.14754,
+      "anopheles": 0.0099448,
+      "anopheles_stephensi": 0.014354,
+      "culex": 0.083333,
+      "culex_pipiens": 0.69565
+     }
+    },
+    "fitted": {
+     "n": 2177,
+     "k": 6,
+     "bacc": 0.16521,
+     "ci": {
+      "lo": 0.10949,
+      "hi": 0.23834,
+      "B": 1000,
+      "groups": 7
+     }
+    },
+    "chance": 0.16667,
+    "groups": 7
+   },
+   "shippedClaims": {
+    "species": {
+     "theta": 0.6,
+     "precision": 0,
+     "coverage": 0.064507,
+     "rawPrecision": 0,
+     "rawCoverage": 0.046529,
+     "claims": 126,
+     "precisionCI": {
+      "lo": 0,
+      "hi": 0,
+      "B": 1000,
+      "groups": 7
+     }
+    },
+    "genus": {
+     "theta": 0,
+     "precision": 0.29275,
+     "coverage": 1,
+     "rawPrecision": 0.20015,
+     "rawCoverage": 1,
+     "claims": 2708,
+     "precisionCI": {
+      "lo": 0.045099,
+      "hi": 0.54012,
+      "B": 1000,
+      "groups": 7
+     }
+    }
+   }
+  },
+  "BioDCASE": {
+   "genus:open": {
+    "refit": {
+     "n": 5577,
+     "k": 3,
+     "acc": 0.28367,
+     "bacc": 0.3331,
+     "ci": {
+      "lo": 0.31988,
+      "hi": 0.33685,
+      "B": 1000,
+      "groups": 5
+     },
+     "recall": {
+      "Aedes": 0.98168,
+      "Anopheles": 0,
+      "Culex": 0.017621
+     }
+    },
+    "shipped": {
+     "n": 5577,
+     "k": 3,
+     "acc": 0.33746,
+     "bacc": 0.38406,
+     "ci": {
+      "lo": 0.31879,
+      "hi": 0.39623,
+      "B": 1000,
+      "groups": 5
+     },
+     "recall": {
+      "Aedes": 0.91346,
+      "Anopheles": 0.069439,
+      "Culex": 0.16929
+     }
+    },
+    "fitted": {
+     "n": 5577,
+     "k": 3,
+     "bacc": 0.40174,
+     "ci": {
+      "lo": 0.29737,
+      "hi": 0.42355,
+      "B": 1000,
+      "groups": 5
+     }
+    },
+    "chance": 0.33333,
+    "groups": 5
+   },
+   "genus:closed": {
+    "refit": {
+     "n": 5577,
+     "k": 3,
+     "acc": 0.47624,
+     "bacc": 0.4521,
+     "ci": {
+      "lo": 0.4015,
+      "hi": 0.51875,
+      "B": 1000,
+      "groups": 5
+     },
+     "recall": {
+      "Aedes": 0.27606,
+      "Anopheles": 0.6158,
+      "Culex": 0.46444
+     }
+    },
+    "shipped": {
+     "n": 5577,
+     "k": 3,
+     "acc": 0.29478,
+     "bacc": 0.33206,
+     "ci": {
+      "lo": 0.19535,
+      "hi": 0.35674,
+      "B": 1000,
+      "groups": 5
+     },
+     "recall": {
+      "Aedes": 0.56917,
+      "Anopheles": 0.079002,
+      "Culex": 0.34802
+     }
+    },
+    "fitted": {
+     "n": 5577,
+     "k": 3,
+     "bacc": 0.40174,
+     "ci": {
+      "lo": 0.29737,
+      "hi": 0.42355,
+      "B": 1000,
+      "groups": 5
+     }
+    },
+    "chance": 0.33333,
+    "groups": 5
+   },
+   "species:open": {
+    "refit": {
+     "n": 5115,
+     "k": 6,
+     "acc": 0.22209,
+     "bacc": 0.20537,
+     "ci": {
+      "lo": 0.15933,
+      "hi": 0.28417,
+      "B": 1000,
+      "groups": 5
+     },
+     "recall": {
+      "aedes_aegypti": 0,
+      "aedes_albopictus": 0.019753,
+      "anopheles": 0.28825,
+      "anopheles_stephensi": 0,
+      "culex": 0.22577,
+      "culex_pipiens": 0.69846
+     }
+    },
+    "shipped": {
+     "n": 5115,
+     "k": 6,
+     "acc": 0.12454,
+     "bacc": 0.11926,
+     "ci": {
+      "lo": 0.02872,
+      "hi": 0.16313,
+      "B": 1000,
+      "groups": 5
+     },
+     "recall": {
+      "aedes_aegypti": 0.10091,
+      "aedes_albopictus": 0.066667,
+      "anopheles": 0.034921,
+      "anopheles_stephensi": 0.0027174,
+      "culex": 0.40575,
+      "culex_pipiens": 0.10462
+     }
+    },
+    "fitted": {
+     "n": 5115,
+     "k": 6,
+     "bacc": 0.3306,
+     "ci": {
+      "lo": 0.25927,
+      "hi": 0.50698,
+      "B": 1000,
+      "groups": 5
+     }
+    },
+    "chance": 0.16667,
+    "groups": 5
+   },
+   "species:closed": {
+    "refit": {
+     "n": 5115,
+     "k": 6,
+     "acc": 0.32004,
+     "bacc": 0.29134,
+     "ci": {
+      "lo": 0.23452,
+      "hi": 0.47432,
+      "B": 1000,
+      "groups": 5
+     },
+     "recall": {
+      "aedes_aegypti": 0.0090556,
+      "aedes_albopictus": 0.24444,
+      "anopheles": 0.41651,
+      "anopheles_stephensi": 0.040761,
+      "culex": 0.30032,
+      "culex_pipiens": 0.73692
+     }
+    },
+    "shipped": {
+     "n": 5115,
+     "k": 6,
+     "acc": 0.19531,
+     "bacc": 0.19664,
+     "ci": {
+      "lo": 0.12891,
+      "hi": 0.24959,
+      "B": 1000,
+      "groups": 5
+     },
+     "recall": {
+      "aedes_aegypti": 0.10091,
+      "aedes_albopictus": 0.3284,
+      "anopheles": 0.034921,
+      "anopheles_stephensi": 0.027174,
+      "culex": 0.49308,
+      "culex_pipiens": 0.19538
+     }
+    },
+    "fitted": {
+     "n": 5115,
+     "k": 6,
+     "bacc": 0.3306,
+     "ci": {
+      "lo": 0.25927,
+      "hi": 0.50698,
+      "B": 1000,
+      "groups": 5
+     }
+    },
+    "chance": 0.16667,
+    "groups": 5
+   },
+   "shippedClaims": {
+    "species": {
+     "theta": 0.6,
+     "precision": 0,
+     "coverage": 0.0082059,
+     "rawPrecision": 0,
+     "rawCoverage": 0.011142,
+     "claims": 60,
+     "precisionCI": {
+      "lo": 0,
+      "hi": 0,
+      "B": 1000,
+      "groups": 5
+     }
+    },
+    "genus": {
+     "theta": 0,
+     "precision": 0.38101,
+     "coverage": 1,
+     "rawPrecision": 0.31866,
+     "rawCoverage": 1,
+     "claims": 5385,
+     "precisionCI": {
+      "lo": 0.31078,
+      "hi": 0.39296,
+      "B": 1000,
+      "groups": 5
+     }
+    }
+   }
+  }
+ },
+ "claims": {
+  "HumBug+Abuzz": {
+   "species": {
+    "perFold": [
+     {
+      "group": "Abuzz phone-comparison lab (unnamed)",
+      "theta": null,
+      "n": 1031
+     },
+     {
+      "group": "Auburn University",
+      "theta": null,
+      "n": 58
+     },
+     {
+      "group": "CDC insect cultures, Atlanta",
+      "theta": null,
+      "n": 1289
+     },
+     {
+      "group": "Oxford Zoology",
+      "theta": null,
+      "n": 38
+     },
+     {
+      "group": "San Mateo County MVCD",
+      "theta": null,
+      "n": 214
+     },
+     {
+      "group": "UC Davis",
+      "theta": null,
+      "n": 73
+     },
+     {
+      "group": "unknown (HumBug)",
+      "theta": null,
+      "n": 5
+     }
+    ],
+    "heldOut": {
+     "precision": null,
+     "coverage": 0,
+     "rawPrecision": null,
+     "rawCoverage": 0,
+     "claims": 0,
+     "n": 2708,
+     "precisionCI": {
+      "lo": null,
+      "hi": null,
+      "B": 0,
+      "groups": 7
+     },
+     "coverageCI": {
+      "lo": 0,
+      "hi": 0,
+      "B": 1000,
+      "groups": 7
+     }
+    },
+    "shipTheta": null,
+    "curveOOF": [
+     {
+      "theta": 0.5,
+      "precision": 0.044776,
+      "coverage": 0.12671,
+      "rawPrecision": 0.034934,
+      "rawCoverage": 0.084564,
+      "claims": 229
+     },
+     {
+      "theta": 0.55,
+      "precision": 0.016445,
+      "coverage": 0.093843,
+      "rawPrecision": 0.013158,
+      "rawCoverage": 0.05613,
+      "claims": 152
+     },
+     {
+      "theta": 0.6,
+      "precision": 0,
+      "coverage": 0.080502,
+      "rawPrecision": 0,
+      "rawCoverage": 0.048375,
+      "claims": 131
+     },
+     {
+      "theta": 0.65,
+      "precision": 0,
+      "coverage": 0.064539,
+      "rawPrecision": 0,
+      "rawCoverage": 0.03582,
+      "claims": 97
+     },
+     {
+      "theta": 0.7,
+      "precision": 0,
+      "coverage": 0.048486,
+      "rawPrecision": 0,
+      "rawCoverage": 0.024372,
+      "claims": 66
+     },
+     {
+      "theta": 0.75,
+      "precision": 0,
+      "coverage": 0.024365,
+      "rawPrecision": 0,
+      "rawCoverage": 0.011817,
+      "claims": 32
+     },
+     {
+      "theta": 0.8,
+      "precision": 0,
+      "coverage": 0.0057178,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0029542,
+      "claims": 8
+     },
+     {
+      "theta": 0.85,
+      "precision": 0,
+      "coverage": 0.0054012,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0025849,
+      "claims": 7
+     },
+     {
+      "theta": 0.9,
+      "precision": 0,
+      "coverage": 0.0023148,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0011078,
+      "claims": 3
+     },
+     {
+      "theta": 0.95,
+      "precision": 0,
+      "coverage": 0.0007716,
+      "rawPrecision": 0,
+      "rawCoverage": 0.00036928,
+      "claims": 1
+     },
+     {
+      "theta": 0.995,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     }
+    ],
+    "met": false
+   },
+   "genus": {
+    "perFold": [
+     {
+      "group": "Abuzz phone-comparison lab (unnamed)",
+      "theta": null,
+      "n": 1031
+     },
+     {
+      "group": "Auburn University",
+      "theta": null,
+      "n": 58
+     },
+     {
+      "group": "CDC insect cultures, Atlanta",
+      "theta": null,
+      "n": 1289
+     },
+     {
+      "group": "Oxford Zoology",
+      "theta": null,
+      "n": 38
+     },
+     {
+      "group": "San Mateo County MVCD",
+      "theta": null,
+      "n": 214
+     },
+     {
+      "group": "UC Davis",
+      "theta": null,
+      "n": 73
+     },
+     {
+      "group": "unknown (HumBug)",
+      "theta": null,
+      "n": 5
+     }
+    ],
+    "heldOut": {
+     "precision": null,
+     "coverage": 0,
+     "rawPrecision": null,
+     "rawCoverage": 0,
+     "claims": 0,
+     "n": 2708,
+     "precisionCI": {
+      "lo": null,
+      "hi": null,
+      "B": 0,
+      "groups": 7
+     },
+     "coverageCI": {
+      "lo": 0,
+      "hi": 0,
+      "B": 1000,
+      "groups": 7
+     }
+    },
+    "shipTheta": null,
+    "curveOOF": [
+     {
+      "theta": 0.5,
+      "precision": 0.061791,
+      "coverage": 0.4214,
+      "rawPrecision": 0.034091,
+      "rawCoverage": 0.42245,
+      "claims": 1144
+     },
+     {
+      "theta": 0.55,
+      "precision": 0.030226,
+      "coverage": 0.2685,
+      "rawPrecision": 0.012232,
+      "rawCoverage": 0.24151,
+      "claims": 654
+     },
+     {
+      "theta": 0.6,
+      "precision": 0.0029297,
+      "coverage": 0.19122,
+      "rawPrecision": 0.0021598,
+      "rawCoverage": 0.17097,
+      "claims": 463
+     },
+     {
+      "theta": 0.65,
+      "precision": 0.0038131,
+      "coverage": 0.14692,
+      "rawPrecision": 0.003003,
+      "rawCoverage": 0.12297,
+      "claims": 333
+     },
+     {
+      "theta": 0.7,
+      "precision": 0,
+      "coverage": 0.099596,
+      "rawPrecision": 0,
+      "rawCoverage": 0.068685,
+      "claims": 186
+     },
+     {
+      "theta": 0.75,
+      "precision": 0,
+      "coverage": 0.03973,
+      "rawPrecision": 0,
+      "rawCoverage": 0.011817,
+      "claims": 32
+     },
+     {
+      "theta": 0.8,
+      "precision": 0,
+      "coverage": 0.0095692,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0029542,
+      "claims": 8
+     },
+     {
+      "theta": 0.85,
+      "precision": 0,
+      "coverage": 0.009009,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0025849,
+      "claims": 7
+     },
+     {
+      "theta": 0.9,
+      "precision": 0,
+      "coverage": 0.003861,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0011078,
+      "claims": 3
+     },
+     {
+      "theta": 0.95,
+      "precision": 0,
+      "coverage": 0.001287,
+      "rawPrecision": 0,
+      "rawCoverage": 0.00036928,
+      "claims": 1
+     },
+     {
+      "theta": 0.995,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     }
+    ],
+    "met": false
+   }
+  },
+  "BioDCASE": {
+   "species": {
+    "perFold": [
+     {
+      "group": "D1",
+      "theta": null,
+      "n": 1590
+     },
+     {
+      "group": "D2",
+      "theta": null,
+      "n": 395
+     },
+     {
+      "group": "D3",
+      "theta": null,
+      "n": 483
+     },
+     {
+      "group": "D4",
+      "theta": null,
+      "n": 186
+     },
+     {
+      "group": "D5",
+      "theta": null,
+      "n": 2731
+     }
+    ],
+    "heldOut": {
+     "precision": null,
+     "coverage": 0,
+     "rawPrecision": null,
+     "rawCoverage": 0,
+     "claims": 0,
+     "n": 5385,
+     "precisionCI": {
+      "lo": null,
+      "hi": null,
+      "B": 0,
+      "groups": 5
+     },
+     "coverageCI": {
+      "lo": 0,
+      "hi": 0,
+      "B": 1000,
+      "groups": 5
+     }
+    },
+    "shipTheta": null,
+    "curveOOF": [
+     {
+      "theta": 0.5,
+      "precision": 0,
+      "coverage": 0.005184,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0061281,
+      "claims": 33
+     },
+     {
+      "theta": 0.55,
+      "precision": 0,
+      "coverage": 0.003552,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0040854,
+      "claims": 22
+     },
+     {
+      "theta": 0.6,
+      "precision": 0,
+      "coverage": 0.00079243,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0011142,
+      "claims": 6
+     },
+     {
+      "theta": 0.65,
+      "precision": 0,
+      "coverage": 0.00026414,
+      "rawPrecision": 0,
+      "rawCoverage": 0.0003714,
+      "claims": 2
+     },
+     {
+      "theta": 0.7,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.75,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.8,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.85,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.9,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.95,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.995,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     }
+    ],
+    "met": false
+   },
+   "genus": {
+    "perFold": [
+     {
+      "group": "D1",
+      "theta": null,
+      "n": 1590
+     },
+     {
+      "group": "D2",
+      "theta": null,
+      "n": 395
+     },
+     {
+      "group": "D3",
+      "theta": null,
+      "n": 483
+     },
+     {
+      "group": "D4",
+      "theta": null,
+      "n": 186
+     },
+     {
+      "group": "D5",
+      "theta": null,
+      "n": 2731
+     }
+    ],
+    "heldOut": {
+     "precision": null,
+     "coverage": 0,
+     "rawPrecision": null,
+     "rawCoverage": 0,
+     "claims": 0,
+     "n": 5385,
+     "precisionCI": {
+      "lo": null,
+      "hi": null,
+      "B": 0,
+      "groups": 5
+     },
+     "coverageCI": {
+      "lo": 0,
+      "hi": 0,
+      "B": 1000,
+      "groups": 5
+     }
+    },
+    "shipTheta": null,
+    "curveOOF": [
+     {
+      "theta": 0.5,
+      "precision": 0.4738,
+      "coverage": 0.28499,
+      "rawPrecision": 0.36146,
+      "rawCoverage": 0.29489,
+      "claims": 1588
+     },
+     {
+      "theta": 0.55,
+      "precision": 0.4537,
+      "coverage": 0.21103,
+      "rawPrecision": 0.33776,
+      "rawCoverage": 0.22377,
+      "claims": 1205
+     },
+     {
+      "theta": 0.6,
+      "precision": 0.45291,
+      "coverage": 0.18802,
+      "rawPrecision": 0.33364,
+      "rawCoverage": 0.20149,
+      "claims": 1085
+     },
+     {
+      "theta": 0.65,
+      "precision": 0.45851,
+      "coverage": 0.11492,
+      "rawPrecision": 0.33786,
+      "rawCoverage": 0.12312,
+      "claims": 663
+     },
+     {
+      "theta": 0.7,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.75,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.8,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.85,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.9,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.95,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     },
+     {
+      "theta": 0.995,
+      "precision": null,
+      "coverage": 0,
+      "rawPrecision": null,
+      "rawCoverage": 0,
+      "claims": 0
+     }
+    ],
+    "met": false
+   }
+  }
+ },
+ "decision": {
+  "species": null,
+  "genus": null
+ },
+ "upload": {
+  "HumBug+Abuzz": {
+   "clips": 2742,
+   "reportable": 2708,
+   "before": 126,
+   "after": 0
+  },
+  "BioDCASE": {
+   "clips": 5577,
+   "reportable": 5385,
+   "before": 60,
+   "after": 0
+  }
+ }
+}
