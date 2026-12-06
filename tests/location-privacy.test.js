@@ -165,12 +165,19 @@ test('room temperature: sent as the identification assumed it, to 0.5 °C; a cli
   const app = h.ctx.window._app;
   app.climateRoomTemp = () => assert.fail('the client must not evaluate the climate itself');
   const fc = h.client();
+  // A fixed secret offset (~1.5 km south-east), not a random one: a random
+  // offset puts the shared point within 100 m of this home in ~0.4 % of draws,
+  // which is the scheme working as designed, not a fault of the report.
+  h.ctx.localStorage.setItem('mosquitonet_loc_offset', JSON.stringify({ dLat: -0.009, dLng: 0.006 }));
   const send = (det) => {
     fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455, ...det });
     return JSON.parse(JSON.stringify(fc._loadQueue().pop()));     // as it goes on the wire
   };
   let p = send({ tempC: 25.31, tempSD: 2.5, tempSource: 'climate' });
-  assert.ok(metres([p.lat, p.lng], HOME) > 100);
+  // Sent from the shared point (plus its jitter), never from the fix.
+  const s = fc.sharedPoint(...HOME);
+  assert.ok(Math.abs(p.lat - s.lat) <= JIT + 1e-12 && Math.abs(p.lng - s.lng) <= JIT * s.k + 1e-12, `${p.lat},${p.lng} vs ${s.lat},${s.lng}`);
+  assert.ok(metres([p.lat, p.lng], HOME) > 100, `${metres([p.lat, p.lng], HOME).toFixed(0)} m from the home`);
   assert.deepEqual([p.tempC, p.tempSource], [25.5, 'climate']);
   p = send({ tempC: 22.5, tempSD: 1, tempSource: 'manual' });
   assert.deepEqual([p.tempC, p.tempSource], [22.5, 'manual']);
