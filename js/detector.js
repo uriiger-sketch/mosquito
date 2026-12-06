@@ -32,10 +32,15 @@
  *                 _burstDetection; confidence then NOT calibrated), else absent,
  *    // extensions (additive):
  *    genusPosterior: [{ genus, p }] sorted desc,
- *    taxonLevel:  'species' | 'genus'. 'species' when the top species posterior
- *                 ≥ 0.6; otherwise 'genus', and then `species` is the most probable
- *                 species WITHIN the most probable genus (species.genus === genus),
- *                 so the UI can render "Aedes sp. — species uncertain",
+ *    taxonLevel:  'species' | 'genus' | 'presence' — the claims rule
+ *                 (MosquitoClassifier.claimLevel): 'species' when the top species
+ *                 posterior ≥ cfg.SPECIES_P, else 'genus' when the top genus
+ *                 posterior ≥ cfg.GENUS_P, else 'presence'. Both thresholds are
+ *                 null (never reached) in this build: held-out tests found no
+ *                 level sound can identify (docs/CATALOGUE.md). Below species
+ *                 level `species` is the most probable species WITHIN the most
+ *                 probable genus (species.genus === genus): the best acoustic
+ *                 match, which the UI shows only as "consistent with",
  *    genusP:      posterior probability of `genus`,
  *    trackId:     integer, stable while the same flight track stays locked,
  *    tempC:       room temperature (°C) the identifier assumed for this result,
@@ -165,7 +170,15 @@ const MN_PL = {
   SPREAD: 0.12,              // median line-width excess (vibrato)
   PURE_SNR: 600, PURE_RATIO: 0.003,   // loud (≥ 28 dB) yet H2+H3 ≤ −25 dB → pure tone
   COMB_FRAC: 0.2,            // fraction of frames with ≥2 comparable neighbouring lines (mosquito p99 ≈ 0.14)
-  SPECIES_P: 0.6,            // posterior needed to name a species (else genus level)
+  // Claims policy (docs/CATALOGUE.md §5): the posterior a result needs before
+  // the app presents it as a species / genus identification. null = never:
+  // on held-out sites no threshold reached the pre-stated target (class-
+  // balanced precision ≥ 80 % at coverage ≥ 5 %) at either level, so every
+  // result is presence-level ('presence'), with the posterior shown as
+  // "consistent with", unconfirmed. Was SPECIES_P 0.6: those species claims
+  // were right on 0 of 186 held-out lab clips (docs/CATALOGUE.md).
+  SPECIES_P: null,
+  GENUS_P: null,
   // Confidence logistic weights [bias, margin, snr, modulation, busyness, harmonicity],
   // fitted on the dev split by tools/eval/fit-confidence.js --mask 1,0,0,1,0
   // (margin + busyness; SNR/modulation/harmonicity added nothing on dev, and the
@@ -1063,16 +1076,24 @@ class MosquitoClassifier {
   }
 
   // The identification fields of a Detection from a (non-empty) posterior.
-  // Taxonomic level: 'species' when one species is confident enough,
-  // otherwise 'genus' — and then `species` is the most probable species
+  // Taxonomic level — THE claims rule (docs/CATALOGUE.md §5; every consumer,
+  // e.g. the app's upload gate and History, reads this field, never its own
+  // threshold): 'species' when the top species posterior reaches SPECIES_P;
+  // else 'genus' when the top genus posterior reaches GENUS_P; else
+  // 'presence' (a mosquito, not identified). A null threshold is never
+  // reached. Below species level, `species` is the most probable species
   // WITHIN the most probable genus, so species.genus === genus and the UI can
-  // show "Aedes sp." with the posterior candidates.
+  // show the candidates the wingbeat is consistent with.
+  static claimLevel(spP, genusP, cfg) {
+    const reach = (p, th) => typeof th === 'number' && Number.isFinite(th) && p >= th;
+    return reach(spP, cfg.SPECIES_P) ? 'species' : reach(genusP, cfg.GENUS_P) ? 'genus' : 'presence';
+  }
   _identification(post) {
     const top = post.post[0], sp = top.sp;
     const gTop = post.genus[0];
-    const taxonLevel = top.p >= this.cfg.SPECIES_P ? 'species' : 'genus';
+    const taxonLevel = MosquitoClassifier.claimLevel(top.p, gTop ? gTop.p : 0, this.cfg);
     let spOut = sp;
-    if (taxonLevel === 'genus' && gTop && gTop.genus !== sp.genus) spOut = post.post.find(o => o.sp.genus === gTop.genus).sp;
+    if (taxonLevel !== 'species' && gTop && gTop.genus !== sp.genus) spOut = post.post.find(o => o.sp.genus === gTop.genus).sp;
     const genusP = (post.genus.find(g => g.genus === spOut.genus) || { p: 0 }).p;
     return {
       species: spOut, genus: spOut.genus, taxonLevel, genusP,

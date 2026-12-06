@@ -78,16 +78,37 @@ test('contract extensions: taxonLevel / genusP / trackId / maleP on every Detect
   const { frames } = H.runClassifier(sig);
   const dets = frames.flat();
   assert.ok(dets.length > 0);
+  const cfg = new eng.MosquitoClassifier({}).cfg;
   for (const d of dets) {
-    assert.ok(['species', 'genus'].includes(d.taxonLevel));
+    assert.ok(['species', 'genus', 'presence'].includes(d.taxonLevel));
+    assert.equal(d.taxonLevel, eng.MosquitoClassifier.claimLevel(d.posterior[0].p, d.genusPosterior[0].p, cfg), 'the one claims rule');
     assert.equal(d.genus, d.species.genus, 'species.genus must equal genus');
     assert.ok(d.genusP > 0 && d.genusP <= 1);
     assert.ok(Number.isInteger(d.trackId));
     assert.ok(Number.isFinite(d.maleP) && d.maleP >= 0 && d.maleP <= 1, `maleP ${d.maleP}`);
     const top = d.posterior[0];
-    if (d.taxonLevel === 'species') { assert.equal(d.species.id, top.id); assert.ok(top.p >= 0.6); }
-    else assert.ok(top.p < 0.6);
+    if (d.taxonLevel === 'species') assert.equal(d.species.id, top.id);
   }
+});
+
+test('the claims rule: species at SPECIES_P, genus at GENUS_P, else presence; a null threshold is never reached', () => {
+  const lv = eng.MosquitoClassifier.claimLevel;
+  // This build (docs/CATALOGUE.md §5): no level met the held-out target.
+  const cfg = new eng.MosquitoClassifier({}).cfg;
+  assert.deepEqual([cfg.SPECIES_P, cfg.GENUS_P], [null, null]);
+  for (const p of [0, 0.5, 0.99, 1]) assert.equal(lv(p, p, cfg), 'presence');
+  // The rule itself, at thresholds a future, validated policy could set.
+  const c = { SPECIES_P: 0.8, GENUS_P: 0.9 };
+  assert.equal(lv(0.8, 0.95, c), 'species');
+  assert.equal(lv(0.79, 0.95, c), 'genus');
+  assert.equal(lv(0.79, 0.89, c), 'presence');
+  for (const bad of [undefined, NaN, '0.5', Infinity]) assert.equal(lv(1, 1, { SPECIES_P: bad, GENUS_P: bad }), 'presence', String(bad));
+  // A real detection under a claims setting: the level follows the posterior.
+  const R = H.rng(5), len = 10 * H.SR;
+  const sig = H.mix(H.whiteNoise(len, 0.003, R), H.mosquitoTone(len, 290, 0.03, R, 3 * H.SR));
+  const d = H.runClassifier(sig, { cfg: { SPECIES_P: 0.6, GENUS_P: 0.6 } }).frames.flat().pop();
+  assert.equal(d.taxonLevel, d.posterior[0].p >= 0.6 ? 'species' : d.genusPosterior[0].p >= 0.6 ? 'genus' : 'presence');
+  assert.notEqual(d.taxonLevel, 'presence', 'a 290 Hz tone (Toxorhynchites, alone that low) reaches a 0.6 claim');
 });
 
 test('EngineState extensions: calibration progress, noisy, ambientGateDb', () => {

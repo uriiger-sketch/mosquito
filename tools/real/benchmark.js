@@ -117,7 +117,8 @@ function identifier() {
   const id = (f0, lat, lng) => {
     const p = model.posterior(f0, { disabled: new Set(), lat, lng, tod: null });
     return { sp: p.post[0].id, spP: p.post[0].p, genus: p.genus[0].genus, genusP: p.genus[0].p, maleP: p.maleP, zMin: p.zMin,
-      reportable: f0 >= cfg.F_LO && f0 <= cfg.F_HI && p.zMin <= 3.5, named: p.post[0].p >= cfg.SPECIES_P };
+      reportable: f0 >= cfg.F_LO && f0 <= cfg.F_HI && p.zMin <= 3.5,
+      named: eng.MosquitoClassifier.claimLevel(p.post[0].p, p.genus[0].p, cfg) === 'species' };
   };
   return { eng, model, cfg, id };
 }
@@ -233,7 +234,7 @@ function evaluateSet(set, items, idf, B, say) {
   res.reportable = rep.length / withF0.length; res.named = named.length / withF0.length;
   const g = withF0.filter(it => it.genus), gRep = g.filter(it => it.idNone.reportable);
   res.genusAccReportable = gRep.length ? gRep.filter(it => it.idNone.genus === it.genus).length / gRep.length : NaN;
-  say(`\nReportable by the app (f0 in ${idf.cfg.F_LO}–${idf.cfg.F_HI} Hz and zMin ≤ 3.5): ${pct(res.reportable)} % of clips; genus accuracy among them (no location) ${pct(res.genusAccReportable)} %. A species would be NAMED (posterior ≥ ${idf.cfg.SPECIES_P}) for ${pct(res.named)} % of clips.`);
+  say(`\nReportable by the app (f0 in ${idf.cfg.F_LO}–${idf.cfg.F_HI} Hz and zMin ≤ 3.5): ${pct(res.reportable)} % of clips; genus accuracy among them (no location) ${pct(res.genusAccReportable)} %. A species would be NAMED (the claims rule, MosquitoClassifier.claimLevel: species posterior ≥ ${idf.cfg.SPECIES_P ?? "never"}) for ${pct(res.named)} % of clips.`);
   // Per-site table.
   say('\n| site | clips | recordings | genus acc. (location) | genus acc. (none) | genera present | catalogue-species acc. (none) | f0 median [IQR] Hz |');
   say('|---|---:|---:|---:|---:|---|---:|---|');

@@ -21,11 +21,15 @@
 //  • no temperature problem can stop listening (App.applyTemperature).
 // Runs the REAL FederatedLearningClient and App methods from index.html in a vm.
 //
-// The tests run the engine with an explicit claims rule (CLAIMS: species at
-// posterior ≥ 0.6, the engine's own rule in this build), so they keep
-// guarding the upload path whatever rule a build ships. The f0s and rooms are
-// chosen so each test's precondition holds in the refit catalogue (each
-// asserts its own precondition, "else this test proves nothing").
+// The claims policy. This build claims no species and no genus (SPECIES_P and
+// GENUS_P null: no threshold met the held-out target, docs/CATALOGUE.md), so
+// no detection is species-level and nothing is uploaded — the first test
+// checks exactly that. The others guard the upload path for any build that
+// does claim species: they run the engine with the earlier claims rule
+// (CLAIMS: species at posterior ≥ 0.6, else genus), so species-level
+// detections exist, and check that the rules above hold for them. The f0s and
+// rooms are chosen so each test's precondition holds in the refit catalogue
+// (each asserts its own precondition, "else this test proves nothing").
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -42,7 +46,7 @@ const eng = H.loadEngine();
 const climate = C.ClimateNormals.fromJSON(JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'climate-normals.json'), 'utf8')));
 const BKK = [13.75, 100.5];
 const DATE = new Date(Date.UTC(2026, 11, 6, 15));
-const CLAIMS = { SPECIES_P: 0.6 };     // the claims rule these tests exercise (see above)
+const CLAIMS = { SPECIES_P: 0.6, GENUS_P: 0 };     // the earlier rule (see above); tests only
 
 // A page-like vm: wipeable localStorage (optionally throwing), stub DOM helpers.
 function page() {
@@ -312,6 +316,36 @@ function send(a, det) {
 }
 const content = (p) => p && JSON.stringify([p.species, p.genus, p.posterior, p.risk, p.disease, p.speciesName, p.asymptomatic]);
 const ROME = [41.9, 12.5], MIAMI = [25.77, -80.19];
+
+test('the shipped claims policy: no detection is species-level, so nothing is uploaded, whatever the room, place or pitch', () => {
+  const cfg = new eng.MosquitoClassifier({}).cfg;
+  assert.deepEqual([cfg.SPECIES_P, cfg.GENUS_P], [null, null], 'this build claims neither level (docs/CATALOGUE.md)');
+  // Through the audio path: a real detection is presence-level and not queued.
+  const P0 = page();
+  const sp = new P0.FederatedLearningClient().sharedPoint(...BKK);
+  for (const [f0, temp] of [[290, undefined], [320, [16, 1, 'manual']], [440, [34, 1, 'manual']], [628, undefined]]) {
+    const { clf, det } = detect(temp, { lat: sp.lat, lng: sp.lng }, f0, null);
+    assert.equal(det.taxonLevel, 'presence', `${f0} Hz`);
+    assert.ok(!P0.FederatedLearningClient.speciesLevel(det));
+    assert.deepEqual(queue(P0, clf, det), { sent: false, p: null }, `${f0} Hz`);
+  }
+  // Every pitch, room, time of day and place an app could be in.
+  for (const loc of [BKK, [41.9, 12.5], [25.77, -80.19], [5.6, -0.19]]) {
+    const { P, a, clf } = located(...loc, { claims: null });
+    for (const tod of ['night', 'day', 'none']) {
+      clf.setTimeOfDay(tod);
+      for (const T of [null, 18, 26, 34]) {
+        a.settings = T === null ? { tempMode: 'auto', tempC: null } : { tempMode: 'manual', tempC: T };
+        a.applyTemperature();
+        for (let f0 = 250; f0 <= 900; f0 += 5) {
+          const d = deviceDetection(clf, f0);
+          assert.equal(d.taxonLevel, 'presence', `${loc} ${tod} ${T} ${f0} Hz`);
+          assert.equal(send(a, d), null);
+        }
+      }
+    }
+  }
+});
 
 test('manual readings from 22 to 30 °C: every uploaded row is species-level, and the reading never changes what it says', () => {
   for (const loc of [BKK, ROME]) {

@@ -121,7 +121,7 @@ async function runApp(wav, { seconds = 20, lat = null, lng = null, root = DEFAUL
         const s = c.getState();
         return { t: performance.now(), phase: s.phase, ambientDb: s.ambientDb,
                  sr: window._app.engine && window._app.engine.ctx ? window._app.engine.ctx.sampleRate : null,
-                 dets: s.detections.map(d => ({ id: d.species.id, genus: d.genus, f0: d.f0,
+                 dets: s.detections.map(d => ({ id: d.species.id, genus: d.genus, level: d.taxonLevel, f0: d.f0,
                                                 conf: d.confidence, range: d.range,
                                                 tempC: d.tempC, tempSource: d.tempSource })) };
       }));

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="MosquitoNet">
   <meta name="theme-color" content="#0a1114">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Free app that listens for mosquitoes through your phone's microphone and tells you when one is probably nearby. It shows which species the wingbeat is consistent with, but sound alone can't confirm the species. No install needed — open in any browser.">
+  <meta name="description" content="Free app that listens for mosquitoes through your phone's microphone and tells you when one is probably nearby. It shows which species the wingbeat is consistent with, but sound alone can't tell the species or even the genus. No install needed — open in any browser.">
   <meta name="keywords" content="mosquito detector, mosquito app, dengue, malaria, zika, west nile, mosquito surveillance, citizen science, acoustic detection, public health, disease vector, free mosquito app">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://uriiger-sketch.github.io/mosquito/">
@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MosquitoNet">
   <meta property="og:title" content="MosquitoNet — Free Mosquito Detector for Your Phone">
-  <meta property="og:description" content="Hear mosquitoes with your phone mic: wingbeat detection on the device, free, no install, works in any browser. Join the citizen-science map of where mosquitoes are heard.">
+  <meta property="og:description" content="Hear mosquitoes with your phone mic: wingbeat detection on the device, free, no install, works in any browser.">
   <meta property="og:image" content="https://uriiger-sketch.github.io/mosquito/preview.png">
   <meta property="og:url" content="https://uriiger-sketch.github.io/mosquito/">
   <meta property="og:locale" content="en_US">
@@ -36,7 +36,7 @@
     "@type": "WebApplication",
     "name": "MosquitoNet",
     "url": "https://uriiger-sketch.github.io/mosquito/",
-    "description": "Free acoustic mosquito screening app. Listens for mosquito wingbeats through your phone's microphone and reports when a mosquito is probably present. It shows which catalogued species (malaria, dengue and West Nile vectors among them) the wingbeat is consistent with, labelled unconfirmed: sound alone cannot reliably tell species or sex. Crowdsources anonymous detections to a live global map. A screening and awareness tool, not a replacement for traps or professional surveillance.",
+    "description": "Free acoustic mosquito screening app. Listens for mosquito wingbeats through your phone's microphone and reports when a mosquito is probably present. It shows which catalogued species (malaria, dengue and West Nile vectors among them) the wingbeat is consistent with, labelled unconfirmed: sound alone cannot tell species, genus or sex. Maps documented vector sites and anonymous community detections. A screening and awareness tool, not a replacement for traps or professional surveillance.",
     "applicationCategory": "HealthApplication",
     "operatingSystem": "Any (browser-based PWA)",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -1435,7 +1435,7 @@ legend { padding: 0; }
         <section class="card about-hero">
           <span class="overline">About MosquitoNet</span>
           <h1>Hear the mosquito<br><span class="sci">before it bites.</span></h1>
-          <p>MosquitoNet listens for mosquito wingbeats on your phone, tells you when a mosquito is probably in the room, and adds confident finds — anonymously — to a global map. It is a screening and awareness tool: it can hint at the species, but it can’t confirm it.</p>
+          <p>MosquitoNet listens for mosquito wingbeats on your phone and tells you when a mosquito is probably in the room. It is a screening and awareness tool: it shows which species the wingbeat is consistent with, but sound alone can’t tell the species, or even the genus, so it names neither.</p>
           <div><button class="btn btn-secondary" id="btn-share-app"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share MosquitoNet</button></div>
         </section>
 
@@ -1449,7 +1449,7 @@ legend { padding: 0; }
             <div class="acc-body">
               <ul>
                 <li><strong>Whether a mosquito is nearby — in good conditions.</strong> Presence detection works best with the mosquito close to the phone in a quiet room. Further away, or with a fan, music, TV or traffic, it can miss one or raise a false alarm, and some other small insects sound alike.</li>
-                <li><strong>Which species, or male or female — not reliably.</strong> Wingbeat pitch changes with temperature, varies between individuals, differs between males and females, and shifts with physiological state (age, feeding, time of day). The species overlap: a male <em>Culex</em> can sound just like a female <em>Aedes</em>. So species are only shown as “consistent with”, marked unconfirmed.</li>
+                <li><strong>Which species or genus, or male or female — no.</strong> Wingbeat pitch changes with temperature, varies between individuals and between colonies, differs between males and females, and shifts with physiological state (age, feeding, time of day). The species overlap: a male <em>Culex</em> can sound just like a female <em>Aedes</em>. Tested on recordings from other labs, the best match by pitch was right no more often than chance, for the species and for the genus. So the app names neither: species are only shown as “consistent with”, marked unconfirmed.</li>
                 <li><strong>A screening and awareness tool.</strong> It does not replace traps, specimen identification or professional mosquito surveillance. If a detection matters — a possible new or invasive species, or a disease risk — contact your local health or vector-control service.</li>
               </ul>
               <p>How well it works on real recordings, including where it fails: <a href="https://github.com/uriiger-sketch/mosquito/blob/main/docs/REAL_DATA.md" target="_blank" rel="noopener">measured performance (docs/REAL_DATA.md)</a>.</p>
@@ -1463,10 +1463,10 @@ legend { padding: 0; }
               <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
             </summary>
             <div class="acc-body">
-              <p>Mosquitoes beat their wings at about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for tones with exactly that pattern that drift like a flying insect, and rejects voices, fans and motors. From 50% confidence a tone is shown as a <strong>possible mosquito</strong>; from 70% as <strong>mosquito detected</strong>, and only those finds are shared with the map.</p>
-              <p>It then compares the measured wingbeat with the typical wingbeat of each species below and shows which ones it is consistent with. These ranges overlap and shift with temperature, so that comparison is a hint, never an identification.</p>
+              <p>Mosquitoes beat their wings at about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for tones with exactly that pattern that drift like a flying insect, and rejects voices, fans and motors. From 50% confidence a tone is shown as a <strong>possible mosquito</strong>; from 70% as <strong>mosquito detected</strong>. Only confident finds identified to species are shared with the map — and as this version names no species, it shares none.</p>
+              <p>It then compares the measured wingbeat with the typical wingbeat of each species below and shows which ones it is consistent with. These ranges overlap and shift with temperature, so that comparison is a hint, never an identification. Tested on recordings from labs it had not seen, the best match was right no more often than chance — for the genus as well as the species — so the app names neither.</p>
               <div class="sp-table-wrap"><table class="sp-table" id="species-table"><caption class="sr-only">Species in MosquitoNet’s catalogue and their typical wingbeat</caption></table></div>
-              <p>Wingbeat data: <a href="https://zenodo.org/record/4904800" target="_blank" rel="noopener">HumBugDB</a> and the <a href="https://doi.org/10.7554/eLife.27854" target="_blank" rel="noopener">Abuzz dataset</a>.</p>
+              <p>Wingbeat: the typical female wingbeat at 26&nbsp;°C, and below it the range of about two in three females. Measured on public lab recordings (<a href="https://zenodo.org/record/4904800" target="_blank" rel="noopener">HumBugDB</a>, the <a href="https://doi.org/10.7554/eLife.27854" target="_blank" rel="noopener">Abuzz dataset</a> and the BioDCASE 2026 mosquito set); * marks species with no public recordings yet, whose values come from the literature. <a href="https://github.com/uriiger-sketch/mosquito/blob/main/docs/CATALOGUE.md" target="_blank" rel="noopener">Method and results (docs/CATALOGUE.md)</a>.</p>
             </div>
           </details>
 
@@ -1507,7 +1507,7 @@ legend { padding: 0; }
             <div class="acc-body">
               <ul>
                 <li><strong>No audio is stored or sent.</strong> Sound is analysed in real time and discarded.</li>
-                <li><strong>Shared:</strong> confident detections (the best acoustic match, unconfirmed), with the location rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km; small noise-added updates to the detector's model (20 numbers, never audio); and, while the app is open, a heartbeat (no location).</li>
+                <li><strong>Shared:</strong> confident detections identified to species (this version names no species, so it shares no detections), with the location rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km; small noise-added updates to the detector's model (20 numbers, never audio); and, while the app is open, a heartbeat (no location).</li>
                 <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never changes what a shared detection says on the public map. Only detections identified to species are shared, and the map's identification leaves your reading out, so a reading can decide whether a detection is shared. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
                 <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash. The public map and log never show it; the service's operator can see the stored detections and the locations shared with them.</li>
                 <li><strong>Your history stays in this browser.</strong></li>
@@ -1637,11 +1637,11 @@ legend { padding: 0; }
     <ul class="onb-steps">
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
-        <div><h3>It listens for wingbeats</h3><p>Mosquitoes hum at a pitch of their own. The detector picks out that tone and ignores voices, fans and motors. It also shows which species the tone is consistent with — a hint only: sound alone can’t confirm the species.</p></div>
+        <div><h3>It listens for wingbeats</h3><p>Mosquitoes hum at a pitch of their own. The detector picks out that tone and ignores voices, fans and motors. It also shows which species the tone is consistent with — a hint only: sound alone can’t tell the species, or even the genus.</p></div>
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
-        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. Confident detections are shared anonymously, with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
+        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. Only confident detections identified to species would be shared — this version names no species, so it shares none — anonymously, with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
@@ -2038,6 +2038,20 @@ const ACTIVITY = {
 // CONF_MIN (counted) and CONF_UPLOAD (confident) below.
 const presenceLabel = (conf) => (conf >= CONF_UPLOAD ? 'Mosquito detected' : 'Possible mosquito');
 const presenceColor = (conf) => (conf >= CONF_UPLOAD ? 'var(--risk-critical)' : 'var(--warn)');
+// What sound can't tell, in plain words, at the engine's claims level
+// (taxonLevel; docs/CATALOGUE.md: in held-out tests on other labs' recordings
+// neither the species nor the genus could be told by wingbeat pitch, so this
+// build claims neither). genera: the genera the posterior gives ≥ 5 %.
+function idNoteFor(level, genera, f0) {
+  if (level === 'species') return 'Sound alone can’t confirm the species: wingbeat pitch shifts with temperature, sex and the individual, and species overlap.';
+  if (level === 'genus') return 'Sound alone can’t tell the species: wingbeat pitch shifts with temperature, sex and the individual, and species overlap.';
+  const g = (genera || []).filter(x => typeof x === 'string');
+  if (g.length > 1) {
+    const list = g.length === 2 ? g.join(' and ') : `${g.slice(0, -1).join(', ')} and ${g[g.length - 1]}`;
+    return `Genus uncertain: ${list} mosquitoes all beat${Number.isFinite(f0) ? ` near ${Math.round(f0)} Hz` : ' at this pitch'}. Sound alone can’t tell the species or the genus.`;
+  }
+  return 'Sound alone can’t tell the species or the genus: in tests on recordings from other labs, mosquitoes of different genera beat at the same pitches.';
+}
 // Stored with every History record and exported (CSV/JSON), so no reader of
 // the data can take a species field for a specimen identification.
 const ID_METHOD = 'acoustic_unconfirmed';
@@ -2524,12 +2538,16 @@ class FederatedLearningClient {
   }
 
   // Whether an identification (a Detection, or MosquitoClassifier.identify's
-  // result) names a species: the engine's taxonomic level, i.e. its top species
-  // posterior reached SPECIES_P (js/detector.js). The one rule for both the
-  // device's result (App.handleDetections: History, the upload gate) and the
-  // public one (reportDetection): a genus-level result is never sent as a species.
+  // result) names a species: the engine's taxonomic level is 'species'
+  // (MosquitoClassifier.claimLevel, js/detector.js — the claims rule). The one
+  // rule for both the device's result (App.handleDetections: History, the
+  // upload gate) and the public one (reportDetection): a genus- or
+  // presence-level result is never sent as a species. Exactly 'species': a
+  // missing or unknown level is not a species claim. With this build's
+  // thresholds (none met the held-out target, docs/CATALOGUE.md) no result is
+  // species-level, so nothing is uploaded.
   static speciesLevel(id) {
-    return !!(id && id.species) && id.taxonLevel !== 'genus';
+    return !!(id && id.species) && id.taxonLevel === 'species';
   }
 
   // The identification a detection is published with (species, genus,
@@ -3642,7 +3660,7 @@ class App {
       const rm = riskMeta(sp.risk);
       return `<tr>
         <td><div class="t-name"><span class="sp-swatch" style="--c:${sp.color}" aria-hidden="true"></span><span class="t-common">${esc(sp.common)}</span><span class="sci t-sci">${esc(sp.name)}</span></div></td>
-        <td><span class="t-hz num">${sp.freq} Hz</span></td>
+        <td><span class="t-hz num">${sp.freq} Hz</span>${Array.isArray(sp.freqRange) ? `<br><small class="num">${sp.freqRange[0]}–${sp.freqRange[1]}${sp.freqSource === 'literature' ? ' *' : ''}</small>` : ''}</td>
         <td>${esc(sp.disease)}</td>
         <td><span class="badge badge-risk ${rm.cls}">${esc(rm.label)}</span></td>
       </tr>`;
@@ -4392,7 +4410,7 @@ class App {
                     e.range === 'far' ? 'far' : e.range === 'near' ? 'near' : null, male].filter(Boolean).join(' · ');
       const like = cands.length
         ? cands.map(c => `<span class="sci">${esc(shortSci(c.name))}</span>${c.p !== null ? ` <span class="num">${fmtPct(c.p)}</span>` : ''}`).join(', ')
-        : `<span class="sci">${esc(e.genus)} sp.</span>`;
+        : e.level === 'presence' ? 'a mosquito (species and genus not identified)' : `<span class="sci">${esc(e.genus)} sp.</span>`;
       html += `<li class="evt" style="--c:${color}"><span class="sp-swatch" aria-hidden="true"></span>
         <div style="min-width:0"><div class="evt-name">${esc(head)}</div><div class="evt-meta num">${esc(meta)}</div>
         <div class="evt-id">Consistent with ${like} · unconfirmed</div></div>
@@ -4452,7 +4470,9 @@ class App {
       const top = this.candidatesOf(lock.det.posterior, lock.det.species)[0];
       const heard = lock.conf >= CONF_UPLOAD ? 'MosquitoNet just heard a mosquito' : 'MosquitoNet just heard what may be a mosquito';
       const facts = [Number.isFinite(f0) ? `wingbeat ${Math.round(f0)} Hz` : null, `${fmtPct(lock.conf)} confidence`].filter(Boolean).join(', ');
-      const like = top ? ` By sound it is consistent with ${top.name} — unconfirmed: sound alone can’t confirm the species.` : '';
+      const lv = lock.det.taxonLevel;
+      const cant = lv === 'species' ? 'can’t confirm the species' : lv === 'genus' ? 'can’t tell the species' : 'can’t tell the species or the genus';
+      const like = top ? ` By sound it is consistent with ${top.name} — unconfirmed: sound alone ${cant}.` : '';
       // Emoji are fine in share text (they are not UI chrome).
       this.share({ title: 'MosquitoNet detection',
                    text: `🦟 ${heard} (${facts}).${like} Check for mosquitoes near you:`,
@@ -5030,6 +5050,7 @@ class App {
       const sp = det.species || null;
       const genus = genusOf(det);
       const speciesLevel = FederatedLearningClient.speciesLevel(det);
+      const level = speciesLevel ? 'species' : det.taxonLevel === 'genus' ? 'genus' : 'presence';
       const conf = Number.isFinite(det.confidence) ? det.confidence : 0;
       const pSp = sp && Array.isArray(det.posterior) ? ((det.posterior.find(p => p.id === sp.id) || {}).p || 0) : 0;
       const tid = det.trackId != null ? det.trackId : null;
@@ -5071,7 +5092,7 @@ class App {
           // The room temperature the identification assumed, and its source.
           tempC: r1(det.tempC, 1), tempSource: tempSourceOf(det),
         });
-        this._applyIdentification(ev.rec, sp, genus, speciesLevel, pSp);
+        this._applyIdentification(ev.rec, sp, genus, level, pSp);
         if (i === 0) this.onNewEvent(det, conf, now);
       } else {
         // Same insect, more evidence: refine the stored record in place.
@@ -5079,10 +5100,12 @@ class App {
         if (rec) {
           let dirty = false;
           if (conf > (rec.conf || 0)) { rec.conf = r1(conf, 3); dirty = true; }
-          // Upgrade genus → species, or switch species only on stronger evidence.
+          // Upgrade presence → genus → species, or switch species only on
+          // stronger evidence (levels from the engine's claims rule).
           if (speciesLevel && (rec.level !== 'species' || (pSp > (rec.pSp || 0) && rec.sp !== sp.id))) {
-            this._applyIdentification(rec, sp, genus, true, pSp); dirty = true;
+            this._applyIdentification(rec, sp, genus, 'species', pSp); dirty = true;
           } else if (speciesLevel && rec.sp === sp.id && pSp > (rec.pSp || 0)) { rec.pSp = r1(pSp, 3); dirty = true; }
+          else if (level === 'genus' && rec.level === 'presence') { this._applyIdentification(rec, sp, genus, 'genus', pSp); dirty = true; }
           if (Number.isFinite(f0)) { rec.f0 = r1(f0, 1); dirty = true; }
           if (Number.isFinite(det.maleP)) { rec.maleP = r1(det.maleP, 2); dirty = true; }
           const cands = candsOf(det);
@@ -5117,14 +5140,20 @@ class App {
     });
   }
 
-  // Write a (genus- or species-level) identification into a history record.
-  _applyIdentification(rec, sp, genus, speciesLevel, pSp) {
-    if (speciesLevel && sp) {
+  // Write an identification into a history record at the engine's level
+  // ('species' | 'genus' | 'presence'). A presence-level record names no
+  // taxon: `genus` stays the best acoustic match (the store keys on it; the
+  // exports say it is acoustic and unconfirmed, and taxon_level says
+  // 'presence').
+  _applyIdentification(rec, sp, genus, level, pSp) {
+    if (level === 'species' && sp) {
       const tx = this.taxonOf(sp);
       Object.assign(rec, { sp: sp.id, name: tx.name, common: tx.common, risk: sp.risk, level: 'species',
                            pSp: Number.isFinite(pSp) ? parseFloat(pSp.toFixed(3)) : null });
-    } else {
+    } else if (level === 'genus') {
       Object.assign(rec, { sp: null, name: `${genus} sp.`, common: '', risk: null, level: 'genus', pSp: null });
+    } else {
+      Object.assign(rec, { sp: null, name: 'Mosquito (not identified)', common: '', risk: null, level: 'presence', pSp: null });
     }
     rec.genus = genus;
   }
@@ -5257,7 +5286,7 @@ class App {
         // Presence, then the measured wingbeat; the species are on the card,
         // as "consistent with" (unconfirmed).
         const lock = this._lastLock, det = lock.det, sp = det.species;
-        const uncertain = !sp || det.taxonLevel === 'genus' || det.speciesUncertain === true;
+        const uncertain = !sp || det.taxonLevel !== 'species' || det.speciesUncertain === true;
         const f0 = f0Of(det);
         glyph = 'mosquito';
         over = now - lock.t < 3000 ? 'Heard now' : `Heard ${fmtAgo(now - lock.t)}`;
@@ -5345,7 +5374,7 @@ class App {
       `<li style="--c:${c.sp.color}"><span class="sp-swatch" aria-hidden="true"></span>` +
       `<span><span class="sci">${esc(c.name)}</span> <span class="cand-common">${esc(c.common)}</span></span> ` +
       `<span class="cand-p num">${c.p !== null ? fmtPct(c.p) : ''}</span></li>`).join('');
-    // …and by genus, then the male hint: males beat ≈ 1.4× faster than females
+    // …and by genus, then the male hint: males beat ≈ 1.4–1.6× faster than females
     // and do not bite (engine maleP).
     const genera = gpost.filter(g => g && typeof g.genus === 'string' && Number.isFinite(g.p) && g.p >= 0.05).slice(0, 3);
     const genusLine = genera.length
@@ -5356,6 +5385,10 @@ class App {
     const altEl = $('#det-alts');
     altEl.innerHTML = [genusLine, maleNote].filter(Boolean).join('<br>');
     altEl.hidden = !genusLine && !maleNote;
+    // Say plainly what sound can't tell (the engine's claims level; in held-out
+    // tests on other labs' recordings neither species nor genus could be told:
+    // docs/CATALOGUE.md).
+    setText($('#det-id-note'), idNoteFor(det.taxonLevel, genera.map(g => g.genus), f0));
 
     // Tone strip: the best match's band, the other candidates, the measured f0
     const tx = sp ? this.taxonOf(sp) : null;
@@ -5374,9 +5407,13 @@ class App {
       $('#tone-marker').style.left = `${p.toFixed(1)}%`;
     }
 
-    // Disease risk: only "if this is …", for the best match.
+    // Disease risk: only "if this is …", for the best match, and only when the
+    // engine claims its level (species or genus). An unclaimed best match is
+    // no better than chance on other labs' recordings (docs/CATALOGUE.md):
+    // naming its diseases would present it as an identification.
+    const claimed = det.taxonLevel === 'species' || det.taxonLevel === 'genus';
     const risk = $('#det-risk');
-    if (sp) {
+    if (sp && claimed) {
       const rm = this.localRisk(sp);
       $('#det-disease').innerHTML = diseaseIfHTML(sp, tx.name.replace(/\([^)]*\)\s*/g, ''),
                                                   getLocalDisease(sp.id, this.deviceLat, this.deviceLng));
@@ -5397,7 +5434,16 @@ class App {
       diag.hidden = false;
     } else diag.hidden = true;
 
-    $('#det-todo').innerHTML = guidanceFor(sp, genusOf(det)).map(([ic, t]) => `<li>${icon(ic)}<span>${esc(t)}</span></li>`).join('');
+    // Keyed on a genus only when the engine claims one: a best match it can't
+    // stand behind must not choose the advice (docs/CATALOGUE.md).
+    // Unclaimed: where malaria vectors are native (from the location, not the
+    // sound), the malaria advice, else the general advice.
+    let malariaHere = false;
+    if (!claimed && Number.isFinite(this.deviceLat) && Number.isFinite(this.deviceLng)) {
+      try { malariaHere = [...getNativeSpecies(this.deviceLat, this.deviceLng)].some(id => SPECIES_BY_ID[id] && SPECIES_BY_ID[id].genus === 'Anopheles'); }
+      catch (e) { malariaHere = false; }
+    }
+    $('#det-todo').innerHTML = guidanceFor(claimed ? sp : null, claimed ? genusOf(det) : malariaHere ? 'Anopheles' : null).map(([ic, t]) => `<li>${icon(ic)}<span>${esc(t)}</span></li>`).join('');
   }
 
   renderRoom(st, slow) {

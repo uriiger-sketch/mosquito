@@ -17,6 +17,10 @@ const CELL = [32.07, 34.79];
 const M = 111320, COS = Math.cos(HOME[0] * Math.PI / 180);
 const metres = (a, b) => Math.hypot((a[0] - b[0]) * M, (a[1] - b[1]) * M * COS);
 const SPECIES = { id: 'culex', name: 'Culex', disease: 'West Nile', risk: 'MEDIUM' };
+// The finds below are species-level detections (taxonLevel 'species', as the
+// engine marks one); this harness has no engine, so the client publishes the
+// detection's own fields. Whether any real detection reaches species level is
+// the claims policy's business (docs/CATALOGUE.md); here: where it goes.
 
 function harness() {
   let store = new Map();
@@ -43,7 +47,7 @@ function harness() {
       const fc = new ctx.FederatedLearningClient();
       return (lat, lng) => {
         Object.assign(ctx.window._app, { deviceLat: lat, deviceLng: lng });
-        fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 });
+        fc.reportDetection({ species: SPECIES, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455 });
         const q = fc._loadQueue();
         return [q[q.length - 1].lat, q[q.length - 1].lng];
       };
@@ -52,7 +56,7 @@ function harness() {
     wipedSession(finds) {
       store = new Map();
       const fc = new ctx.FederatedLearningClient();
-      for (let i = 0; i < finds; i++) fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 });
+      for (let i = 0; i < finds; i++) fc.reportDetection({ species: SPECIES, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455 });
       return fc._loadQueue().map(p => [p.lat, p.lng]);
     },
   };
@@ -105,7 +109,7 @@ test('sharedPoint is the queued report location, give or take the per-report jit
   for (const [lat, lng] of [HOME, [32.04009, 34.7955], [-33.87, 151.21], [64.15, -21.94], [0.01, 179.999]]) {
     Object.assign(h.ctx.window._app, { deviceLat: lat, deviceLng: lng });
     for (let i = 0; i < 20; i++) {
-      fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 });
+      fc.reportDetection({ species: SPECIES, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455 });
       const p = fc._loadQueue().pop();
       const s = fc.sharedPoint(lat, lng);
       assert.ok(Math.abs(p.lat - s.lat) <= JIT + 1e-12, `lat ${p.lat} vs ${s.lat}`);
@@ -131,7 +135,7 @@ test('sharedPoint: null without a fix, or when no offset can be kept (storage th
   try {
     const blocked = h.client();
     assert.equal(blocked.sharedPoint(...HOME), null);
-    blocked.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455, tempC: 27.3, tempSD: 2.6, tempSource: 'climate' });
+    blocked.reportDetection({ species: SPECIES, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455, tempC: 27.3, tempSD: 2.6, tempSource: 'climate' });
     const p = JSON.parse(JSON.stringify(blocked._loadQueue().pop()));
     assert.deepEqual([p.lat, p.lng], [null, null], 'no location without a kept offset');
     assert.ok(!('tempC' in p) && !('tempSource' in p), 'no climate temperature without a shared location');
@@ -146,13 +150,13 @@ test('sharedPoint only looks: the grid cell moves when a report is made, exactly
   const fc = h.client();
   const north = [32.04009, 34.7955], south = [32.0364, 34.7955];
   Object.assign(h.ctx.window._app, { deviceLat: north[0], deviceLng: north[1] });
-  fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 });
+  fc.reportDetection({ species: SPECIES, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455 });
   const a = fc.sharedPoint(...north);
   const b = fc.sharedPoint(...south);
   assert.ok(b.lat < a.lat - 0.015, 'the fix south of the line looks at the southern cell');
   assert.deepEqual(fc.sharedPoint(...north), a, 'looking did not move the stored cell');
   Object.assign(h.ctx.window._app, { deviceLat: south[0], deviceLng: south[1] });
-  fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 });
+  fc.reportDetection({ species: SPECIES, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455 });
   assert.deepEqual(fc.sharedPoint(...north), b, 'a report from the south stored the southern cell (hysteresis keeps it)');
   Object.assign(h.ctx.window._app, { deviceLat: HOME[0], deviceLng: HOME[1] });
 });
@@ -170,7 +174,7 @@ test('room temperature: sent as the identification assumed it, to 0.5 °C; a cli
   // which is the scheme working as designed, not a fault of the report.
   h.ctx.localStorage.setItem('mosquitonet_loc_offset', JSON.stringify({ dLat: -0.009, dLng: 0.006 }));
   const send = (det) => {
-    fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455, ...det });
+    fc.reportDetection({ species: SPECIES, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455, ...det });
     return JSON.parse(JSON.stringify(fc._loadQueue().pop()));     // as it goes on the wire
   };
   let p = send({ tempC: 25.31, tempSD: 2.5, tempSource: 'climate' });
@@ -195,5 +199,18 @@ test('room temperature: sent as the identification assumed it, to 0.5 °C; a cli
   assert.deepEqual([p.lat, p.tempC, p.tempSource], [null, 22.5, 'manual']);
   Object.assign(app, { deviceLat: HOME[0], deviceLng: HOME[1] });
   delete app.climateRoomTemp;
+});
+
+test('only a species-level find is queued: a genus-, presence- or unlabelled one is not, and stores no grid cell', () => {
+  const h = harness();
+  for (const taxonLevel of ['genus', 'presence', undefined, 'unknown']) {
+    const fc = h.client();
+    const det = { species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 };
+    if (taxonLevel !== undefined) det.taxonLevel = taxonLevel;
+    assert.equal(fc.reportDetection(det), false, String(taxonLevel));
+    assert.equal(fc._loadQueue().length, 0, String(taxonLevel));
+    const off = h.ctx.localStorage.getItem('mosquitonet_loc_offset');
+    assert.ok(!off || JSON.parse(off).cell === undefined, `${taxonLevel}: a withheld find stores no grid cell`);
+  }
 });
 
