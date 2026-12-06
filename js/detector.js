@@ -176,9 +176,11 @@ const MN_PL = {
   BURST_GAP_S: 0.3,          // silence at the pitch required before a burst (0 = off)
   BURST_THETA: 0.7, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06,
   // Logistic flight-plausibility model on MosquitoClassifier.plausVector(feat),
-  // fitted by tools/real/train.js on the DEV split of real recordings (HumBug
-  // mosquito tracks vs. real street/construction/speech tracks and synthetic
-  // adversaries); out-of-fold track AUC 0.78 (0.80 vs real backgrounds).
+  // fitted by tools/real/train.js on the first half of every HumBug/MozzBNN
+  // recording (mosquito tracks vs. real street/construction/speech tracks and
+  // synthetic adversaries). Out-of-fold track AUC 0.78 cross-validated by track
+  // but 0.68 leaving one recording site out (docs/REAL_DATA.md); a refit under
+  // site-grouped CV was not as good on the held-out sites, so these are kept.
   PLAUS_MODEL: {"mu": [0.429614, 1.876362, 0.006685, 0.027241, 1.224724, 0.105342, -0.623028, 0.341956, 1.213729, 0.630242, -0.700905, 1.195243, 0.028581], "sd": [0.286537, 0.683323, 0.031958, 0.057512, 2.063817, 0.188532, 1.244465, 0.474365, 1.865457, 1.172836, 0.978731, 1.903854, 0.507013], "w": [0.063466, 0.964352, 0.177164, 0.063274, -0.16207, -0.806463, 0.191022, -0.744899, -0.134505, 0.652881, 0.481277, 0.165588, -0.33902, 0.419324]},
   STEADY_PITCH: 6e-4,        // detrended relative pitch s.d. below which a tone is "exact"
   STEADY_LEVEL_MACHINE: 0.5, // dB: … and level this steady → machine / electronic tone

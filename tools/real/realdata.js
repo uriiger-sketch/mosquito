@@ -18,10 +18,21 @@
  *   • ESC-50 (Piczak 2015): 2,000 labelled 5-s real recordings, 50 classes.
  *
  *   node tools/real/realdata.js [--only name,name] [--json out.json] [--level 3]
+ *        [--root <engine checkout>] [--plaus model.json]
+ *
+ * MozzBNN whole files are DESCRIPTIVE, not held out, for the shipped engine:
+ * its operating points were chosen on part of every one of them (held-out
+ * MozzBNN numbers come from tools/real/tune.js with tools/real/splits.js).
+ * ESC-50 was never used for any choice. Its 95 % intervals: exact Poisson on
+ * the event count, and a bootstrap that resamples whole freesound SOURCE
+ * recordings (ESC-50 cuts several clips from one recording; they share a
+ * microphone and a scene, so they are not independent).
  */
 const fs = require('fs');
 const path = require('path');
 const H = require('../../tests/helpers');
+const S = require('./splits');
+const ST = require('../eval/stats');
 
 const SR = 44100, N = H.N, HOP = H.HOP;
 const MOZZ = process.env.MOZZBNN_DIR || '/home/user/humbug-mosquito/mozzbnn/Code/lib/VAD-Humbug/input';
@@ -96,10 +107,14 @@ function readSegments(file) {
 }
 
 // ── Drive the engine like the app (2 s calibration, then hop-by-hop) ──────
-function analyse(x, { level = 3, lat = null, lng = null, exclude = [], eng }) {
+// plaus: a plausibility model to use instead of the engine's own (train.js
+// output); patch(clf): a diagnostic change to the classifier (labelled.js).
+function analyse(x, { level = 3, lat = null, lng = null, exclude = [], eng, plaus = null, patch = null }) {
   const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: SR / N,
     freqToBin: (hz) => Math.min(Math.round(hz / (SR / N)), N / 2 - 1) });   // legacy engine shape too
   clf.setSensitivity(level);
+  if (plaus) clf._tune({ PLAUS_MODEL: plaus });
+  if (patch) patch(clf);
   clf.setLocation(lat, lng);
   if (typeof clf.setTimeOfDay === 'function') clf.setTimeOfDay('none');
   if (typeof clf.getActivityFactor === 'function') clf.getActivityFactor = () => 1.0;   // pre-v3 engines
@@ -169,25 +184,44 @@ function summarise(name, frames, truth) {
 }
 
 // ── Corpus ────────────────────────────────────────────────────────────────
-const ATLANTA = { lat: 33.75, lng: -84.39 }, IFAKARA = { lat: -8.13, lng: 36.68 }, KINSHASA = { lat: -4.32, lng: 15.31 };
-const MOZZ_FILES = [
-  { name: 'cdc-ae-aegypti',   file: 'CDC_Ae-aegypti.wav',   kind: 'mosquito', truth: { genus: 'Aedes', species: 'aedes_aegypti' }, loc: ATLANTA },
-  { name: 'cdc-ae-albopictus', file: 'CDC_Ae-albopictus.wav', kind: 'mosquito', truth: { genus: 'Aedes', species: 'aedes_albopictus' }, loc: ATLANTA },
-  { name: 'cdc-cx-quinquefasciatus', file: 'CDC_Cx-quinquefasciatus.wav', kind: 'mosquito', truth: { genus: 'Culex', species: 'culex' }, loc: ATLANTA },
-  { name: 'ifakara-field',    file: 'IHI_tascam_1-2_concatenated.wav', kind: 'mosquito', truth: null, loc: IFAKARA, noExclude: true },
-  { name: 'drc-field',        file: 'Humbug_DRC_cleaned_concatenated.wav', kind: 'mosquito', truth: null, loc: KINSHASA, noExclude: true },
-  { name: 'bus-stop',         file: 'bus_stop.wav', kind: 'background' },
-  { name: 'construction-site', file: 'construction_site.wav', kind: 'background' },
-  { name: 'speech-background', file: 'background_with_speech.wav', kind: 'background', noExclude: true },
-];
+// MozzBNN files and their sites come from splits.js (one list for every tool).
+// The field files and the indoor-speech background are scored with their
+// labelled speech left in, as in every published run.
+const NO_EXCLUDE = new Set(['ifakara-field', 'drc-field', 'speech-background']);
+const MOZZ_FILES = S.FILES.map(f => ({
+  name: f.name, file: f.file, kind: f.kind === 'background' ? 'background' : 'mosquito',
+  truth: f.genus ? { genus: f.genus, species: f.sp } : null, loc: f.loc ? { lat: f.loc[0], lng: f.loc[1] } : null,
+  noExclude: NO_EXCLUDE.has(f.name), sites: [...new Set(S.RECORDINGS.filter(r => r.file === f.name).map(r => r.site))] }));
 
+// ESC-50 clips by category, with the freesound source recording each was cut from.
 function escFiles() {
   const meta = path.join(ESC, 'meta', 'esc50.csv');
   if (!fs.existsSync(meta)) return [];
   const rows = fs.readFileSync(meta, 'utf8').trim().split('\n').slice(1).map(l => l.split(','));
   const byCat = {};
-  for (const r of rows) (byCat[r[3]] = byCat[r[3]] || []).push(path.join(ESC, 'audio', r[0]));
-  return Object.entries(byCat).map(([cat, files]) => ({ name: `esc50-${cat}`, files, kind: cat === 'insects' ? 'insects' : 'background' }));
+  for (const r of rows) (byCat[r[3]] = byCat[r[3]] || []).push({ file: path.join(ESC, 'audio', r[0]), src: r[5] });
+  return Object.entries(byCat).map(([cat, clips]) => ({ name: `esc50-${cat}`, clips, kind: cat === 'insects' ? 'insects' : 'background' }));
+}
+
+// FA/h with 95 % intervals: exact Poisson, and a bootstrap over source
+// recordings (seeded, reproducible).
+function escSummary(clips, B = 2000) {
+  const ev = clips.reduce((s, c) => s + c.events, 0), h = clips.reduce((s, c) => s + c.minutes, 0) / 60;
+  const bySrc = new Map();
+  for (const c of clips) { const g = bySrc.get(c.src) || { e: 0, m: 0 }; g.e += c.events; g.m += c.minutes; bySrc.set(c.src, g); }
+  const g = [...bySrc.values()];
+  let s = 0x9E3779B9;
+  const u = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const v = [];
+  for (let b = 0; b < B; b++) {
+    let e = 0, m = 0;
+    for (let i = 0; i < g.length; i++) { const q = g[Math.floor(u() * g.length)]; e += q.e; m += q.m; }
+    v.push(e / (m / 60));
+  }
+  v.sort((p, q) => p - q);
+  return { events: ev, hours: +h.toFixed(3), clips: clips.length, sourceRecordings: g.length, perHour: +(ev / h).toFixed(2),
+           poissonCI95: ST.poissonRateCI(ev, h).map(x => +x.toFixed(2)),
+           bootstrapCI95: [+v[Math.floor(0.025 * B)].toFixed(2), +v[Math.floor(0.975 * B)].toFixed(2)] };
 }
 
 function main() {
@@ -196,7 +230,8 @@ function main() {
   const only = opt('--only') ? new Set(opt('--only').split(',')) : null;
   const level = +(opt('--level') || 3);
   const eng = H.loadEngine(opt('--root') ? { root: path.resolve(opt('--root')) } : {});
-  const results = [];
+  const plaus = opt('--plaus') ? (j => j.model || j)(JSON.parse(fs.readFileSync(opt('--plaus'), 'utf8'))) : null;
+  const results = [], escClips = [];
   const t0 = Date.now();
 
   for (const f of MOZZ_FILES) {
@@ -206,11 +241,11 @@ function main() {
     const { x, sr } = readWav(file);
     const y = resample(x, sr, SR);
     const exclude = f.noExclude ? [] : readSegments(path.join(MOZZ, 'speech_labels', f.file.replace(/\.wav$/, '.txt')));
-    const frames = analyse(y, { level, lat: f.loc ? f.loc.lat : null, lng: f.loc ? f.loc.lng : null, exclude, eng });
-    const s = { ...summarise(f.name, frames, f.truth), kind: f.kind, sourceRate: sr };
+    const frames = analyse(y, { level, lat: f.loc ? f.loc.lat : null, lng: f.loc ? f.loc.lng : null, exclude, eng, plaus });
+    const s = { ...summarise(f.name, frames, f.truth), kind: f.kind, sites: f.sites, heldOut: false, sourceRate: sr };
     // Same audio with NO location prior: how much does GPS carry identification?
     if (f.truth && f.truth.species) {
-      const s0 = summarise(f.name, analyse(y, { level, exclude, eng }), f.truth);
+      const s0 = summarise(f.name, analyse(y, { level, exclude, eng, plaus }), f.truth);
       s.noLocation = { genusAccuracy: s0.genusAccuracy, speciesAccuracy: s0.speciesAccuracy, speciesLevelEvents: s0.speciesLevelEvents };
     }
     results.push(s);
@@ -224,28 +259,32 @@ function main() {
     // first 0.5 s, looped — the app always calibrates on the room first).
     let evs = 0, minutes = 0, locked = 0, frames = 0;
     const genus = {}, f0 = [];
-    for (const file of c.files) {
+    for (const { file, src } of c.clips) {
       const { x, sr } = readWav(file);
       const y0 = resample(x, sr, SR);
       const lead = y0.subarray(0, Math.round(0.5 * SR)), pre = new Float32Array(Math.round(2.2 * SR));
       for (let i = 0; i < pre.length; i++) pre[i] = lead[i % lead.length] * 0.25;
       const y = new Float32Array(pre.length + y0.length); y.set(pre); y.set(y0, pre.length);
-      const fr = analyse(y, { level, eng });
+      const fr = analyse(y, { level, eng, plaus });
       const s = summarise(c.name, fr, null);
       evs += s.events; minutes += s.minutes; frames += fr.length;
+      if (c.kind === 'background') escClips.push({ src, events: s.events, minutes: s.minutes });
       locked += fr.filter(q => !q.cal && q.dets.length).length;
       for (const [g, n] of Object.entries(s.genus)) genus[g] = (genus[g] || 0) + n;
       for (const q of fr) for (const d of q.dets) f0.push(d.f0);
     }
-    const s = { name: c.name, kind: c.kind, clips: c.files.length, minutes: +minutes.toFixed(1), events: evs,
+    const s = { name: c.name, kind: c.kind, clips: c.clips.length, minutes: +minutes.toFixed(1), events: evs,
                 eventsPerHour: +(evs / (minutes / 60 || 1)).toFixed(1), clipsWithEvent: null, genus,
                 f0: f0.length ? { median: +median(f0).toFixed(1), n: f0.length } : null };
     results.push(s);
     if (evs || c.kind === 'insects') console.log(JSON.stringify(s));
   }
 
+  const esc = escClips.length ? escSummary(escClips) : null;
   const out = opt('--json');
-  if (out) fs.writeFileSync(out, JSON.stringify({ level, generated: new Date().toISOString(), seconds: (Date.now() - t0) / 1000, results }, null, 1));
+  if (out) fs.writeFileSync(out, JSON.stringify({ level, plaus: opt('--plaus') || 'engine', generated: new Date().toISOString(), seconds: (Date.now() - t0) / 1000, esc50: esc, results }, null, 1));
+  if (esc) console.log(`\nESC-50 (held out, ${esc.clips} clips, 49 non-insect classes): ${esc.events} events in ${esc.hours} h → ${esc.perHour}/h ` +
+                      `(95 %: Poisson ${esc.poissonCI95.join('–')}; bootstrap over ${esc.sourceRecordings} source recordings ${esc.bootstrapCI95.join('–')})`);
   // Roll-up
   const bg = results.filter(r => r.kind === 'background');
   const bgMin = bg.reduce((s, r) => s + r.minutes, 0), bgEv = bg.reduce((s, r) => s + r.events, 0);

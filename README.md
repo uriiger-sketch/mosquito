@@ -93,24 +93,41 @@ tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)).
 | `analyze()` cost (mean, Node) | 5.6 ms | **2.5 ms** |
 
 **On real recordings** ([`docs/REAL_DATA.md`](docs/REAL_DATA.md); HumBug/MozzBNN
-phone recordings from CDC cultures, Tanzania and the DRC, plus the ESC-50
-everyday-sound benchmark as a held-out test):
+phone recordings from CDC cultures, Tanzania and the DRC, plus two sources
+never used for any choice: the ESC-50 everyday-sound benchmark and HumBug's
+crowd-labelled Culex recordings). MozzBNN results are measured on **whole
+recording sites held out** (`tools/real/splits.js`). Earlier figures split each
+recording in time, first half for tuning and second half for testing, which
+the HumBug group pointed out is optimistic; the old figures are kept in
+`docs/REAL_DATA.md`, marked superseded.
 
-- Everyday sounds (ESC-50, 49 classes, never used for tuning): **1.84 false
-  alarms/h** at the default sensitivity, versus 7.35/h for the previous engine.
+- Everyday sounds (ESC-50, 49 classes): **1.84 false alarms/h** at the default
+  sensitivity (95 %: 0.6–3.4), versus 7.35/h (4.0–11.0) for the previous
+  engine.
 - Real mosquito flight is mostly audible in **sub-second bursts**; the previous
   engine detected none of 53 min of CDC culture recordings. A burst-accumulation
-  path trained on the real recordings (learned plausibility model, out-of-fold
-  AUC 0.78) gives sensitivities 1–2 **2–3× more detections in real field
-  recordings**; brief culture-cup bursts remain largely missed.
-- **Held-out, human-labelled test** (HumBug crowd-labelled Culex phone
-  recordings, 94 flight episodes, never used for tuning): the default
-  sensitivity detects **3× more** labelled episodes than the previous engine
-  (12.8 % vs 4.3 %), sensitivity 2 detects **8.7× more** (37.2 %).
+  path with a plausibility model learned from the real recordings finds, on
+  field sites it was not fitted to, about **9 %** of audible mosquito windows
+  at the default sensitivity, **25 %** at sensitivity 2 and **34 %** at
+  sensitivity 1, at 8, 21 and 35 false alarms/h on street, construction-site
+  and speech audio. Brief culture-cup bursts are almost all missed (0–6 %).
+- The plausibility model ranks a mosquito track above a non-mosquito one with
+  out-of-fold AUC **0.68** when whole sites are held out (0.60–0.74 per site),
+  not the 0.78 published before. Refitting it under that scheme did no better
+  on held-out data, so the shipped weights are unchanged.
+- **Held-out, human-labelled test** (94 Culex flight episodes in 36
+  recordings): the default sensitivity detects **12.8 %** (95 %: 5.9–20.0) of
+  labelled episodes vs 4.3 % for the previous engine; sensitivity 2 detects
+  **37.2 %** (25.4–47.4).
 - Those cage recordings are dominated by **male** Culex (≈ 640 Hz, which a
   wingbeat alone cannot tell from a female *Aedes*). The identifier now models
   male wingbeats for every species and tells the user when a detection is
-  probably a male (males don't bite).
+  probably a male (males don't bite). That model was added after looking at
+  this set; with it switched off, detection on the set is unchanged.
+- How uncertain this is: there are only three mosquito sites (two field, one
+  culture), so each held-out figure rests on one or two sites and could differ
+  widely at a new one. The burst operating points were chosen on part of every
+  MozzBNN recording, so even the held-out site figures may be optimistic.
 - The synthetic figures above are an upper bound; real-world performance must be
   re-measured on phone recordings of free-flying mosquitoes in bedrooms.
 - Known weak spots: hummed notes, pop-music pads, AC units, traffic and small
