@@ -1508,7 +1508,7 @@ legend { padding: 0; }
               <ul>
                 <li><strong>No audio is stored or sent.</strong> Sound is analysed in real time and discarded.</li>
                 <li><strong>Shared:</strong> confident detections (the best acoustic match, unconfirmed), with the location rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km; small noise-added updates to the detector's model (20 numbers, never audio); and, while the app is open, a heartbeat (no location).</li>
-                <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never changes the species probabilities on the public map; the Auto estimate comes from the coarse, offset location above, never your exact position.</li>
+                <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never changes what a shared detection says on the public map. Only detections identified to species are shared, and the map's identification leaves your reading out, so a reading can decide whether a detection is shared. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
                 <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash. The public map and log never show it; the service's operator can see the stored detections and the locations shared with them.</li>
                 <li><strong>Your history stays in this browser.</strong></li>
               </ul>
@@ -2523,14 +2523,25 @@ class FederatedLearningClient {
     return { lat: Math.max(-90, Math.min(90, c.lat + o.dLat)), lng: ((c.lng + o.dLng * k + 540) % 360) - 180, k };
   }
 
+  // Whether an identification (a Detection, or MosquitoClassifier.identify's
+  // result) names a species: the engine's taxonomic level, i.e. its top species
+  // posterior reached SPECIES_P (js/detector.js). The one rule for both the
+  // device's result (App.handleDetections: History, the upload gate) and the
+  // public one (reportDetection): a genus-level result is never sent as a species.
+  static speciesLevel(id) {
+    return !!(id && id.species) && id.taxonLevel !== 'genus';
+  }
+
   // The identification a detection is published with (species, genus,
-  // posterior), from its wingbeat f0 in the PUBLIC context: the shared point
-  // (or no location at all), the time of day there, the enabled species, and
-  // the room temperature unless the user entered it — a manual reading never
-  // shapes the published probabilities (it could be read back from them and
-  // link a user's rows across days). A climate estimate is already a function
-  // of the shared point (App.currentTemperature). The engine's own rules
-  // (MosquitoClassifier.identify), so species, genus and posterior agree.
+  // posterior, taxonLevel), from its wingbeat f0 in the PUBLIC context: the
+  // shared point, the time of day there, the enabled species, and the room
+  // temperature unless the user entered it — a manual reading never shapes the
+  // published probabilities (it could be read back from them and link a user's
+  // rows across days). A climate estimate is already a function of the shared
+  // point (App.currentTemperature). With no shared point: no location, no time
+  // of day, and no native-species list (it came from the precise fix,
+  // App.priorLocation) — only the species the user turned off. The engine's own
+  // rules (MosquitoClassifier.identify), so species, genus and posterior agree.
   _publicIdentification(det, shared, f0) {
     const app = window._app, clf = app && app.classifier;
     const manual = det.tempSource === 'manual';
@@ -2539,18 +2550,23 @@ class FederatedLearningClient {
       try {
         const ctx = clf.context({ temperature: false });
         if (shared) { ctx.lat = shared.lat; ctx.lng = shared.lng; }
-        else { ctx.lat = ctx.lng = null; ctx.tod = null; }     // nothing about where, not even the time of day there
+        else {
+          // Nothing about where, not even the time of day there.
+          ctx.lat = ctx.lng = null; ctx.tod = null;
+          const own = app._userToggles && typeof app._userToggles === 'object' ? app._userToggles : {};
+          ctx.disabled = new Set(Object.keys(own).filter(k => own[k] === false));
+        }
         if (det.tempSource === 'climate' && Number.isFinite(det.tempC) && Number.isFinite(det.tempSD)) {
           ctx.tempC = det.tempC; ctx.tempSD = det.tempSD;
         }
         id = clf.identify(f0, ctx);
       } catch (e) { id = null; }
     }
-    if (id) return { species: id.species, genus: id.genus, posterior: id.posterior };
+    if (id) return { species: id.species, genus: id.genus, posterior: id.posterior, taxonLevel: id.taxonLevel };
     // No engine to ask (never the case for a real detection): the detection's
     // own fields, but no posterior that a manual reading shaped.
     return { species: det.species, genus: det.genus || det.species.genus,
-             posterior: manual ? undefined : det.posterior };
+             posterior: manual ? undefined : det.posterior, taxonLevel: det.taxonLevel };
   }
 
   // ── Report a confirmed detection ──────────────────────────────────────────
@@ -2559,20 +2575,32 @@ class FederatedLearningClient {
   // network is down or the request fails, the find survives — across page
   // reloads and app restarts — and is retried until the server acknowledges it.
   // Each find carries a client-generated eventId so retries can never double-count.
+  // Returns true when the find was queued.
   reportDetection(det) {
-    if (!det || !det.species) return;           // genus-only results are not uploaded (server keys on species)
+    if (!det || !det.species) return false;     // genus-only results are not uploaded (server keys on species)
     const app = window._app;
+    const at = app ? [app.deviceLat, app.deviceLng] : [null, null];
+    const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
+    // What the public map shows: identified from the shared data only (a look
+    // at the shared point: it is the one this report would store).
+    const pub = this._publicIdentification(det, this.sharedPoint(...at), f0);
+    // Only a species-level identification is shared: the device's rule for its
+    // own result (App.handleDetections), applied to the PUBLIC one, whatever
+    // the temperature source. With a shared point and Auto or the default the
+    // two are the same. Without the manual reading, or without a shared
+    // location, the public one can be genus-level: the find then stays on the
+    // device (History, exports) and is not sent, and the grid cell stays.
+    if (!FederatedLearningClient.speciesLevel(pub)) return false;
     let lat = null, lng = null;
     // The shared point (kept: a report is what moves the grid cell) plus a
     // small fresh jitter, ± ≈ 110 m.
-    const shared = app ? this.sharedPoint(app.deviceLat, app.deviceLng, { keep: true }) : null;
+    const shared = this.sharedPoint(...at, { keep: true });
     if (shared) {
       const JIT = 0.002;
       lat = Math.max(-90, Math.min(90, shared.lat + (Math.random() - 0.5) * JIT));
       lng = ((shared.lng + (Math.random() - 0.5) * JIT * shared.k + 540) % 360) - 180;
     }
     const round = (v, d) => (Number.isFinite(v) ? parseFloat(v.toFixed(d)) : undefined);
-    const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
     // The room temperature the identification assumed, to 0.5 °C (private: the
     // server never publishes it). The user's own setting and the 26 °C default
     // go as they are. A CLIMATE estimate was evaluated at the shared point
@@ -2583,8 +2611,6 @@ class FederatedLearningClient {
          (det.tempSource === 'climate' && shared)) && Number.isFinite(det.tempC)) {
       tempC = det.tempC; tempSource = det.tempSource;
     }
-    // What the public map shows: identified from the shared data only.
-    const pub = this._publicIdentification(det, shared, f0);
     const sp = pub.species;
     const payload = {
       eventId:      this._makeEventId(),
@@ -2613,6 +2639,7 @@ class FederatedLearningClient {
     };
     this._enqueueDetection(payload);
     this.flushDetectionQueue();
+    return true;
   }
 
   _makeEventId() {
@@ -3829,12 +3856,14 @@ class App {
     });
   }
 
-  // Where the identifier's location priors (native range, time of day) are
-  // evaluated: the point detections share, when there is one, so the species
-  // probabilities a detection publishes depend on shared data only; else the
-  // device's fix (nothing is shared then, and the published identification
-  // uses no location: FederatedLearningClient._publicIdentification). The
-  // shift is ≤ ~3 km; the native ranges are drawn at the scale of degrees.
+  // Where the identifier's location priors (native range, time of day) and
+  // the native-species list are evaluated: the point detections share, when
+  // there is one, so the species probabilities a detection publishes depend on
+  // shared data only; else the device's fix, for the device's own results
+  // only. No location is shared then, and the published identification uses
+  // none of it: no location, no time of day, no native-species list, only the
+  // species the user turned off (FederatedLearningClient._publicIdentification).
+  // The shift is ≤ ~3 km; the native ranges are drawn at the scale of degrees.
   priorLocation() {
     let p = null;
     try {
@@ -4989,7 +5018,10 @@ class App {
   // is treated as the same insect. The event's identification is refined in
   // place as evidence accumulates. Only species-level identifications reaching
   // CONF_UPLOAD are published, once per event: a genus-level ("Aedes sp.")
-  // result is kept in History as genus-level and never sent as a species.
+  // result is kept in History as genus-level and never sent as a species. The
+  // same rule (FederatedLearningClient.speciesLevel) then applies to the
+  // identification the row would PUBLISH (reportDetection): it is sent only if
+  // that is species-level too.
   handleDetections(dets, now) {
     if (!this._trackEvents) { this._trackEvents = new Map(); this._genusEvents = {}; this._evSeq = 0; }
     for (const [tid, ev] of this._trackEvents) if (now - ev.last > 10 * 60000) this._trackEvents.delete(tid);
@@ -4997,7 +5029,7 @@ class App {
     dets.forEach((det, i) => {
       const sp = det.species || null;
       const genus = genusOf(det);
-      const speciesLevel = !!sp && det.taxonLevel !== 'genus';
+      const speciesLevel = FederatedLearningClient.speciesLevel(det);
       const conf = Number.isFinite(det.confidence) ? det.confidence : 0;
       const pSp = sp && Array.isArray(det.posterior) ? ((det.posterior.find(p => p.id === sp.id) || {}).p || 0) : 0;
       const tid = det.trackId != null ? det.trackId : null;
@@ -5079,9 +5111,8 @@ class App {
 
       if (speciesLevel && !ev.uploaded && ev.peak >= CONF_UPLOAD &&
           now - (this._serverCooldown[sp.id] || 0) >= SERVER_CD) {
-        ev.uploaded = true;
-        this._serverCooldown[sp.id] = now;
-        this.fedClient.reportDetection({ ...det, confidence: ev.peak });   // upload the peak
+        ev.uploaded = true;                    // one decision per insect, sent or not
+        if (this.fedClient.reportDetection({ ...det, confidence: ev.peak })) this._serverCooldown[sp.id] = now;   // upload the peak
       }
     });
   }
