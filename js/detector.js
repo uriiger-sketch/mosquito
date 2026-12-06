@@ -69,6 +69,15 @@
  *                    of the default N(26, 3.5²). setTemperature(null), or values
  *                    outside WINGBEAT_MODEL.T_MIN…T_MAX / 0 < SD ≤ 10, restore
  *                    the default (returns false); without a call nothing changes.
+ *                clf.context({ temperature = true }) → ctx
+ *                    the context analyze() evaluates the posterior in (enabled
+ *                    species, prior location, time of day, room temperature);
+ *                    { temperature: false } leaves the temperature out
+ *                clf.identify(f0, ctx = clf.context()) → { species, genus,
+ *                    taxonLevel, genusP, posterior, genusPosterior, maleP, zMin } | null
+ *                    the identification fields of a Detection for f0 in ctx, by
+ *                    the same rules (the app publishes one without a manual
+ *                    room temperature: docs/TEMPERATURE.md §6)
  *                clf.lastEvidence  — per-frame internals of the best track (debug / tools)
  *  Legacy fields still maintained for the current UI: lastRejection, voteCount, VOTE_FRAMES.
  * ═══════════════════════════════════════════════════════════════════════
@@ -920,8 +929,7 @@ class MosquitoClassifier {
     if (this._fastCalib) this._calFrames = (this._calFrames || 0) + 1;
     const gated = this.ambientRMS > this.AMBIENT_GATE_DB;
     const calibrating = this._fastCalib || !fr || fr.calibrating;
-    const ctx = { disabled: this._disabled, lat: this._lat, lng: this._lng, tod: this._timeOfDay() };
-    if (this._temp) { ctx.tempC = this._temp.tempC; ctx.tempSD = this._temp.tempSD; }
+    const ctx = this.context();
     const tracks = this.ff.tracks;
     const V = this.VOTE_FRAMES;
     const out = [];
@@ -1031,36 +1039,67 @@ class MosquitoClassifier {
   }
 
   _detection(t, f0, post) {
-    const top = post.post[0], sp = top.sp;
     const recent = t.hist.slice(-this.WIN).filter(Boolean);
     let s1 = 0, n1 = 0;
     for (const h of recent) { s1 += h.s1; n1 += h.n1; }
     const snrLinear = s1 / (n1 + 1e-30);
     const confidence = this._confidence(t);
-    // Taxonomic level: 'species' when one species is confident enough,
-    // otherwise 'genus' — and then Detection.species is the most probable
-    // species WITHIN the most probable genus, so species.genus === genus and
-    // the UI can show "Aedes sp." with the posterior candidates.
+    const id = this._identification(post);
+    return {
+      species: id.species, genus: id.genus, frequency: f0, f0,
+      snr: 10 * Math.log10(Math.max(1, snrLinear)), snrLinear,
+      confidence, voteFraction: t.voteFraction,
+      range: snrLinear >= 100 ? 'near' : 'far',
+      posterior: id.posterior,
+      genusPosterior: id.genusPosterior,
+      taxonLevel: id.taxonLevel, genusP: id.genusP, trackId: t.id,
+      // P(the insect is male | f0): males do not bite; the UI says so.
+      maleP: id.maleP,
+      // The room temperature this identification assumed, and where it came from.
+      tempC: this._temp ? this._temp.tempC : this.model.M.T_MEAN,
+      tempSD: this._temp ? this._temp.tempSD : this.model.M.T_SD,
+      tempSource: this._temp ? this._temp.source : 'default',
+    };
+  }
+
+  // The identification fields of a Detection from a (non-empty) posterior.
+  // Taxonomic level: 'species' when one species is confident enough,
+  // otherwise 'genus' — and then `species` is the most probable species
+  // WITHIN the most probable genus, so species.genus === genus and the UI can
+  // show "Aedes sp." with the posterior candidates.
+  _identification(post) {
+    const top = post.post[0], sp = top.sp;
     const gTop = post.genus[0];
     const taxonLevel = top.p >= this.cfg.SPECIES_P ? 'species' : 'genus';
     let spOut = sp;
     if (taxonLevel === 'genus' && gTop && gTop.genus !== sp.genus) spOut = post.post.find(o => o.sp.genus === gTop.genus).sp;
     const genusP = (post.genus.find(g => g.genus === spOut.genus) || { p: 0 }).p;
     return {
-      species: spOut, genus: spOut.genus, frequency: f0, f0,
-      snr: 10 * Math.log10(Math.max(1, snrLinear)), snrLinear,
-      confidence, voteFraction: t.voteFraction,
-      range: snrLinear >= 100 ? 'near' : 'far',
+      species: spOut, genus: spOut.genus, taxonLevel, genusP,
       posterior: post.post.filter(o => o.p >= 0.01).map(o => ({ id: o.id, p: o.p })),
       genusPosterior: post.genus.filter(g => g.p >= 0.01).map(g => ({ genus: g.genus, p: g.p })),
-      taxonLevel, genusP, trackId: t.id,
-      // P(the insect is male | f0): males do not bite; the UI says so.
       maleP: Number.isFinite(post.maleP) ? post.maleP : 0,
-      // The room temperature this identification assumed, and where it came from.
-      tempC: this._temp ? this._temp.tempC : this.model.M.T_MEAN,
-      tempSD: this._temp ? this._temp.tempSD : this.model.M.T_SD,
-      tempSource: this._temp ? this._temp.source : 'default',
     };
+  }
+
+  // The context analyze() evaluates the species posterior in: the enabled
+  // species, the location and time of day of the priors, and the room
+  // temperature — left out (the default N(26, 3.5²)) with { temperature: false }.
+  context({ temperature = true } = {}) {
+    const ctx = { disabled: this._disabled, lat: this._lat, lng: this._lng, tod: this._timeOfDay() };
+    if (temperature && this._temp) { ctx.tempC = this._temp.tempC; ctx.tempSD = this._temp.tempSD; }
+    return ctx;
+  }
+
+  // Identify a wingbeat f0 in a given context (default: this.context()) by the
+  // rules of analyze(): the identification fields of a Detection — species,
+  // genus, taxonLevel, genusP, posterior, genusPosterior, maleP — plus zMin
+  // (analyze() reports nothing above 3.5), or null when no enabled species has
+  // any probability.
+  identify(f0, ctx) {
+    const post = this.model.posterior(f0, ctx || this.context());
+    if (!post || !post.post.length) return null;
+    return { ...this._identification(post), zMin: post.zMin };
   }
 
   // Learned flight-plausibility probability (PLAUS_MODEL) of a feature set.

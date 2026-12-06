@@ -155,6 +155,29 @@ test('setTemperature: validation, and every Detection reports the temperature an
   assert.ok(pOf(cold, 'aedes_albopictus') > pOf(hot, 'aedes_albopictus'), 'cold room: the higher-pitched species gains');
 });
 
+test('identify(f0, context()) reproduces a Detection\'s identification; context({ temperature: false }) omits the temperature', () => {
+  const R = H.rng(11), len = 9 * H.SR;
+  const sig = H.mix(H.whiteNoise(len, 0.003, R), H.mosquitoTone(len, 600, 0.05, R, 3 * H.SR));
+  let n = 0;
+  const run = H.runClassifier(sig, { lat: -6.8, lng: 39.28, temp: [31, 1, 'manual'], onFrame: (i, t, dets, clf) => {
+    for (const d of dets) {
+      const id = clf.identify(d.f0, clf.context());
+      for (const k of ['taxonLevel', 'genus', 'genusP', 'maleP']) assert.equal(id[k], d[k], k);
+      assert.equal(id.species.id, d.species.id);
+      same(id.posterior, d.posterior);
+      same(id.genusPosterior, d.genusPosterior);
+      n++;
+    }
+  } });
+  assert.ok(n > 0, 'no detection to compare');
+  const clf = run.clf;
+  same(Object.keys(clf.context()).sort(), ['disabled', 'lat', 'lng', 'tempC', 'tempSD', 'tod']);
+  const bare = clf.context({ temperature: false });
+  assert.ok(!('tempC' in bare) && !('tempSD' in bare));
+  same(plain(clf.model.posterior(600, bare)), plain(clf.model.posterior(600, { ...bare, tempC: undefined })));
+  assert.equal(clf.identify(600, { disabled: new Set(eng.SPECIES_DB.map(s => s.id)), lat: null, lng: null }), null, 'nothing enabled');
+});
+
 // ── Climatology (assets/climate-normals.json, js/climate.js) ──────────────────
 test('the climatology gives plausible monthly means for known places', () => {
   assert.ok(climate, 'assets/climate-normals.json did not decode');
@@ -252,6 +275,42 @@ test('priority: the manual setting overrides the climate, which overrides the de
   // The accepted manual range is the engine's.
   assert.equal(C.ROOM_TEMP.T_MIN, eng.WINGBEAT_MODEL.T_MIN);
   assert.equal(C.ROOM_TEMP.T_MAX, eng.WINGBEAT_MODEL.T_MAX);
+});
+
+test('a damaged climatology file is refused, or gives no estimate — it never throws', () => {
+  // What a bad regeneration or a corrupted cache entry could deliver. Each of
+  // these used to pass the header checks and then throw on every lookup, which
+  // stopped listening ("Mic unavailable").
+  const real = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+  const damaged = {
+    'mean.lat0 missing': d => { delete d.mean.lat0; },
+    'mean.lng0 not a number': d => { d.mean.lng0 = '-180'; },
+    'anom.lat0 missing': d => { delete d.anom.lat0; },
+    'a mean row null': d => { d.mean.data[152] = null; },
+    'every mean row null': d => { d.mean.data = d.mean.data.map(() => null); },
+    'an anomaly month of null rows': d => { d.anom.data[11] = d.anom.data[11].map(() => null); },
+    'anomaly rows numbers': d => { d.anom.data = d.anom.data.map(m => m.map(() => 5)); },
+    'step not finite': d => { d.step = Infinity; },
+    'step huge': d => { d.step = 1e308; },
+    'zero huge': d => { d.zero = 1e9; },
+  };
+  const where = [13.75, 100.5, utc(2026, 12, 6)];             // Bangkok: real data there
+  for (const [name, damage] of Object.entries(damaged)) {
+    const d = JSON.parse(JSON.stringify(real));
+    damage(d);
+    let c, r;
+    assert.doesNotThrow(() => { c = C.ClimateNormals.fromJSON(d); r = c && c.roomTemp(...where); }, name);
+    assert.ok(c === null || r === null, `${name}: ${JSON.stringify(r)}`);
+    assert.doesNotThrow(() => C.pickRoomTemperature({ climate: c, lat: 13.75, lng: 100.5, date: where[2] }), name);
+    assert.equal(C.pickRoomTemperature({ climate: c, lat: 13.75, lng: 100.5, date: where[2] }), null, `${name}: the default`);
+  }
+  // Damage after loading (rows are decoded lazily) is caught at lookup time.
+  const c = C.ClimateNormals.fromJSON(JSON.parse(fs.readFileSync(DATA, 'utf8')));
+  c.mean.data[152] = null; c.mean.lat0 = undefined;
+  assert.equal(c.roomTemp(...where), null);
+  assert.equal(c.monthly(13.75, 100.5), null);
+  // The intact file is still read (Bangkok row 152 is decoded above).
+  assert.ok(climate.roomTemp(...where).tempC > 25);
 });
 
 test('the climatology file: compact, documented source and licence, cached offline, fetched lazily', () => {
