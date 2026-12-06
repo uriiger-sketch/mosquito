@@ -1,7 +1,7 @@
 {
   "name": "MosquitoNet — Vector Surveillance",
   "short_name": "MosquitoNet",
-  "description": "Free acoustic mosquito detector. Identifies disease-carrying species from their wingbeat using your phone’s microphone — on-device, no audio stored.",
+  "description": "Free acoustic mosquito detector. Listens for mosquito wingbeats through your phone’s microphone and tells you when one is probably nearby — on-device, no audio stored.",
   "id": "/mosquito/",
   "start_url": ".",
   "scope": ".",
