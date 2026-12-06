@@ -6,8 +6,9 @@ A mosquito's wingbeat frequency rises with temperature, by about 1–2 % per °C
 shift is as large as the gap between neighbouring species in the 515–670 Hz
 cluster. Until now the identifier averaged over an assumed room temperature
 of 26 ± 3.5 °C. It now uses the temperature of the room when it has one.
-This follows the advice from Prof. Keogh ("condition the WBF on temperature
-… really air density") and Prof. Albert.
+This follows a point made by Prof. Eamonn Keogh in his published work and
+in correspondence (condition wingbeat frequency on temperature, or more
+exactly on air density), and by Prof. Jörg Albert.
 
 ## 1. Model (js/detector.js `SpeciesModel`, js/species.js `WINGBEAT_MODEL`)
 

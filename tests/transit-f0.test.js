@@ -1,11 +1,10 @@
 'use strict';
-// tools/real/farmsense.js: the wingbeat f0 estimator used on the FarmSense
-// optical-sensor clips (docs/FARMSENSE.md), on SYNTHETIC harmonic transits
-// with known f0 — no real data here.
+// tools/real/transit-f0.js: the short-clip wingbeat f0 estimator, on SYNTHETIC
+// harmonic transits with known f0 (no real data here).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rng } = require('../tools/lib/dsp');
-const FS = require('../tools/real/farmsense');
+const FS = require('../tools/real/transit-f0');
 
 const SR = 44100;
 
@@ -112,7 +111,7 @@ test('noise only (with the slow body component) gives no f0', () => {
   assert.equal(FS.estimateF0(new Float32Array(100), SR), null, 'too short');
 });
 
-test('harmonic support separates a true f0 from a half-frequency (firmware-style) octave error', () => {
+test('harmonic support separates a true f0 from a half-frequency octave error', () => {
   const f0 = 1004.3, x = transit(f0, DECAY, { seed: 12 });
   const sp = FS.spectrum(x, SR);
   const ours = FS.harmonicSupport(sp, f0), half = FS.harmonicSupport(sp, f0 / 2);
@@ -141,31 +140,10 @@ test('readWavChannels: empty and header-only files are reported, stereo is split
   assert.deepEqual(Array.from(r.ch[1]), [-0.5, -0.5, -0.5]);
 });
 
-test('parseLog: events per folder, firmware wbf, errors and fan action', () => {
-  const log = [
-    '2023/09/29 13:30:20: SHT20: 10 consecutive failures in a row',
-    '2023/09/30 02:52:17: Creating folder 003',
-    "2023/09/30 02:52:17: harmcherry  5 msec, trustworthyharms 5, wbf  946.4, error '(null)'",
-    '2023/09/30 02:52:18: classifier1     took  0 msec, class 1',
-    '2023/09/30 02:52:18: classifier2_LR  took  1 msec, class 0',
-    '2023/09/30 02:52:18: classifier2_MLP took  9 msec, class 1',
-    '2023/09/30 02:52:18: fancarts: doing nothing (bad signal)',
-    "2023/09/30 04:12:11: harmcherry  6 msec, trustworthyharms 0, wbf    0.0, error 'Too few harmonics'",
-    '2023/09/30 04:12:11: fancarts: activating 2',
-  ].join('\n');
-  const p = FS.parseLog(log);
-  assert.equal(p.sht20Failures, 1);
-  assert.equal(p.folders['003'].length, 2);
-  const [a, b] = p.folders['003'];
-  assert.equal(a.wbf, 946.4); assert.equal(a.harms, 5); assert.equal(a.err, null);
-  assert.equal(a.c1, 1); assert.equal(a.lr, 0); assert.equal(a.mlp, 1); assert.equal(a.fan, 'none');
-  assert.equal(b.wbf, 0); assert.equal(b.err, 'Too few harmonics'); assert.equal(b.fan, 2);
-});
-
 test('relation, AUC and cross-validated threshold', () => {
   assert.equal(FS.relation(1000, 990), 'agree');
   assert.equal(FS.relation(1000, 960), 'close');
-  assert.equal(FS.relation(1004, 502), 'ours≈2×fw');
+  assert.equal(FS.relation(1004, 502), 'ours≈2×ref');
   assert.equal(FS.relation(1000, 0), 'missing');
   assert.equal(FS.auc([3, 4, 5], [1, 2]), 1);
   assert.equal(FS.auc([1, 2], [3, 4]), 0);

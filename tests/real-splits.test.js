@@ -125,7 +125,7 @@ test('every real-data tool takes its groups from splits.js; no time-halving is l
   // reason: labelled.js evaluates a separate source (HumBug Culex) and makes no
   // choice; splits.js is the source of truth itself.
   const exempt = { 'labelled.js': 'separate held-out source, no choices', 'splits.js': 'source of truth' };
-  const tools = fs.readdirSync(REAL).filter(f => f.endsWith('.js') && !/^(farmsense|lab(?!elled))/.test(f));
+  const tools = fs.readdirSync(REAL).filter(f => f.endsWith('.js') && !/^(transit-f0|lab(?!elled))/.test(f));
   for (const f of ['tune.js', 'collect.js', 'accumulate-sim.js', 'train.js', 'realdata.js']) assert.ok(tools.includes(f), f);
   for (const f of tools) {
     const s = src(f);
