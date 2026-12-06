@@ -23,11 +23,11 @@ ln f0 | s, T ~ N( ln(f_s · (1 + β_s (T − T_REF))),  cv_s² + (β_s σ_T)² +
 The terms are:
 
 - **β_s** is `freqTempCoef`, the fractional change per °C. The default is 0.015/°C for every species.
-- **cv_s** is `freqSigma / freq`. The default is 0.06.
+- **cv_s** is `freqSigma / freq`: within- plus between-colony spread, 0.09–0.25 for the species refit to public recordings, 0.116 for the others (docs/CATALOGUE.md §4); 0.06 only for an entry without `freqSigma`.
 - **MEAS** is 0.004, the f0 estimator's own error.
 - **T** and **σ_T** are the room temperature and its uncertainty.
 
-**Males.** The mean is the female one plus ln 1.42. The variance gains 0.07².
+**Males.** The mean is the female one plus ln r, r the genus' published male/female ratio (`maleRatio`: *Anopheles* 1.44, *Aedes* 1.60, *Culex* 1.51, *Toxorhynchites* 1.00, others 1.53). The variance gains 0.10² (docs/CATALOGUE.md §3).
 
 **What is given as T and σ_T:**
 
@@ -307,16 +307,24 @@ from them. So they are computed from shared data only
 **Only species-level rows.** A detection is uploaded only if its device
 identification names a species (`App.handleDetections`) **and** so does its
 published identification (`FederatedLearningClient.reportDetection`): the same
-rule, `FederatedLearningClient.speciesLevel`, the engine's `taxonLevel` (top
-species probability ≥ `SPECIES_P`, 0.6). A genus-level result is never sent as
-a species.
+rule, `FederatedLearningClient.speciesLevel`, the engine's `taxonLevel`
+(`MosquitoClassifier.claimLevel`: top species probability ≥ `SPECIES_P`). A
+genus- or presence-level result is never sent as a species.
+
+**This build claims no species** (`SPECIES_P` and `GENUS_P` are off: no level
+met its held-out target, docs/CATALOGUE.md §5), so every detection is
+presence-level and **nothing is uploaded**, whatever the temperature source.
+The rest of this section describes the rule for a build that claims species;
+the tests run it with the earlier threshold (0.6) and the refit catalogue.
 
 - With a shared location and Auto or the default the two identifications are
   the same, so this changes nothing: those uploads are what they were.
 - With a manual reading the published identification lacks the reading's
-  sharper evidence and is sometimes only genus-level (23–33 % of the device's
-  species-level identifications, by place, for wingbeats from 250 to 800 Hz
-  at 22–30 °C). Such a detection stays on the device (History, CSV and JSON
+  sharper evidence and is sometimes only genus-level (with the earlier
+  catalogue 23–33 % of the device's species-level identifications, by place,
+  for wingbeats from 250 to 800 Hz at 22–30 °C; with the refit, 37 % in
+  Bangkok and 6–7 % in Rome and Miami, at threshold 0.6 and no time-of-day
+  prior). Such a detection stays on the device (History, CSV and JSON
   exports) and is not uploaded. Uploading it would name a species the public
   data does not support and, since Auto and default rows are never below 0.6,
   would mark the row as coming from a phone with a manual reading.
@@ -343,8 +351,9 @@ a species.
   from the shared point) limit which species can appear, as they limit what
   the device can detect.
 
-**Tests.** `tests/temperature-privacy.test.js` (the climate is looked up only
-at the shared point, even 30 m from a climate-cell edge; the published
+**Tests.** `tests/temperature-privacy.test.js` (this build's claims policy
+uploads nothing, for any pitch, room, place and time of day; the climate is
+looked up only at the shared point, even 30 m from a climate-cell edge; the published
 identification with a manual, climate or default temperature and without a
 shared location; with manual readings from 22 to 30 °C every uploaded row is
 species-level and the reading never changes its content; with Auto and the
@@ -381,12 +390,9 @@ looked up on the device. No third party, and no request carries the location.
   - The manual setting saves, survives a reload and overrides the climate.
   - The built site serves the data offline from the service worker, with no CSP violations.
   - Damaged climate data: listening starts and restarts, at the default temperature.
-  - The species-asserting tests (`detection.e2e.js`, `site.e2e.js`) pin the
-    room temperature to 26 °C (set by hand) and the clock (23:00 local solar
-    time). In Auto their result would follow the date and hour: in Bangkok,
-    with no time-of-day prior, a 628 Hz tone is named Aedes from November to
-    February and Culex (with Mansonia close) from March to October; at night
-    Culex all year, by day Aedes all year.
+  - The detection tests (`detection.e2e.js`, `site.e2e.js`) pin the room
+    temperature to 26 °C (set by hand) and the clock (23:00 local solar time).
+    In Auto their (unclaimed) best match would follow the date and hour.
 - **Server:** pytest covers validation, storage, restart, admin and non-publication.
 
 **What it is worth, on synthetic data only.** Run
@@ -397,12 +403,17 @@ unknown to the identifier.
 
 | Rooms | no temperature | estimate ± 4 | estimate ± 2.5 | thermometer ± 1 |
 |---|---|---|---|---|
-| eval corpus, N(26, 3²) | 47.9 % | 43.5 % | 50.3 % | 56.4 % |
-| wide, U(16, 34) | 35.7 % | 43.3 % | 49.9 % | 55.9 % |
+| eval corpus, N(26, 3²) | 42.3 % | 39.8 % | 44.5 % | 48.0 % |
+| wide, U(16, 34) | 33.9 % | 39.3 % | 44.0 % | 47.4 % |
 
-These are top-1 species accuracy. Two things follow:
+These are top-1 species accuracy with the refit catalogue (docs/CATALOGUE.md;
+with the earlier one: 47.9 / 43.5 / 50.3 / 56.4 % and 35.7 / 43.3 / 49.9 /
+55.9 %). The refit's wider, between-colony spreads leave less for the
+temperature to sharpen. On real recordings from other labs the identifier is
+at chance for the species and the genus (docs/CATALOGUE.md §5), so none of
+this is an identification the app claims. Two things follow:
 
-- A thermometer reading is worth about 8–20 points.
+- A thermometer reading is worth about 6–14 points (on synthetic data).
 - A climate estimate helps a lot wherever rooms are far from 26 °C. Where the
   old 26 ± 3.5 °C assumption already fits, an estimate whose error is ±4 °C
   makes things worse.

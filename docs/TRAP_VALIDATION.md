@@ -113,7 +113,10 @@ This design uses what the server already receives; the app is not changed.
 **What the server has:**
 
 * Uploads only of confident, species-level identifications (confidence
-  ≥ 0.7), at most one per species per minute per device.
+  ≥ 0.7), at most one per species per minute per device. Since the claims
+  policy of docs/CATALOGUE.md no level is claimed and the app uploads
+  nothing, so Design B needs the presence-level rows designed in
+  docs/CATALOGUE.md §6 before it can run on new data.
 * Each upload is placed at the device's 0.02° grid cell (≈ 2.2 km), shifted
   by a fixed per-install offset of up to about 1.5 km.
 * Heartbeats carry **no location**, so there is no listening-effort

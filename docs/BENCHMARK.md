@@ -9,6 +9,14 @@ a recording. This document measures MosquitoNet's **identifier**
 the labelled real recordings we could obtain, grouped by recording, site,
 device and domain, against honest chance baselines.
 
+**After this benchmark** the catalogue was refit to these recordings, with
+nested leave-one-site-out validation, a male model from the literature and a
+claims policy that switches off the species and genus claims (no level met its
+held-out target): [`docs/CATALOGUE.md`](CATALOGUE.md). The numbers below are
+for the catalogue as it was (commit 2f46b07), and the sex-ratio remark in §6
+compares with its `MALE_RATIO` (1.42; now per genus: *Anopheles* 1.44,
+*Culex* 1.51, *Aedes* 1.60).
+
 Every result number below was printed by one run of `tools/real/benchmark.js`
 (the command is in §8; its full output is §9). Sizes and checksums come from
 `stat`, `md5sum` and `sha256sum` on the files used, the Zenodo timeline from

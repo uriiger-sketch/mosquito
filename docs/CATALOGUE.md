@@ -93,3 +93,354 @@ species, and males (1.4–1.6 × the female) at 750–1000 Hz.
    higher.
 
 Otherwise F_HI stays 900 Hz.
+
+Every number in §2–§6 was printed by one run of `tools/real/catalogue-fit.js`
+(command in §10); its machine-readable summary is
+`tools/real/results/catalogue-fit.json`. Fitted and assumed numbers are kept
+apart in §9.
+
+## 2. Units and the reading rules
+
+32 units have ≥ 20 clips with an f0 (2,742 HumBug + Abuzz clips, 5,577
+BioDCASE clips: the benchmark's own items, `tools/real/benchmark.js`). Four
+smaller units are scored but not fitted. Within one species the units' female
+centres (at the assumed 27 °C lab temperature) differ widely before the
+reading rules — *Ae. aegypti* 300–596 Hz, *Ae. albopictus* 578–822 Hz,
+*Cx. quinquefasciatus* 344–474 Hz; the full table is §1 of the tool's output.
+
+Each rule fired once:
+
+- **Octave rule — *Ae. aegypti*, UC Davis.** Female centre 300 Hz, 0.54 × the
+  median of the species' other units (robust SD 0.089 in ln f0). Its clips
+  show H1 10.2 dB and H2 7.1 dB above the local median and only 0.5 dB at
+  f0/2; 31.5 % of its 73 clips look like a sub-harmonic pick, below the 50 %
+  the rule asks for. So the discrepancy is not the estimator's: the unit is
+  **left out of the fit** (it stays in the scoring). What it is remains open.
+- **One-mode sex rule — *Ae. albopictus*, BioDCASE D5.** One mode at 822 Hz,
+  1.36 × the median of the species' other units (> 3 robust SD 0.064); read as
+  males it sits −2.5 SD from them, so it is read as **males**, female centre
+  514 Hz.
+
+## 3. The male model (literature; not fitted to these data)
+
+`freq` is the female. A male beats at `freq × maleRatio`, with an extra
+ln-scale spread `MALE_RATIO_SD`. Per genus, the geometric mean of the ratios
+published for sexed recordings. No full text could be read from here, so each
+value is marked with where it was read: **[a]** the paper's abstract or a
+search extract of it, **[n]** news coverage of the paper, **[r]** a quotation
+already in this repository. None is from the privately shared data.
+
+| genus | ratio | sources |
+|---|---:|---|
+| *Anopheles* | 1.44 | *An. gambiae* females 547–556 Hz; males 751 Hz outside and 844 Hz at swarm time → 1.36 and 1.53 (Somers et al. 2022, Sci Adv 8:eabl4844) [a] |
+| *Aedes* | 1.60 | *Ae. aegypti* ≈ 400 vs ≈ 600 Hz → 1.50 (Cator et al. 2009, Science 323:1077) [a]; *Ae. aegypti* 532 vs 887 Hz → 1.67 and *Ae. albopictus* 566 vs 921 Hz → 1.63 (iScience 2024, doi:10.1016/j.isci.2024.110264) [n] |
+| *Culex* | 1.51 | *Cx. quinquefasciatus* 475 vs 717 Hz (Nakata et al. 2022, J R Soc Interface 19:20220285) [r]; consistent with the 3:2 harmonic convergence of *Culex* mating duets (Warren et al. 2009, Curr Biol 19:485; qualitative) |
+| *Toxorhynchites* | 1.00 | males and females fly in broadly similar ranges and interact at the fundamental (Gibson & Russell 2006, Curr Biol 16:1311; Gibson, Warren & Russell 2010, JARO 11:527) — qualitative, no numeric ratio |
+| other genera | 1.53 | the geometric mean of the six numeric ratios above |
+
+Not used: a 2025 Sci Rep DOI cited earlier in this repository for
+*Cx. quinquefasciatus* and *Ae. albopictus*, whose title and authors could not
+be confirmed.
+
+`MALE_RATIO_SD` = 0.10 (was 0.07): the spread of the six ratios between
+studies of one genus, 0.065 in ln (**fitted**), and 0.07 for the males' own
+between-individual spread beyond the females' (**assumed**: no verified sexed
+spread was found), in quadrature.
+
+Check, not used for any choice: a free male/female ratio fitted per unit with
+≥ 20 % male share gives 1.29–1.80 (8 public units, seven BioDCASE and one
+Abuzz, as tools/real/catalogue-fit.js prints them; *Anopheles* 1.45, 1.56,
+1.59, 1.29; *Aedes* 1.50, 1.66, 1.80; *Culex* 1.45) — around the literature
+values, with a spread that the 0.10 covers only roughly.
+
+## 4. The refit catalogue
+
+Females at 26 °C. "Within" and "between" are ln-f0 SDs; the total CV
+includes both. Entries without public recordings keep their literature centre;
+their CV is 0.06 widened in quadrature by the median between-unit SD of the
+measured entries, 0.099.
+
+| entry | units | freq (Hz) | within SD | between SD | total CV | freqSigma (Hz) | ±1σ band (Hz) | earlier (literature) freq |
+|---|---:|---:|---:|---:|---:|---:|---|---:|
+| *An. gambiae* (`anopheles`) | 7 | **528** | 0.092 | 0.053 | 0.106 | 56.1 | 475–587 | 406 |
+| *An. stephensi* | 5 | **548** | 0.084 | 0.139 | 0.162 | 88.8 | 466–644 | 388 |
+| *Ae. aegypti* | 6 | **504** | 0.112 | 0.219 | 0.246 | 124.1 | 394–645 | 617 |
+| *Ae. albopictus* | 4 | **576** | 0.046 | 0.098 | 0.108 | 62.3 | 517–642 | 668 |
+| *Cx. quinquefasciatus* (`culex`) | 4 | **400** | 0.150 | 0.101 | 0.180 | 72.2 | 334–479 | 453 |
+| *Cx. pipiens* | 5 | **614** | 0.052 | 0.078 | 0.094 | 57.7 | 559–674 | 594 |
+| *Ae. japonicus* | 0 | 730 | — | — | 0.116 | 84.8 | 650–820 | 730 |
+| *Ae. vexans* | 0 | 515 | — | — | 0.116 | 59.8 | 459–578 | 515 |
+| *Ma. uniformis* | 0 | 570 | — | — | 0.116 | 66.2 | 507–640 | 570 |
+| *Cs. annulata* | 0 | 344 | — | — | 0.116 | 39.9 | 306–386 | 344 |
+| *Oc. caspius* | 0 | 548 | — | — | 0.116 | 63.6 | 488–615 | 548 |
+| *Toxorhynchites* | 0 | 290 | — | — | 0.116 | 33.7 | 258–326 | 290 |
+
+*An. gambiae* units include *An. arabiensis* (the catalogue's
+`anopheles` entry stands for the *An. gambiae* complex). In js/species.js each
+entry carries `freqSource` ('refit' or 'literature') and `freqLit` (the
+earlier value).
+
+The measured centres differ from the literature ones by up to 160 Hz, in both
+directions, and the between-colony spread is as large as the within-colony
+spread or larger: colonies of one species recorded in different labs differ by
+about as much as species do. The six measured centres now lie within
+400–614 Hz, four of them within 504–576 Hz.
+
+**Sensitivity** (freq / total CV):
+
+| entry | all units | HumBug + Abuzz only | BioDCASE only | reading rules off |
+|---|---|---|---|---|
+| *An. gambiae* | 528 / 0.106 | 550 / 0.100 | 512 / 0.101 | 528 / 0.106 |
+| *An. stephensi* | 548 / 0.162 | 597 / 0.077 | 536 / 0.175 | 548 / 0.162 |
+| *Ae. aegypti* | 504 / 0.246 | 548 / 0.077 | 484 / 0.300 | 467 / 0.302 |
+| *Ae. albopictus* | 576 / 0.108 | 594 / 0.074 | 570 / 0.126 | 647 / 0.163 |
+| *Cx. quinquefasciatus* | 400 / 0.180 | 398 / 0.235 | 403 / 0.185 | 400 / 0.180 |
+| *Cx. pipiens* | 614 / 0.094 | 534 / 0.073 | 636 / 0.054 | 614 / 0.094 |
+
+*Ae. aegypti* is the least stable entry: its BioDCASE D4 unit (22 clips) reads
+as female 331 Hz with a 70 % male share under the *Aedes* ratio 1.60, but as
+female ≈ 546 Hz under a ratio of 1.45, and the entry's centre moves from 538 to
+504 Hz with it. With few clips and no sex labels, which mode is the female is
+decided by the assumed ratio. This is reported, not resolved.
+
+## 5. Validation and the claims policy
+
+### 5.1 Accuracy, nested leave-one-site-out (no location, temperature unknown)
+
+Balanced accuracy, % [95 % CI: cluster bootstrap over the held-out groups].
+"Shipped" is the catalogue before this change (commit 2f46b07), "refit" the
+catalogue fitted without the held-out group, "fitted" the benchmark's f0-only
+comparator (one log-normal per class, trained on the other groups). "All 12"
+is the app with no location (every species enabled); "the 6 measured" is a
+diagnostic that disables the entries without data.
+
+| body | task | species enabled | shipped | refit (nested) | fitted f0-only | chance |
+|---|---|---|---|---|---|---:|
+| HumBug + Abuzz (7 sites) | genus | all 12 | 29.3 [4.5–54.0] | **31.9** [5.8–41.1] | 40.3 [20.2–44.0] | 33.3 |
+| | genus | the 6 measured | 30.7 [9.6–51.1] | **28.5** [5.8–42.2] | ″ | 33.3 |
+| | species | all 12 | 4.9 [1.7–23.0] | **2.4** [0.5–7.6] | 16.5 [10.9–23.8] | 16.7 |
+| | species | the 6 measured | 16.7 [3.8–39.6] | **13.0** [1.1–22.5] | ″ | 16.7 |
+| BioDCASE (5 domains) | genus | all 12 | 38.4 [31.9–39.6] | **33.3** [32.0–33.7] | 40.2 [29.7–42.4] | 33.3 |
+| | genus | the 6 measured | 33.2 [19.5–35.7] | **45.2** [40.1–51.9] | ″ | 33.3 |
+| | species | all 12 | 11.9 [2.9–16.3] | **20.5** [15.9–28.4] | 33.1 [25.9–50.7] | 16.7 |
+| | species | the 6 measured | 19.7 [12.9–25.0] | **29.1** [23.5–47.4] | ″ | 16.7 |
+
+Read plainly: **on held-out sites, the refit is no better than chance for the
+genus or the species in the app's own setting (all 12 species, no location),
+and neither was the shipped catalogue.** With all 12 entries enabled, five
+*Aedes* entries crowd 500–730 Hz and the genus posterior says *Aedes* for
+most clips of every genus (refit, per-genus recall, HumBug + Abuzz and
+BioDCASE: *Aedes* 87 % and 98 %, *Anopheles* 1 % and 0 %, *Culex* 7 % and
+2 %). Restricted to the six measured entries, the refit beats chance on BioDCASE (genus 45.2 %, species 29.1 %) but
+not on HumBug + Abuzz. Even the fitted comparator, which knows exactly the
+classes it is tested on, stays within its CI of chance on HumBug + Abuzz.
+
+### 5.2 The earlier species rule
+
+The engine named a species at posterior ≥ 0.6 (`SPECIES_P` 0.6), and showed
+the genus otherwise. On the same held-out clips:
+
+| body | level | claims | precision, class-balanced [CI] | raw precision | coverage of reportable clips |
+|---|---|---:|---|---:|---:|
+| HumBug + Abuzz | species named | 126 | 0.0 [0.0–0.0] | 0.0 | 4.7 % |
+| | genus shown | 2,708 | 29.3 [4.5–54.0] | 20.0 | 100 % |
+| BioDCASE | species named | 60 | 0.0 [0.0–0.0] | 0.0 | 1.1 % |
+| | genus shown | 5,385 | 38.1 [31.1–39.3] | 31.9 | 100 % |
+
+**None of the 186 species claims was right** (exact binomial 95 % upper bound
+2.0 %, ignoring clustering). Every one named *Toxorhynchites* (104) or
+*Culiseta annulata* (82), the two entries far below the rest, for low-pitched
+clips of other species (mostly *Cx. quinquefasciatus*, 86, and
+*Ae. aegypti*, 64): where only one entry is near, the posterior is confident
+whether or not the clip belongs to it.
+
+### 5.3 Thresholds by nested grouped CV (rule §1.2)
+
+For every held-out group of either body, at either level, **no θ on the grid
+reached 80 % class-balanced precision at ≥ 5 % coverage on the other groups.**
+The target is not met anywhere, so both levels are off. For the record, the
+best out-of-fold point of each curve (class-balanced precision / coverage):
+
+| body | level | best out-of-fold point |
+|---|---|---|
+| HumBug + Abuzz | species | 4.5 % / 12.7 % at θ 0.50 (0 % from θ 0.60) |
+| HumBug + Abuzz | genus | 6.2 % / 42.1 % at θ 0.50 (0 % from θ 0.70) |
+| BioDCASE | species | 0 % at every θ (coverage ≤ 0.5 %) |
+| BioDCASE | genus | 47.4 % / 28.5 % at θ 0.50 (raw 36.1 %); no claims above θ 0.65 |
+
+### 5.4 What ships
+
+- `MN_PL.SPECIES_P = null`, `MN_PL.GENUS_P = null` (js/detector.js). The one
+  claims rule, `MosquitoClassifier.claimLevel(pSpecies, pGenus, cfg)`, returns
+  `'species'`, `'genus'` or `'presence'`; a threshold that is not a finite
+  number is never reached, so a missing or broken setting fails closed.
+  `Detection.taxonLevel` is now always `'presence'`.
+- The app keeps its presence-first card and still lists what the wingbeat is
+  consistent with, marked unconfirmed; it now says plainly "Sound alone can't
+  tell the species or the genus", or "Genus uncertain: *Aedes*, *Anopheles*
+  and *Culex* mosquitoes all beat near 540 Hz" when the posterior spreads over
+  genera. No disease is named for an unclaimed match ("The disease risk
+  depends on the species, which sound alone can't tell"), and the advice comes
+  from the location (malaria advice where *Anopheles* vectors are native), not
+  from the best match. History records are `level: 'presence'`, named
+  "Mosquito (not identified)".
+- A future build may switch a level on only by re-running the rule of §1.2 on
+  new held-out data and setting the threshold it returns.
+
+## 6. Effect on uploads, and a design for presence-level public rows
+
+Only species-level detections are uploaded (`FederatedLearningClient.speciesLevel`,
+applied to the device's result and to the public one). With no species level,
+**this build uploads no detections.**
+
+| data | detections (true mosquitoes) | species-level, before | after |
+|---|---:|---:|---:|
+| Real benchmark, HumBug + Abuzz (reportable clips, no location) | 2,708 | 126 (4.7 %) | 0 |
+| Real benchmark, BioDCASE | 5,385 | 60 (1.1 %) | 0 |
+| Synthetic eval corpus, `eval:quick` (detected mosquito trials; species-level and peak ≥ 0.70) | 71 (69 after) | 8 (11.3 %) | 0 |
+| Synthetic false-alarm events | 4 / 5 | 1 | 0 |
+
+The upload rate falls by 100 %, more than half, so (as briefed) **no new
+upload path is built here.** What it would take to publish presence-level rows
+instead:
+
+- **Schema.** A new optional field `level: 'presence' | 'genus' | 'species'`.
+  A presence row carries `eventId`, `deviceId`, `confidence`, `frequency`
+  (= `f0`, 0.1 Hz), `ts`, `lat`/`lng` (the shared point plus jitter, as now),
+  `range`, `snr`, `appVersion` — and **no** `species`, `speciesName`,
+  `disease`, `risk`, `asymptomatic`, `genus` or `posterior`. A genus row adds
+  `genus` only. Room temperature stays as now (private, admin only).
+- **Server allowlist.** `_parse_detection` accepts `species` absent iff
+  `level` is `'presence'` (or `'genus'` with `genus` in `GENERA`), rejects a
+  presence row that carries any taxon field (400: a client bug, not data),
+  stores `level`, and adds `level` to `_PUBLIC_KEYS`. `KNOWN_SPECIES`, the
+  confidence floor, the f0 bounds and the idempotency map are unchanged. Counts
+  and cell aggregates gain a `presence` bucket; the per-species ones ignore it.
+- **Map.** Presence rows feed a separate, taxon-free "mosquitoes heard" layer
+  (cell counts, no colour by species, no disease text); species-level squares
+  stay as they are for rows that carry one.
+- **Privacy invariants** (to be tested like tests/temperature-privacy.test.js
+  and tests/location-privacy.test.js):
+  1. Whether a row is sent, and every field it carries, is computed from shared
+     data only: the shared point, the f0, the confidence and the user's own
+     toggles — never the precise fix, the native list at the fix or a manual
+     temperature. A presence row has no identification at all, so a manual
+     reading can neither shape it nor decide whether it is sent: the gate is
+     confidence ≥ `CONF_UPLOAD` alone, **uniform across temperature sources**
+     (manual, climate, default).
+  2. The level sent is the level of the PUBLIC identification
+     (`_publicIdentification`), never the device's, and a row never carries a
+     taxon below that level.
+  3. The grid cell moves only when a row is actually queued (as now).
+  4. One event, one row: the per-event and per-device cooldowns apply to
+     presence rows as to species rows.
+
+## 7. Detector band: F_HI
+
+Measured after the refit and the claims change, at level 3, with a copy of
+the engine that differs only in `F_HI` (tools/real/realdata.js and
+tools/real/labelled.js `--root`; tools/real/tune.js config override; eval.js
+`--root`):
+
+| criterion (§1.3) | 900 Hz | 1100 Hz | met |
+|---|---|---|---|
+| 1. ESC-50, all 2,000 clips run; events in the 1,960 non-insect clips (the 40 insect clips: 0 at both edges) | 6 (1.84/h; Poisson 95 % 2.2–13.1 events) | 7 (2.14/h) | yes: +17 %, but inside the 900 Hz interval |
+| 2. Real backgrounds, leave-one-site-out test folds: events | 9 in 1.10 h (8.2/h) | 8 (7.3/h) | yes |
+| 3. Labelled *Culex*, 94 episodes: recall | 12.8 % (12) | 13.8 % (13) | yes |
+| 4. `eval:quick --check` | passes | passes | yes |
+| — mean SNR50 | −19.7 dB | −20.1 dB | yes (lower) |
+| — pDetectLoud | 1.0 | 1.0 | yes |
+| — pre-onset false frames | 0 | 0 | yes |
+| — pooled false-alarm events | 5 | 4 | yes |
+
+(Not criteria: held-out field recall 14.8 % → 16.9 %; the claims decision of
+§5 is the same with either band.)
+
+All four pre-stated conditions hold. They were stated as necessary ("ships
+only if"), and the repository's own tests are a standing gate: at 1100 Hz,
+`tests/detector-p1.test.js` fails — a constant-level, non-flying 500 Hz tone
+with slow pitch wander, which the detector must reject, becomes a detection
+(32 frames, confidence 0.98; at 900 Hz none). None of the four criteria
+contains such a tone. **F_HI stays 900 Hz.** Why the upper edge changes the
+handling of a 500 Hz tone was not investigated (a plausible route: its second
+harmonic, 1000 Hz, now lies inside the search band); that, not the band, is
+what a future attempt has to fix first. With the refit spreads, 900 Hz sits
+at +1.6σ of *Ae. japonicus* (was +2.6σ) and below most male centres of the
+*Aedes* entries (806–922 Hz; *Ae. japonicus* 1,168 Hz), so some females and
+many males of the fastest species are outside the band.
+
+## 8. The synthetic regression gate (`npm run eval:quick`)
+
+The synthetic corpus draws each female at her species' catalogue centre
+(tools/eval/population.js), so the refit moved the corpus's tones as well as
+the identifier's model. Run on a fixed corpus (the old catalogue's), the refit
+engine detects exactly as before: the same per-species SNR50 (mean −20.5 dB),
+the same locked frames in all 14 false-alarm classes, the same 72 detection
+trials. Two things changed:
+
+- **Detection metrics on the new corpus**: mean SNR50 −20.5 → −19.7 dB with the
+  old engine and the new engine alike (it is the corpus: anopheles now sits at
+  528 Hz, aegypti at 504, culex at 400). False-alarm events 4 → 5: one
+  `fan_small` bout whose (unclaimed) best match takes three species labels
+  instead of two; the eval counts events per species label (tools/eval/runner.js), the
+  app per track. Locked frames are identical.
+- **Identification on the synthetic corpus** fell (genus top-1 0.833 → 0.625,
+  species 0.625 → 0.458) because the corpus itself became harder: the
+  Bayes-optimal f0-only classifier, which knows the corpus's true densities,
+  reaches genus 70.9 % → **62.7 %** and species 48.9 % → **45.3 %** (24,000
+  draws; `node tools/eval/ceiling.js [--root <checkout>]`). The engine's
+  expected top-1 on the same draws: 70.9 / 48.7 % → 59.5 / 42.8 %. The quick
+  run's 24 trials sit within one binomial SD of that.
+
+So `tools/eval/thresholds.json` lowers the two identification floors (genus
+0.65 → 0.45, species 0.45 → 0.28, the same ≈ 0.18 margin below the new
+reference values) and leaves every detection limit unchanged.
+
+## 9. What is fitted and what is assumed
+
+| quantity | value | status |
+|---|---|---|
+| entry centres, within- and between-unit SD (6 entries) | §4 | **fitted** (public recordings) |
+| median between-unit SD (widens unmeasured entries) | 0.099 | **fitted** |
+| male ratio spread between studies | 0.065 | **fitted** (literature values, §3) |
+| male/female ratios per genus | §3 | literature |
+| extra male spread | 0.07 | **assumed** |
+| lab room temperature | 27 ± 1 °C | **assumed** (no logged temperatures) |
+| wingbeat temperature coefficient β | 0.015 /°C | literature (Unwin & Corbet 1984; Villarreal et al. 2017) |
+| room temperature without a reading | 26 ± 3.5 °C | assumed (unchanged) |
+| within-colony CV for unmeasured entries | 0.06 | literature (unchanged) |
+| mixture prior (female, male, outlier) | Dirichlet (3, 1, 1) | **assumed** |
+| non-native prior, male prior, measurement SD | 0.03, 0.25, 0.004 | assumed (unchanged) |
+| claims target | 80 % precision, 5 % coverage | **pre-stated** (§1.2) |
+
+**Open issues.**
+
+- Validation is without location. The location prior (native ranges) may
+  sharpen real identifications, but it was not and cannot be validated on lab
+  colonies; the claims rule therefore runs on posteriors that include it, at a
+  threshold set without it.
+- BioDCASE may contain HumBugDB recordings; the two bodies are never pooled
+  for validation, but the refit pools them (sensitivity table, §4).
+- *Ae. aegypti*'s centre depends on the assumed *Aedes* male ratio (§4); the
+  UC Davis unit remains unexplained (§2).
+- Lab colonies are not wild mosquitoes in bedrooms; no field recording here
+  has species labels.
+- The federated model still takes one training step per confident event,
+  labelled with the (unclaimed) best match's genus class. It is not shown to
+  users as an identification, but it trains on labels that are no better than
+  chance; this is left for the federated-learning owner.
+- F_LO (262 Hz) now sits at −0.8σ of *Toxorhynchites*' widened spread (was
+  −1.4σ); unlike F_HI it was not re-examined.
+- The species fixtures of the end-to-end tests now assert presence, not a
+  genus (tests/e2e/detection.e2e.js).
+
+## 10. Reproduce
+
+```
+# the "shipped" column needs the catalogue before this change
+mkdir -p /tmp/base && git archive 2f46b07 | tar -x -C /tmp/base
+node tools/real/catalogue-fit.js --baseline-root /tmp/base \
+     --json tools/real/results/catalogue-fit.json      # ≈ 10 min; --cache DIR keeps the f0s
+```
+
+Data locations and fetching: tools/real/SOURCES.md and tools/real/benchmark.js.
