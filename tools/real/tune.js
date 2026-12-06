@@ -1,23 +1,31 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * Tune the detector's plausibility gates on REAL recordings (tools/real/SOURCES.md).
+ * Tune and evaluate the detector on REAL recordings (tools/real/SOURCES.md),
+ * grouped by recording and site (tools/real/splits.js).
  *
- *   node tools/real/tune.js cache                 # spectra of every recording, once (~2 min)
- *   node tools/real/tune.js sweep configs.json [--split dev|test] [--jobs 4] > results.json
+ *   node tools/real/tune.js cache        # spectra of every recording, once (~2 min)
+ *   node tools/real/tune.js sweep configs.json --scheme loso|dev-test [--fold NAME]
+ *        --side dev|test [--plaus model.json|folds.json] [--jobs 2] > results.json
  *
  * Protocol
- *   • Every recording is split in time: the FIRST half is the dev split used
- *     to choose parameters, the SECOND half is the test split, touched only to
- *     report the chosen configuration. Each half is streamed separately with
+ *   • Every fold of the scheme is evaluated on ONE side: --side dev to choose
+ *     parameters, --side test only to report a configuration already chosen.
+ *     Sides are whole recordings and whole sites (splits.js), never parts of
+ *     a recording. Each recording is streamed on its own from its start, with
  *     the app's 2 s start-up calibration.
+ *   • A config is { level, ...constant overrides }. --plaus replaces the
+ *     learned plausibility model: a train.js model ({ model }) for every fold,
+ *     or train.js --folds-out ({ folds: { name: model } }) so each fold is
+ *     scored with the model fitted without that fold's test sites.
  *   • Ground truth "a mosquito is audible" comes from a detector-INDEPENDENT
- *     estimator: per-bin whitening by the half's median (removes stationary
- *     lines, e.g. the 284.5 Hz line present throughout the CDC culture-room
- *     recordings), harmonic sum H1+0.7H2+0.5H3 over 380–900 Hz, tone ≥ 12 dB
- *     above its ±150 Hz neighbourhood and ≥ 12 dB above its own bin's median,
- *     nothing at f0/2. A 10-s window with ≥ 3 such frames is "audible".
- *     Recall = audible windows with ≥ 1 detection / audible windows.
+ *     estimator: per-bin whitening by the recording's median (removes
+ *     stationary lines, e.g. the 284.5 Hz line present throughout the CDC
+ *     culture-room recordings), harmonic sum H1+0.7H2+0.5H3 over 380–900 Hz,
+ *     tone ≥ 12 dB above its ±150 Hz neighbourhood and ≥ 12 dB above its own
+ *     bin's median, nothing at f0/2. A 10-s window with ≥ 3 such frames is
+ *     "audible". Recall = audible windows with ≥ 1 detection / audible windows,
+ *     separately for the CDC cultures and the field recordings.
  *   • False alarms: detection events (counted like the app) per hour on the
  *     real non-mosquito recordings.
  *   • ESC-50 is NOT used here — it is the held-out false-alarm test
@@ -26,26 +34,18 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execFileSync, spawn } = require('child_process');
+const { spawn } = require('child_process');
 const H = require('../../tests/helpers');
 const R = require('./realdata');
+const S = require('./splits');
+const ST = require('../eval/stats');
 
 const SR = 44100, N = H.N, HOP = H.HOP, BINS = 1120;     // keep 0–6 kHz (sources are ≤ 4 kHz)
 const CACHE = process.env.REAL_CACHE || path.join(os.tmpdir(), 'mn-real-cache');
 const MOZZ = process.env.MOZZBNN_DIR || '/home/user/humbug-mosquito/mozzbnn/Code/lib/VAD-Humbug/input';
+const FILES = S.FILES;
 
-const FILES = [
-  { name: 'cdc-ae-aegypti', file: 'CDC_Ae-aegypti.wav', kind: 'mosquito', genus: 'Aedes', sp: 'aedes_aegypti', loc: [33.75, -84.39] },
-  { name: 'cdc-ae-albopictus', file: 'CDC_Ae-albopictus.wav', kind: 'mosquito', genus: 'Aedes', sp: 'aedes_albopictus', loc: [33.75, -84.39] },
-  { name: 'cdc-cx-quinquefasciatus', file: 'CDC_Cx-quinquefasciatus.wav', kind: 'mosquito', genus: 'Culex', sp: 'culex', loc: [33.75, -84.39] },
-  { name: 'ifakara-field', file: 'IHI_tascam_1-2_concatenated.wav', kind: 'field', loc: [-8.13, 36.68] },
-  { name: 'drc-field', file: 'Humbug_DRC_cleaned_concatenated.wav', kind: 'field', loc: [-4.32, 15.31] },
-  { name: 'bus-stop', file: 'bus_stop.wav', kind: 'background' },
-  { name: 'construction-site', file: 'construction_site.wav', kind: 'background' },
-  { name: 'speech-background', file: 'background_with_speech.wav', kind: 'background' },
-];
-
-// ── 1. cache spectra ──────────────────────────────────────────────────────
+// ── 1. cache spectra (whole files; recordings are frame ranges of them) ───
 function cache() {
   fs.mkdirSync(CACHE, { recursive: true });
   for (const f of FILES) {
@@ -69,10 +69,21 @@ function cache() {
   }
 }
 
-function load(f) {
-  const meta = JSON.parse(fs.readFileSync(path.join(CACHE, `${f.name}.json`), 'utf8'));
-  const b = fs.readFileSync(path.join(CACHE, `${f.name}.f32`));
-  return { ...meta, spec: new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4) };
+// Cached spectra of a file, by cache name (a recording's .file).
+const loaded = new Map();
+function load(name) {
+  if (loaded.has(name)) return loaded.get(name);
+  const meta = JSON.parse(fs.readFileSync(path.join(CACHE, `${name}.json`), 'utf8'));
+  const b = fs.readFileSync(path.join(CACHE, `${name}.f32`));
+  const d = { ...meta, spec: new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4) };
+  loaded.set(name, d);
+  return d;
+}
+
+// A recording's cached file plus its frame range [from, to).
+function span(rec) {
+  const data = load(rec.file), [from, to] = S.frameRange(rec, data.frames);
+  return { data, from, to };
 }
 
 // ── 2. independent "audible mosquito" labels ──────────────────────────────
@@ -80,7 +91,7 @@ const BIN = SR / N;
 function audibleFrames(spec, from, to, f0s = null) {   // f0s: optional Float32Array(to-from) of tone f0s
   const kLo = Math.round(380 / BIN), kHi = Math.round(900 / BIN), kMax = 3 * kHi + 2, nb = Math.round(150 / BIN);
   const n = to - from, med = new Float64Array(kMax + 1), col = new Float64Array(n);
-  for (let k = 1; k <= kMax; k++) {                       // per-bin median power over the half
+  for (let k = 1; k <= kMax; k++) {                       // per-bin median power over the recording
     for (let i = 0; i < n; i++) col[i] = Math.pow(10, spec[(from + i) * BINS + k] / 10);
     med[k] = col.slice().sort()[n >> 1] + 1e-30;
   }
@@ -101,17 +112,39 @@ function audibleFrames(spec, from, to, f0s = null) {   // f0s: optional Float32A
   return out;
 }
 
-// ── 3. run one configuration over one half ────────────────────────────────
+// 10-s windows from the recording's start with ≥ 3 audible frames.
+const W10 = Math.round(10 * SR / HOP);
+function audibleWindows(lab) {
+  const w = [];
+  for (let s = 0; s + W10 <= lab.length; s += W10) { let c = 0; for (let i = s; i < s + W10; i++) c += lab[i]; w.push(c >= 3); }
+  return w;
+}
+
+// Labels of the mosquito/field recordings in recs (all, by default); memoised
+// because a sweep asks for the same recordings once per configuration.
+const labelMemo = new Map();
+function labelsFor(recs = S.RECORDINGS) {
+  const L = {};
+  for (const r of recs) {
+    if (r.kind === 'background') continue;
+    if (!labelMemo.has(r.id)) { const { data, from, to } = span(r); labelMemo.set(r.id, audibleFrames(data.spec, from, to)); }
+    L[r.id] = labelMemo.get(r.id);
+  }
+  return L;
+}
+
+// ── 3. run one configuration over one recording ───────────────────────────
 const eng = H.loadEngine();
 const FULL = new Float32Array(N / 2);
-function runHalf(data, from, to, cfg, loc, level = 3) {
+function runRecording(rec, cfg, level = 3) {
+  const { data, from, to } = span(rec);
   const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
   // cfg.level selects a shipped sensitivity level; other keys override constants.
   const { level: lv, ...over } = cfg || {};
   clf.setSensitivity(lv || level);
   if (Object.keys(over).length) clf._tune(over);
   clf.setTimeOfDay('none');
-  if (loc) clf.setLocation(loc[0], loc[1]);
+  if (rec.loc) clf.setLocation(rec.loc[0], rec.loc[1]);
   clf.beginCalibration();
   const calib = Math.round(2 * SR / HOP), dets = [];
   for (let i = from; i < to; i++) {
@@ -139,46 +172,61 @@ function countEvents(dets) {
   return evs;
 }
 
-function evaluate(cfg, split, labels) {
-  const res = { cfg, split, files: {} };
-  let posWin = 0, hitWin = 0, bgEv = 0, bgH = 0, genusOk = 0, genusN = 0, spOk = 0, spN = 0, fieldEv = 0, fieldH = 0;
-  for (const f of FILES) {
-    const data = load(f), mid = Math.floor(data.frames / 2);
-    const [from, to] = split === 'dev' ? [0, mid] : [mid, data.frames];
-    const dets = runHalf(data, from, to, cfg, f.loc);
-    const evs = countEvents(dets), hours = (to - from) * HOP / SR / 3600;
-    const r = { events: evs.length, hours: +hours.toFixed(3) };
-    if (f.kind === 'mosquito') {
-      const lab = labels[f.name][split], W = Math.round(10 * SR / HOP);
-      let p = 0, h = 0;
-      for (let w = 0; w + W <= lab.length; w += W) {
-        let a = 0, d = false;
-        for (let i = w; i < w + W; i++) { a += lab[i]; if (dets[i] && dets[i].length) d = true; }
-        if (a >= 3) { p++; if (d) h++; }
-      }
-      r.audibleWindows = p; r.detectedWindows = h; posWin += p; hitWin += h;
-      for (const e of evs) { genusN++; if (e.genus === f.genus) genusOk++; if (e.level === 'species') { spN++; if (e.sp === f.sp) spOk++; } }
-    } else if (f.kind === 'background') { bgEv += evs.length; bgH += hours; }
-    else { fieldEv += evs.length; fieldH += hours; }
-    res.files[f.name] = r;
+// Counts of one recording; aggregate() sums them over any set of recordings.
+function evaluateRecording(rec, cfg, labels) {
+  const dets = runRecording(rec, cfg);
+  const evs = countEvents(dets), r = { site: rec.site, kind: rec.kind, events: evs.length, hours: +(dets.length * HOP / SR / 3600).toFixed(4) };
+  if (rec.kind !== 'background') {
+    const win = audibleWindows(labels[rec.id]);
+    let h = 0;
+    win.forEach((a, k) => { if (a && dets.slice(k * W10, (k + 1) * W10).some(d => d.length)) h++; });
+    r.audibleWindows = win.filter(Boolean).length; r.detectedWindows = h;
   }
-  res.recall = posWin ? +(hitWin / posWin).toFixed(3) : null;
-  res.bgFAperHour = +(bgEv / bgH).toFixed(2);
-  res.bgEvents = bgEv;
-  res.fieldEventsPerHour = +(fieldEv / fieldH).toFixed(1);
-  res.genusAcc = genusN ? +(genusOk / genusN).toFixed(3) : null;
-  res.speciesAcc = spN ? +(spOk / spN).toFixed(3) : null;
-  res.speciesN = spN;
-  return res;
+  if (rec.kind === 'mosquito') {
+    r.genusOk = evs.filter(e => e.genus === rec.genus).length;
+    const sl = evs.filter(e => e.level === 'species');
+    r.speciesN = sl.length; r.speciesOk = sl.filter(e => e.sp === rec.sp).length;
+  }
+  return r;
 }
 
-function labelsFor(names) {
-  const L = {};
-  for (const f of FILES.filter(q => q.kind === 'mosquito' && (!names || names.includes(q.name)))) {
-    const d = load(f), mid = Math.floor(d.frames / 2);
-    L[f.name] = { dev: audibleFrames(d.spec, 0, mid), test: audibleFrames(d.spec, mid, d.frames) };
+// Totals and 95 % intervals over a set of recordings. The intervals are
+// sampling intervals INSIDE those recordings (Wilson over 10-s windows, exact
+// Poisson over events); they do not cover site-to-site variation, which only
+// the spread across folds shows.
+function aggregate(files) {
+  const rs = Object.values(files);
+  const sum = (kind, k) => rs.filter(r => r.kind === kind).reduce((s, r) => s + (r[k] || 0), 0);
+  const prop = (k, n) => n ? { value: +(k / n).toFixed(3), ci95: ST.wilson(k, n).map(v => +v.toFixed(3)), k, n } : null;
+  const rate = (k, T) => T ? { value: +(k / T).toFixed(2), ci95: ST.poissonRateCI(k, T).map(v => +v.toFixed(2)), k, hours: +T.toFixed(3) } : null;
+  const gN = sum('mosquito', 'events'), sN = sum('mosquito', 'speciesN');
+  return {
+    cdcRecall: prop(sum('mosquito', 'detectedWindows'), sum('mosquito', 'audibleWindows')),
+    fieldRecall: prop(sum('field', 'detectedWindows'), sum('field', 'audibleWindows')),
+    fieldEventsPerHour: rate(sum('field', 'events'), sum('field', 'hours')),
+    bgFAperHour: rate(sum('background', 'events'), sum('background', 'hours')),
+    genusAcc: gN ? +(sum('mosquito', 'genusOk') / gN).toFixed(3) : null,
+    speciesAcc: sN ? +(sum('mosquito', 'speciesOk') / sN).toFixed(3) : null,
+    speciesN: sN,
+  };
+}
+
+// The plausibility model a fold is scored with (null = the engine's own).
+function plausFor(plaus, foldName) {
+  if (!plaus) return null;
+  if (plaus.folds) {
+    if (!plaus.folds[foldName]) throw new Error(`--plaus has no model for fold ${foldName}`);
+    return plaus.folds[foldName].model || plaus.folds[foldName];
   }
-  return L;
+  return plaus.model || plaus;
+}
+
+function evaluate(cfg, fold, side, labels, plaus = null) {
+  const m = plausFor(plaus, fold.name), c = m ? { ...cfg, PLAUS_MODEL: m } : cfg;
+  const files = {};
+  for (const rec of S.recordingsFor(fold, side)) files[rec.id] = evaluateRecording(rec, c, labels);
+  return { cfg, scheme: fold.scheme, fold: fold.name, side, sites: side === 'test' ? fold.testSites : fold.devSites,
+           plaus: m ? 'refit' : 'shipped', files, ...aggregate(files) };
 }
 
 // ── CLI ───────────────────────────────────────────────────────────────────
@@ -186,30 +234,47 @@ function main() {
   const [cmd, arg, ...rest] = process.argv.slice(2);
   const opt = (k, d) => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : d; };
   if (cmd === 'cache') return cache();
-  if (cmd === 'worker') {                       // internal: evaluate configs[i] for i ≡ part (mod jobs)
-    const configs = JSON.parse(fs.readFileSync(arg, 'utf8')), split = opt('--split', 'dev');
-    const part = +opt('--part', 0), jobs = +opt('--jobs', 1);
-    const labels = labelsFor();
-    for (let i = part; i < configs.length; i += jobs) process.stdout.write(JSON.stringify({ i, ...evaluate(configs[i], split, labels) }) + '\n');
+  const scheme = opt('--scheme', null), side = opt('--side', null), only = opt('--fold', null);
+  if ((cmd === 'sweep' || cmd === 'worker') && (!scheme || !side)) {
+    console.error('sweep needs --scheme loso|dev-test and --side dev|test (see splits.js)');
+    process.exit(2);
+  }
+  if (cmd === 'worker') {                       // internal: evaluate work[j] for j ≡ part (mod jobs)
+    const configs = JSON.parse(fs.readFileSync(arg, 'utf8')), part = +opt('--part', 0), jobs = +opt('--jobs', 1);
+    const plaus = opt('--plaus', null) ? JSON.parse(fs.readFileSync(opt('--plaus'), 'utf8')) : null;
+    const folds = S.folds(scheme).filter(f => !only || f.name === only);
+    const work = configs.flatMap((cfg, i) => folds.map(f => ({ i, cfg, f })));
+    for (let j = part; j < work.length; j += jobs) {
+      const { i, cfg, f } = work[j];
+      process.stdout.write(JSON.stringify({ i, ...evaluate(cfg, f, side, labelsFor(S.recordingsFor(f, side)), plaus) }) + '\n');
+    }
     return;
   }
   if (cmd === 'sweep') {
-    const jobs = +opt('--jobs', Math.min(4, os.cpus().length)), split = opt('--split', 'dev');
+    const jobs = +opt('--jobs', 2);
+    const pass = ['--scheme', scheme, '--side', side, ...(only ? ['--fold', only] : []), ...(opt('--plaus') ? ['--plaus', opt('--plaus')] : [])];
     const procs = Array.from({ length: jobs }, (_, p) => new Promise((res, rej) => {
-      const c = spawn(process.execPath, [__filename, 'worker', arg, '--split', split, '--part', String(p), '--jobs', String(jobs)]);
+      const c = spawn(process.execPath, [__filename, 'worker', arg, ...pass, '--part', String(p), '--jobs', String(jobs)]);
       let out = ''; c.stdout.on('data', d => { out += d; process.stderr.write('.'); });
       c.stderr.on('data', d => process.stderr.write(d));
       c.on('close', code => code ? rej(new Error(`worker ${p} exited ${code}`)) : res(out));
     }));
     Promise.all(procs).then(outs => {
-      const rows = outs.join('').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)).sort((a, b) => a.i - b.i);
-      process.stdout.write(JSON.stringify(rows, null, 1) + '\n');
+      const rows = outs.join('').trim().split('\n').filter(Boolean).map(l => JSON.parse(l))
+        .sort((a, b) => a.i - b.i || a.fold.localeCompare(b.fold));
+      // Pooled over folds: each recording scored by the fold that held it out
+      // (LOSO --side test: every site exactly once).
+      const pooled = [...new Set(rows.map(r => r.i))].map(i => {
+        const rs = rows.filter(r => r.i === i), files = Object.assign({}, ...rs.map(r => r.files));
+        return { i, cfg: rs[0].cfg, scheme, side, folds: rs.map(r => r.fold), ...aggregate(files) };
+      });
+      process.stdout.write(JSON.stringify({ folds: rows, pooled }, null, 1) + '\n');
     });
     return;
   }
-  console.error('usage: tune.js cache | sweep <configs.json> [--split dev|test] [--jobs N]');
+  console.error('usage: tune.js cache | sweep <configs.json> --scheme loso|dev-test --side dev|test [--fold NAME] [--plaus FILE] [--jobs N]');
   process.exit(2);
 }
 
 if (require.main === module) main();
-module.exports = { FILES, evaluate, labelsFor, load, cache, audibleFrames };
+module.exports = { FILES, evaluate, evaluateRecording, aggregate, labelsFor, load, span, cache, audibleFrames, audibleWindows, W10 };

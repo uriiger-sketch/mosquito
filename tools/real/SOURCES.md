@@ -12,6 +12,15 @@ the exact versions below; every result in `docs/REAL_DATA.md` was produced from 
 | **HumBug — [MFCC_features](https://github.com/HumBug-Mosquito/MFCC_features)** (`mfcc_weak - Culex`) | 57 Culex phone recordings (8 kHz, 49.9 min) with 5,824 human 1-s mosquito-presence labels (HumBug Zooniverse). **Held-out test only** (`tools/real/labelled.js`). | none stated (HumBug project, Oxford) — evaluation only, not redistributed | `152a1e0` |
 | **HumBug — [classification-platform](https://github.com/HumBug-Mosquito/classification-platform)** | `lib/storage/anoph_arabien.wav` (An. arabiensis, 30.7 s, 44.1 kHz/24-bit) and presence / no-presence test clips | none stated — evaluation only, not redistributed | `4e043c1` |
 
-Split discipline: every MozzBNN recording is split in time — the first half is
-the dev split (training and threshold choice), the second half is the test
-split (reported only). ESC-50 is never used for any choice.
+Split discipline: no recording is ever cut in time. `tools/real/splits.js`
+assigns every MozzBNN recording to a site — the three CDC culture files are
+ONE site (one Alcatel 4009X phone, one day, one insectary, per the HumBugDB
+`5065675` metadata), Ifakara is one site of two sessions (Tascam, then Alcatel;
+cup numbers recur), and the DRC, bus-stop, construction-site and indoor-speech
+files are one site each. Every choice and every reported MozzBNN number uses
+whole sites: leave-one-site-out folds, or one fixed dev/test split (test =
+DRC and the construction site). `tests/real-splits.test.js` checks that no
+recording and no site is on both sides. The engine's burst-accumulation operating points
+were chosen earlier on the first half of every MozzBNN recording, so for those
+no MozzBNN number is fully held out (`docs/REAL_DATA.md`). ESC-50 and the
+HumBug Culex labelled set are never used for any choice.

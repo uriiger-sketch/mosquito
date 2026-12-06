@@ -8,8 +8,9 @@ if the fundamental is a clear tone: ≥ 12 dB above the median power of its
 ±150 Hz neighbourhood, with nothing comparable at f0/2 (sub-harmonic check —
 a lower-pitched source such as a fly, bee or voice would light f0 too).
 
-Output: per-file f0 percentiles, split into the first and second half of the
-recording in time (fit on one, check on the other), as JSON on stdout.
+Output: per-file f0 percentiles and a 25-Hz histogram, as JSON on stdout. A
+descriptive measurement of whole recordings: nothing is fitted to it, so it
+needs no dev/test split (tools/real/splits.js groups everything that is).
 
     python3 -I tools/real/wingbeat_f0.py <wav> [<wav> ...] [--exclude seg.txt ...]
 """
@@ -104,11 +105,7 @@ def main(argv):
         x, sr = read_wav(w)
         ex = segments(excl[j]) if j < len(excl) else []
         fr = frame_f0s(x, sr, ex)
-        dur = len(x) / sr
-        first = [f for t, f in fr if t < dur / 2]
-        second = [f for t, f in fr if t >= dur / 2]
-        out[w.rsplit('/', 1)[-1]] = {'seconds': round(dur, 1), 'all': summary([f for _, f in fr]),
-                                     'firstHalf': summary(first), 'secondHalf': summary(second),
+        out[w.rsplit('/', 1)[-1]] = {'seconds': round(len(x) / sr, 1), 'all': summary([f for _, f in fr]),
                                      'hist25Hz': np.histogram([f for _, f in fr], bins=np.arange(250, 925, 25))[0].tolist()}
     json.dump(out, sys.stdout, indent=1)
 
