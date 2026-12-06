@@ -93,7 +93,9 @@ The sources are tried in priority order:
    into a night-time room temperature by the indoor model in §4. It is looked
    up at the point the device's detections share (the ~2 km grid cell moved by
    the install's secret offset: `FederatedLearningClient.sharedPoint`), never
-   at the precise fix (§6). The two are at most ~3 km apart.
+   at the precise fix (§6). The two are at most ~3.5 km apart (half a grid
+   cell's diagonal, with the hysteresis that keeps an install in its cell,
+   plus the ≤ 1.5 km offset; 3.47 km at the equator).
 3. **Default**: N(26, 3.5²), the engine's built-in assumption, used with no
    location, with no shared point (a browser that cannot keep the secret
    offset shares no location at all), outside the data, or when the data
@@ -284,9 +286,14 @@ from them. So they are computed from shared data only
 - **Location priors.** The identifier's native-range and time-of-day priors,
   and the list of native species that decides which species are enabled, use
   the shared point too (`App.priorLocation`), not the fix. The native ranges
-  are drawn at the scale of degrees, so the ≤ ~3 km shift changes nothing a
-  user notices. A detection with no shared location is published with no
-  location prior and no time-of-day prior.
+  are drawn at the scale of degrees, so the ≤ ~3.5 km shift changes nothing a
+  user notices.
+- **No shared location** (a browser that cannot keep the secret offset). The
+  device then evaluates its priors and its native list at the fix, for its own
+  results only. The published identification uses none of that: no location
+  prior, no time-of-day prior and no native list, only the species the user
+  turned off. Two fixes either side of a native range's edge publish the same
+  row.
 - **Climate and default.** The published identification is the device's own:
   it already depends on shared data only.
 - **Manual.** The published species, genus and probabilities are computed for
@@ -295,10 +302,27 @@ from them. So they are computed from shared data only
   back from the probabilities and link one user's public rows across days,
   despite the daily pseudonyms. The device keeps the sharper, conditioned
   result for its own display, History and exports. The reading itself is kept
-  and shared to 0.5 °C, and only the operator sees it. If the public
-  identification is only genus-level, the row names the most probable species
-  within the most probable genus, as the engine does; the detection is still
-  shared, because the decision to share it is the device's own.
+  and shared to 0.5 °C, and only the operator sees it.
+
+**Only species-level rows.** A detection is uploaded only if its device
+identification names a species (`App.handleDetections`) **and** so does its
+published identification (`FederatedLearningClient.reportDetection`): the same
+rule, `FederatedLearningClient.speciesLevel`, the engine's `taxonLevel` (top
+species probability ≥ `SPECIES_P`, 0.6). A genus-level result is never sent as
+a species.
+
+- With a shared location and Auto or the default the two identifications are
+  the same, so this changes nothing: those uploads are what they were.
+- With a manual reading the published identification lacks the reading's
+  sharper evidence and is sometimes only genus-level (23–33 % of the device's
+  species-level identifications, by place, for wingbeats from 250 to 800 Hz
+  at 22–30 °C). Such a detection stays on the device (History, CSV and JSON
+  exports) and is not uploaded. Uploading it would name a species the public
+  data does not support and, since Auto and default rows are never below 0.6,
+  would mark the row as coming from a phone with a manual reading.
+- With no shared location the published identification uses no location, so
+  it is more often genus-level, and fewer of these detections are uploaded,
+  whatever the temperature source.
 
 **What can still be inferred (accepted).**
 
@@ -306,17 +330,27 @@ from them. So they are computed from shared data only
   already-offset shared point lies in, and which side of a native-range
   boundary it is on. The public coarse location (the server's own offset and
   ~5 km grid on top of the shared point) nearly gives that anyway.
-- Whether a detection was shared at all follows the device's own,
-  temperature-conditioned identification (only species-level identifications
-  are shared). With a manual reading that is one weak bit per row about the
-  reading.
-- The enabled species (the user's own species toggles, and the native list)
-  limit which species can appear, as they limit what the device can detect.
+- A manual reading never changes the content of an uploaded row: for one
+  wingbeat, every reading that uploads it uploads the same species, genus and
+  probabilities. Every uploaded row is species-level, whatever the
+  temperature source, so a row does not show which source its phone used
+  (only the operator sees `tempSource`).
+- Whether a row is uploaded can depend weakly on the reading: the device's
+  identification, which decides the first step, is conditioned on it. That is
+  at most one weak bit per detection about the reading, and it is visible only
+  as rows that are missing.
+- The enabled species (the user's own species toggles, and the native list
+  from the shared point) limit which species can appear, as they limit what
+  the device can detect.
 
 **Tests.** `tests/temperature-privacy.test.js` (the climate is looked up only
 at the shared point, even 30 m from a climate-cell edge; the published
 identification with a manual, climate or default temperature and without a
-shared location; the 0.5 °C step) and `tests/location-privacy.test.js`
+shared location; with manual readings from 22 to 30 °C every uploaded row is
+species-level and the reading never changes its content; with Auto and the
+default every species-level detection is uploaded as the device identified
+it; with no shared location two fixes either side of a native range's edge
+publish the same rows; the 0.5 °C step) and `tests/location-privacy.test.js`
 (`sharedPoint` is the report's location without its jitter, null when storage
 throws, and moves the grid cell only on a report).
 

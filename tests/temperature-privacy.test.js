@@ -9,6 +9,13 @@
 //  • a MANUAL reading never shapes the published identification: species,
 //    genus and posterior are recomputed without it, while the device keeps the
 //    temperature-conditioned result (FederatedLearningClient._publicIdentification);
+//  • only a species-level public identification is uploaded, whatever the
+//    temperature source (the device's own rule, FederatedLearningClient.speciesLevel):
+//    a manual reading can decide whether a row is sent, never what it says;
+//    for Auto and the default nothing changes (the public identification IS
+//    the device's);
+//  • with no shared point the public identification uses no location, no time
+//    of day and no native-species list: only the user's own species toggles;
 //  • a manual reading is kept and shared to 0.5 °C (App.settingsFrom,
 //    App.setRoomTemperature);
 //  • no temperature problem can stop listening (App.applyTemperature).
@@ -45,9 +52,9 @@ function page() {
     crypto: globalThis.crypto, Math, JSON, Date, Number, Array, Uint8Array, Uint32Array, parseFloat, String, Error,
     console: { log() {}, warn: (...a) => ctx.warnings.push(a.join(' ')) },
     setTimeout() {}, clearTimeout() {}, fetchWithTimeout() {}, XMLHttpRequest: function () {},
-    window: { _app: null, SERVER_URL: '' }, APP_VERSION: '3.1.0',
+    window: { _app: null, SERVER_URL: '' }, APP_VERSION: '3.2.0',
     $: (sel) => dom[sel] || el(), setHidden() {}, setText: (e, t) => { e.text = t; },
-    WINGBEAT_MODEL: eng.WINGBEAT_MODEL,
+    WINGBEAT_MODEL: eng.WINGBEAT_MODEL, SPECIES_DB: eng.SPECIES_DB, getNativeSpecies: eng.getNativeSpecies,
     pickRoomTemperature: C.pickRoomTemperature, validRoomTemp: C.validRoomTemp, roundRoomTemp: C.roundRoomTemp,
     ClimateNormals: C.ClimateNormals,
   };
@@ -119,11 +126,11 @@ test('the identifier\'s location priors and the native species use the shared po
 });
 
 // ── What a detection publishes ───────────────────────────────────────────────
-// A real detection from the engine (628 Hz tone), with the classifier located
-// at the shared point as the app does, then queued by the real client.
-function detect(temp, at) {
-  const R = H.rng(628), len = 10 * H.SR;
-  const sig = H.mix(H.whiteNoise(len, 0.003, R), H.mosquitoTone(len, 628, 0.05, R, 3 * H.SR));
+// A real detection from the engine (a tone at f0 Hz), with the classifier
+// located at the shared point as the app does, then queued by the real client.
+function detect(temp, at, f0 = 628) {
+  const R = H.rng(f0), len = 10 * H.SR;
+  const sig = H.mix(H.whiteNoise(len, 0.003, R), H.mosquitoTone(len, f0, 0.05, R, 3 * H.SR));
   const { clf, frames } = H.runClassifier(sig, { lat: at ? at.lat : null, lng: at ? at.lng : null, temp });
   const dets = frames.flat();
   assert.ok(dets.length, 'the tone was not detected');
@@ -137,20 +144,27 @@ function named(post, clf) {
   if (top.p >= clf.cfg.SPECIES_P) return top.sp;
   return post.post.find(o => o.sp.genus === post.genus[0].genus).sp;
 }
+// Report from a fresh client on an empty queue. p: the row as it goes on the
+// wire, or null when the client withheld it.
 function queue(P, clf, det) {
+  try { P.localStorage.removeItem('mosquitonet_pending_dets'); } catch (e) {}
   const fc = new P.FederatedLearningClient();
   P.window._app = { deviceLat: BKK[0], deviceLng: BKK[1], classifier: clf };
-  fc.reportDetection({ ...det, confidence: 0.9 });
-  return { fc, p: JSON.parse(JSON.stringify(fc._loadQueue().pop())) };
+  const sent = fc.reportDetection({ ...det, confidence: 0.9 });
+  const q = fc._loadQueue();
+  assert.equal(sent, q.length === 1, 'reportDetection returns whether it queued the find');
+  return { sent, p: q.length ? JSON.parse(JSON.stringify(q[0])) : null };
 }
 
 test('manual room temperature: the published identification is computed without it; the device keeps the conditioned one', () => {
   const P = page();
   const sp = new P.FederatedLearningClient().sharedPoint(...BKK);   // same storage → same shared point below
   const at = { lat: sp.lat, lng: sp.lng };
-  const { clf, det } = detect([34, 1, 'manual'], at);
+  const { clf, det } = detect([34, 1, 'manual'], at, 455);
   assert.equal(det.tempSource, 'manual');
+  assert.equal(det.taxonLevel, 'species', 'the device names a species (the app reports only those)');
   const { p } = queue(P, clf, det);
+  assert.ok(p, 'sent: the public identification names a species too');
 
   // On the device: conditioned on 34 °C.
   const ctx = { disabled: clf._disabled, lat: sp.lat, lng: sp.lng, tod: null };
@@ -177,31 +191,206 @@ test('manual room temperature: the published identification is computed without 
   }
 });
 
+test('manual room temperature: a detection whose public identification is only genus-level is not sent', () => {
+  // 520 Hz in a 34 °C room: Culex on the device (species-level, so the app
+  // reports it), but without the reading the best match is below SPECIES_P.
+  // Sent, it would name a species the public data cannot support, and mark
+  // its row as coming from a phone with a manual reading.
+  const P = page();
+  const sp = new P.FederatedLearningClient().sharedPoint(...BKK);
+  const { clf, det } = detect([34, 1, 'manual'], { lat: sp.lat, lng: sp.lng }, 520);
+  assert.equal(det.taxonLevel, 'species');
+  assert.ok(P.FederatedLearningClient.speciesLevel(det));
+  const pub = clf.identify(det.f0, clf.context({ temperature: false }));
+  assert.equal(pub.taxonLevel, 'genus');
+  assert.ok(pub.posterior[0].p < clf.cfg.SPECIES_P);
+  const before = JSON.stringify(det);
+  const { sent, p } = queue(P, clf, det);
+  assert.deepEqual([sent, p], [false, null]);
+  assert.equal(JSON.stringify(det), before, 'the detection itself is untouched (History and exports keep it)');
+  // Withheld: the grid cell a report would store is not stored either.
+  assert.equal(JSON.parse(P.localStorage.getItem('mosquitonet_loc_offset')).cell, undefined);
+});
+
 test('climate and default: the published identification IS the device\'s (both depend on shared data only)', () => {
   const P = page();
   const sp = new P.FederatedLearningClient().sharedPoint(...BKK);
   const at = { lat: sp.lat, lng: sp.lng };
   const room = climate.roomTemp(sp.lat, sp.lng, DATE);
   for (const temp of [[room.tempC, room.tempSD, 'climate'], undefined]) {
-    const { clf, det } = detect(temp, at);
-    const { p } = queue(P, clf, det);
-    assert.equal(det.tempSource, temp ? 'climate' : 'default');
-    assert.deepEqual(p.posterior, top3(det.posterior));
-    assert.equal(p.species, det.species.id);
-    assert.equal(p.genus, det.genus);
+    let sentN = 0;
+    for (const f0 of [455, 480, 628]) {
+      const { clf, det } = detect(temp, at, f0);
+      const { sent, p } = queue(P, clf, det);
+      assert.equal(det.tempSource, temp ? 'climate' : 'default');
+      // Sent exactly when the device names a species (the app's own rule): the
+      // rows Auto and the default upload are the ones they always did.
+      assert.equal(sent, P.FederatedLearningClient.speciesLevel(det), `${f0} Hz`);
+      if (!sent) continue;
+      sentN++;
+      assert.deepEqual(p.posterior, top3(det.posterior));
+      assert.equal(p.species, det.species.id);
+      assert.equal(p.genus, det.genus);
+    }
+    assert.ok(sentN > 0, 'no species-level detection: this test proves nothing');
   }
 });
 
 test('nothing shared (storage blocked): no location, and an identification that uses none', () => {
+  // 335 Hz, the device at its Bangkok fix: another species there (Culiseta
+  // annulata is not native), Culiseta annulata with no location at all.
+  for (const [f0, published] of [[335, 'culiseta_annulata'], [628, null]]) {
+    const P = page();
+    const { clf, det } = detect([34, 1, 'manual'], { lat: BKK[0], lng: BKK[1] }, f0);   // the device's fix: no shared point
+    P.storageBlocked = true;
+    const { p } = queue(P, clf, det);
+    P.storageBlocked = false;
+    const pub = clf.model.posterior(det.f0, { disabled: new Set(), lat: null, lng: null, tod: null });
+    if (!published) {
+      assert.ok(pub.post[0].p < clf.cfg.SPECIES_P);
+      assert.equal(p, null, `${f0} Hz: a genus-level public identification is not sent`);
+      continue;
+    }
+    assert.ok(p, `${f0} Hz: sent`);
+    assert.deepEqual([p.lat, p.lng], [null, null]);
+    assert.deepEqual(p.posterior, top3(pub.post));
+    assert.equal(p.species, named(pub, clf).id);
+    assert.equal(p.species, published);
+    assert.notEqual(det.species.id, published, 'the device, at its fix, names another species (else this proves less)');
+  }
+});
+
+// ── The same, through the app: located by App.onPosition ────────────────────
+// An App on the real prototype, a real classifier and stubbed UI, given a
+// location fix the way the app gets one (native species and the identifier's
+// priors at the shared point, or at the fix when nothing can be shared).
+const SECRET = { dLat: 0.004, dLng: -0.006 };
+function located(lat, lng, { blocked = false } = {}) {
   const P = page();
-  const { clf, det } = detect([34, 1, 'manual'], { lat: BKK[0], lng: BKK[1] });   // the device's fix: no shared point
-  P.storageBlocked = true;
-  const { p } = queue(P, clf, det);
-  P.storageBlocked = false;
-  assert.deepEqual([p.lat, p.lng], [null, null]);
-  const pub = clf.model.posterior(det.f0, { disabled: clf._disabled, lat: null, lng: null, tod: null });
-  assert.deepEqual(p.posterior, top3(pub.post));
-  assert.equal(p.species, named(pub, clf).id);
+  P.localStorage.setItem('mosquitonet_loc_offset', JSON.stringify(SECRET));
+  P.storageBlocked = blocked;
+  const clf = new eng.MosquitoClassifier({ binHz: H.BIN_HZ, sampleRate: H.SR, fftSize: H.N, freqToBin: () => 0 });
+  clf.setTimeOfDay('night');
+  const a = Object.assign(Object.create(P.App.prototype), {
+    settings: { tempMode: 'auto', tempC: null }, deviceLat: null, deviceLng: null, gpsAccuracy: null,
+    fedClient: new P.FederatedLearningClient(), _climate: climate, classifier: clf,
+    _disabledSpecies: clf._disabled, _userToggles: {}, _nativeInitialized: false,
+    mapCtrl: { setUserLocation() {} }, setGeo() {}, buildSpeciesPanel() {}, buildSpecBands() {},
+    updateTimeOfDay() {}, loadClimate() {}, saveSettings() {},
+  });
+  P.window._app = a;
+  a.onPosition({ coords: { latitude: lat, longitude: lng, accuracy: 10 } });
+  return { P, a, clf };
+}
+// The Detection analyze() builds for f0 (identify(f0, context()) is its
+// identification: tests/temperature.test.js).
+function deviceDetection(clf, f0) {
+  const id = clf.identify(f0, clf.context()), M = clf.model.M;
+  return { species: id.species, genus: id.genus, taxonLevel: id.taxonLevel, posterior: id.posterior,
+           f0, frequency: f0, confidence: 0.9, range: 'near', snr: 20,
+           tempC: clf._temp ? clf._temp.tempC : M.T_MEAN, tempSD: clf._temp ? clf._temp.tempSD : M.T_SD,
+           tempSource: clf._temp ? clf._temp.source : 'default' };
+}
+// Report as App.handleDetections does; the row as sent, or null.
+function send(a, det) {
+  a.fedClient._saveQueue([]);
+  const sent = a.fedClient.reportDetection({ ...det });
+  const q = a.fedClient._loadQueue();
+  assert.equal(sent, q.length === 1);
+  return q.length ? JSON.parse(JSON.stringify(q[0])) : null;
+}
+const content = (p) => p && JSON.stringify([p.species, p.genus, p.posterior, p.risk, p.disease, p.speciesName, p.asymptomatic]);
+const ROME = [41.9, 12.5], MIAMI = [25.77, -80.19];
+
+test('manual readings from 22 to 30 °C: every uploaded row is species-level, and the reading never changes what it says', () => {
+  for (const loc of [BKK, ROME]) {
+    const { P, a, clf } = located(...loc);
+    const rows = new Map();                            // f0 → what every reading that sends it publishes
+    let sent = 0, withheld = 0;
+    for (let T = 22; T <= 30; T += 0.5) {
+      a.settings.tempMode = 'manual'; a.settings.tempC = T; a.applyTemperature();
+      for (let f0 = 250; f0 <= 800; f0 += 5) {
+        const d = deviceDetection(clf, f0);
+        assert.equal(d.tempSource, 'manual');
+        if (!P.FederatedLearningClient.speciesLevel(d)) continue;     // the app reports only these
+        const p = send(a, d);
+        const pub = clf.identify(f0, clf.context({ temperature: false }));
+        if (!p) { withheld++; assert.equal(pub.taxonLevel, 'genus', `${f0} Hz at ${T} °C`); continue; }
+        sent++;
+        assert.ok(p.posterior[0].p >= clf.cfg.SPECIES_P, `${f0} Hz at ${T} °C: top public p ${p.posterior[0].p}`);
+        assert.equal(p.posterior[0].id, p.species);
+        assert.equal(p.tempC, T);
+        if (rows.has(f0)) assert.equal(content(p), rows.get(f0), `${f0} Hz at ${T} °C`);
+        else rows.set(f0, content(p));
+      }
+    }
+    assert.ok(sent > 500 && withheld > 50, `${loc}: ${sent} sent, ${withheld} withheld`);
+  }
+});
+
+test('Auto (climate at the shared point) and the default: every detection the device would send is sent, as the device identified it', () => {
+  for (const loc of [BKK, ROME, MIAMI]) {
+    const { P, a, clf } = located(...loc);
+    const S = a.fedClient.sharedPoint(...loc);
+    const climates = [0, 6].map(m => climate.roomTemp(S.lat, S.lng, new Date(Date.UTC(2026, m, 15))));
+    for (const tod of ['night', 'day', 'none']) {
+      clf.setTimeOfDay(tod);
+      for (const t of [null, ...climates]) {
+        if (t) clf.setTemperature(t.tempC, t.tempSD, 'climate'); else clf.setTemperature(null);
+        let n = 0;
+        for (let f0 = 250; f0 <= 800; f0 += 5) {
+          const d = deviceDetection(clf, f0);
+          if (!P.FederatedLearningClient.speciesLevel(d)) continue;
+          n++;
+          const p = send(a, d);
+          assert.ok(p, `${loc} ${tod} ${t ? t.tempC.toFixed(1) : 'default'}: ${f0} Hz not sent`);
+          assert.deepEqual([p.species, p.genus, p.posterior], [d.species.id, d.genus, top3(d.posterior)], `${f0} Hz`);
+          assert.equal(p.tempSource, t ? 'climate' : 'default');
+        }
+        assert.ok(n > 20, `${loc}: only ${n} species-level detections`);
+      }
+    }
+  }
+});
+
+test('nothing shared: no native-species list either; fixes 300 m either side of a native range\'s edge publish the same rows', () => {
+  // At 31.25°E, Mansonia uniformis is native south of 15°N, not north of it.
+  // With storage blocked there is no shared point; the device's own native
+  // list then comes from its fix (App.priorLocation), the published
+  // identification's must not.
+  const S = [14.9973, 31.25], N = [15.0027, 31.25];
+  assert.ok(eng.getNativeSpecies(...S).has('mansonia_uniformis') && !eng.getNativeSpecies(...N).has('mansonia_uniformis'));
+  const south = located(...S, { blocked: true }), north = located(...N, { blocked: true });
+  for (const x of [south, north]) {
+    assert.equal(x.a.fedClient.sharedPoint(x.a.deviceLat, x.a.deviceLng), null);
+    x.clf.setTimeOfDay(null);                          // the device clock, as in the app
+  }
+  assert.ok(!south.clf._disabled.has('mansonia_uniformis') && north.clf._disabled.has('mansonia_uniformis'),
+            'the device\'s native lists differ (else this test proves nothing)');
+  const wire = (p) => p && JSON.stringify([content(p), p.lat, p.lng, p.f0, p.tempC, p.tempSource]);
+  let devDiff = 0, sent = 0;
+  for (const T of [null, 22.5]) {
+    for (const x of [south, north]) {
+      x.a.settings = T ? { tempMode: 'manual', tempC: T } : { tempMode: 'auto', tempC: null };
+      x.a.applyTemperature();
+    }
+    for (let f0 = 250; f0 <= 800; f0 += 5) {
+      const ds = deviceDetection(south.clf, f0), dn = deviceDetection(north.clf, f0);
+      if (JSON.stringify(top3(ds.posterior)) !== JSON.stringify(top3(dn.posterior))) devDiff++;
+      const ps = send(south.a, ds), pn = send(north.a, dn);
+      assert.equal(wire(ps), wire(pn), `${f0} Hz${T ? ` at ${T} °C` : ''}`);
+      if (ps) { sent++; assert.equal(ps.lat, null); }
+    }
+  }
+  assert.ok(devDiff > 20 && sent > 10, `${devDiff} device differences, ${sent} rows sent`);
+
+  // Only the user's own choices remain: a species turned off is never published.
+  for (const x of [south, north]) { x.a._userToggles.culex = false; x.clf._disabled.add('culex'); }
+  for (let f0 = 250; f0 <= 800; f0 += 5) {
+    const ps = send(south.a, deviceDetection(south.clf, f0)), pn = send(north.a, deviceDetection(north.clf, f0));
+    assert.equal(wire(ps), wire(pn), `${f0} Hz, Culex off`);
+    if (ps) assert.ok(ps.species !== 'culex' && !ps.posterior.some(o => o.id === 'culex'), `${f0} Hz publishes Culex`);
+  }
 });
 
 // ── The manual reading: kept and shared to 0.5 °C ────────────────────────────

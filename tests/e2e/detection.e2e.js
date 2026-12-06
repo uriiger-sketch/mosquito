@@ -5,9 +5,13 @@
  * the rAF analysis loop, the classifier, and the rendered UI together.
  *
  * The identification also depends on the room temperature and the time of day,
- * so these runs pin both (run-app.js: 26 °C set by hand, 23:00 local solar
- * time on a fixed day); otherwise the species asserted would depend on the date
- * and hour of the run (in Auto the app uses the local climate for today).
+ * so the runs that assert a species pin both (run-app.js: 26 °C set by hand,
+ * 23:00 local solar time on a fixed day); otherwise the species asserted would
+ * depend on the date and hour of the run (in Auto the app uses the local
+ * climate for today). The no-detection runs pin only the clock: a reading set
+ * by hand (± 1 °C) narrows every species band, and with it what can pass as a
+ * mosquito, so they keep the app's own default (Auto: 26 ± 3.5 °C here, with
+ * no location).
  *
  *   npm run test:e2e            (needs Playwright + Chromium)
  */
@@ -36,7 +40,7 @@ for (const [name, fx] of Object.entries(FIXTURES)) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       run = await runApp(wav, {
         seconds: SECONDS, lat: fx.loc ? fx.loc.lat : null, lng: fx.loc ? fx.loc.lng : null,
-        roomTempC: PINNED_ROOM_C, clockAt: nightAt(fx.loc ? fx.loc.lng : 0),
+        roomTempC: fx.expect === 'none' ? null : PINNED_ROOM_C, clockAt: nightAt(fx.loc ? fx.loc.lng : 0),
         onPage: async (page) => { uiText = await page.evaluate(() => document.body.innerText); },
       });
       const got = run.samples.slice(SETTLE_S * 2).some(s => s.dets.length);
