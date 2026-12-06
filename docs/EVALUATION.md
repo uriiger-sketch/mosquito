@@ -174,9 +174,15 @@ mild time-of-day prior (×0.7 for the opposite activity period; not validated �
 neutral in all evaluations). The f0 is the SNR-weighted track mean of a
 harmonic-consistent estimate (H1–H3 weighted by h²·SNR_h; parabolic
 interpolation on the Blackman dB spectrum, bias < 0.02 bin, tested).
-`Detection.taxonLevel` is `'species'` when the top posterior ≥ 0.6, otherwise
-`'genus'`, and then `Detection.species` is the most probable species *within
-the most probable genus* so that `species.genus === genus`.
+`Detection.taxonLevel` comes from one claims rule,
+`MosquitoClassifier.claimLevel`: `'species'` when the top posterior reaches
+`SPECIES_P`, else `'genus'` when the top genus reaches `GENUS_P`, else
+`'presence'`; below species, `Detection.species` is the most probable species
+*within the most probable genus* so that `species.genus === genus`. (This was
+`'species'` at posterior ≥ 0.6, otherwise `'genus'`. On held-out real
+recordings none of those species claims was right, and no threshold met the
+claims target at either level, so both thresholds are now off and every
+detection is `'presence'`: docs/CATALOGUE.md §5.)
 
 Honest consequence: with ≈ 8 % total f0 spread per species, the catalogue's
 dense 515–668 Hz cluster (Ae. vexans, Ae. caspius, Ma. uniformis, Cx. pipiens,

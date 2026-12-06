@@ -24,7 +24,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const C = require('../../js/climate.js');
 const CLIMATE = C.ClimateNormals.fromJSON(JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'climate-normals.json'), 'utf8')));
 const SITE = process.env.SITE_ROOT ? path.resolve(process.env.SITE_ROOT) : ROOT;
-const BANGKOK = FIXTURES['culex-464'].loc;
+const BANGKOK = FIXTURES['mosquito-464'].loc;
 
 const until = (page, fn, arg, ms, what) =>
   page.waitForFunction(fn, arg, { timeout: ms }).catch((e) => { throw new Error(`timed out waiting for ${what}: ${e.message}`); });
@@ -36,8 +36,8 @@ const temp = (page) => page.evaluate(() => {
 test('Auto uses the local climate; a manual room temperature is saved, survives a reload and overrides it; History records both',
   { timeout: 150000 }, async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-temp-'));
-    const wav = path.join(dir, 'culex.wav');
-    writeWav(wav, FIXTURES['culex-464'].build(30 * SR, rng(4242)));
+    const wav = path.join(dir, 'mosquito.wav');
+    writeWav(wav, FIXTURES['mosquito-464'].build(30 * SR, rng(4242)));
     const srv = await serve(SITE);
     const { chromium } = loadPlaywright();
     const browser = await chromium.launch({ args: [
@@ -183,8 +183,8 @@ test('the built site serves the climatology from its service worker offline, und
 // ── Damaged climate data (a bad regeneration, a corrupted cache entry) ────────
 test('damaged climate data never stops listening: the engine default is used', { timeout: 150000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-temp-bad-'));
-  const wav = path.join(dir, 'culex.wav');
-  writeWav(wav, FIXTURES['culex-464'].build(30 * SR, rng(4243)));
+  const wav = path.join(dir, 'mosquito.wav');
+  writeWav(wav, FIXTURES['mosquito-464'].build(30 * SR, rng(4243)));
   const good = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'climate-normals.json'), 'utf8'));
   const damaged = {
     'no grid origin (refused on load)': (d) => { delete d.mean.lat0; },

@@ -26,16 +26,21 @@
  *    voteFraction:0…1,
  *    range:       'near' | 'far',
  *    posterior:   [{ id, p }]  species probabilities, sorted desc, Σp ≤ 1,
- *    maleP:       P(male | f0, location) — males (≈ 1.42× the female wingbeat)
+ *    maleP:       P(male | f0, location) — males (≈ 1.4–1.6× the female wingbeat)
  *                 do not bite; species/posterior sum both sexes,
  *    mode:        'burst' when accumulated from repeated short passes (see
  *                 _burstDetection; confidence then NOT calibrated), else absent,
  *    // extensions (additive):
  *    genusPosterior: [{ genus, p }] sorted desc,
- *    taxonLevel:  'species' | 'genus'. 'species' when the top species posterior
- *                 ≥ 0.6; otherwise 'genus', and then `species` is the most probable
- *                 species WITHIN the most probable genus (species.genus === genus),
- *                 so the UI can render "Aedes sp. — species uncertain",
+ *    taxonLevel:  'species' | 'genus' | 'presence' — the claims rule
+ *                 (MosquitoClassifier.claimLevel): 'species' when the top species
+ *                 posterior ≥ cfg.SPECIES_P, else 'genus' when the top genus
+ *                 posterior ≥ cfg.GENUS_P, else 'presence'. Both thresholds are
+ *                 null (never reached) in this build: held-out tests found no
+ *                 level sound can identify (docs/CATALOGUE.md). Below species
+ *                 level `species` is the most probable species WITHIN the most
+ *                 probable genus (species.genus === genus): the best acoustic
+ *                 match, which the UI shows only as "consistent with",
  *    genusP:      posterior probability of `genus`,
  *    trackId:     integer, stable while the same flight track stays locked,
  *    tempC:       room temperature (°C) the identifier assumed for this result,
@@ -109,8 +114,12 @@
 // Physical / timing constants. Times in seconds, frequencies in Hz; converted
 // to frames with the actual hop at configure time.
 const MN_DSP = {
-  F_LO: 262,              // f0 search band: Toxorhynchites (290 Hz) −1.4σ …
-  F_HI: 900,              // … Ae. japonicus (730 Hz) +2.6σ (σ ≈ 8 % incl. temperature)
+  F_LO: 262,              // f0 search band: Toxorhynchites (290 Hz) −0.8σ with its widened spread
+                          // (docs/CATALOGUE.md §4; was −1.4σ; not re-examined) …
+  F_HI: 900,              // … Ae. japonicus (730 Hz) +1.6σ with its widened spread (was +2.6σ).
+                          // 1100 Hz met its pre-stated rule but makes a constant-level 500 Hz
+                          // tone a detection (tests/detector-p1.test.js): not adopted
+                          // (docs/CATALOGUE.md §7).
   TRACK_MEMORY_S: 1.28,   // CUSUM forgetting time (λ = 0.93 per 92.9 ms frame at 44.1 kHz)
   NOISE_TAU_S: 9.3,       // per-bin noise floor time constant for noise-like bins
   STRONG_RISE_PER_S: 0.04,// max fractional floor rise per second under a strong line (absorbs a
@@ -165,7 +174,15 @@ const MN_PL = {
   SPREAD: 0.12,              // median line-width excess (vibrato)
   PURE_SNR: 600, PURE_RATIO: 0.003,   // loud (≥ 28 dB) yet H2+H3 ≤ −25 dB → pure tone
   COMB_FRAC: 0.2,            // fraction of frames with ≥2 comparable neighbouring lines (mosquito p99 ≈ 0.14)
-  SPECIES_P: 0.6,            // posterior needed to name a species (else genus level)
+  // Claims policy (docs/CATALOGUE.md §5): the posterior a result needs before
+  // the app presents it as a species / genus identification. null = never:
+  // on held-out sites no threshold reached the pre-stated target (class-
+  // balanced precision ≥ 80 % at coverage ≥ 5 %) at either level, so every
+  // result is presence-level ('presence'), with the posterior shown as
+  // "consistent with", unconfirmed. Was SPECIES_P 0.6: those species claims
+  // were right on 0 of 186 held-out lab clips (docs/CATALOGUE.md).
+  SPECIES_P: null,
+  GENUS_P: null,
   // Confidence logistic weights [bias, margin, snr, modulation, busyness, harmonicity],
   // fitted on the dev split by tools/eval/fit-confidence.js --mask 1,0,0,1,0
   // (margin + busyness; SNR/modulation/harmonicity added nothing on dev, and the
@@ -545,15 +562,15 @@ class SpeciesModel {
     this.MEAS = 0.004;                       // relative f0 measurement error of a track mean
     this.NON_NATIVE = 0.03;
     // Males. Catalogue frequencies are FEMALE (the biting sex). Males beat
-    // ≈ 1.3–1.6× faster (Cx. quinquefasciatus: ♀ 415–475 Hz, ♂ 534–717 Hz;
-    // Sci Rep 2025 doi:10.1038/s41598-025-89608-7, J R Soc Interface 2022
-    // doi:10.1098/rsif.2022.0285). Real HumBug culture/cup recordings are
+    // ≈ 1.4–1.6× faster; the ratio is per genus (`maleRatio` on each species,
+    // WINGBEAT_MODEL.MALE_RATIO otherwise; sources at WINGBEAT_MODEL in
+    // js/species.js). Real HumBug culture/cup recordings are
     // male-dominated: their Culex flight sits at ≈ 640 Hz (docs/REAL_DATA.md),
     // where a male Culex is indistinguishable by f0 from a female Aedes.
     // Each species therefore also has a male component; its prior is low
     // because males do not seek hosts (a tone beside a sleeper is far more
     // likely female) — an assumption, not fitted (no sexed field data).
-    this.MALE_RATIO = 1.42; this.MALE_RATIO_SD = 0.07; this.MALE_PRIOR = 0.25;
+    this.MALE_RATIO = M.MALE_RATIO ?? 1.42; this.MALE_RATIO_SD = M.MALE_RATIO_SD ?? 0.07; this.MALE_PRIOR = 0.25;
     // Default: room temperature unknown, marginalised over N(T_MEAN, T_SD²).
     this.species = SPECIES_DB.map(sp => this._params(sp, M.T_MEAN, M.T_SD));
     this._tKey = null; this._tSpecies = null;
@@ -562,7 +579,7 @@ class SpeciesModel {
 
   // Log-normal wingbeat population of one species in a room at T ± sdT °C:
   //   ln f0 ~ N(ln(freq·(1 + β(T − T_REF))), cv² + (β·sdT)² + MEAS²)
-  // (linear temperature coefficient β = freqTempCoef; males × MALE_RATIO).
+  // (linear temperature coefficient β = freqTempCoef; males × maleRatio).
   // Air density is NOT modelled separately: β comes from wingbeats measured at
   // different temperatures in ordinary air, so the density change that comes
   // with temperature is already inside it; altitude/pressure is not (see the
@@ -573,7 +590,7 @@ class SpeciesModel {
     const cv = (sp.freqSigma ?? sp.freq * M.CV) / sp.freq;
     const sd = Math.sqrt(cv * cv + (beta * sdT) ** 2 + this.MEAS ** 2);
     const mu = Math.log(sp.freq * (1 + beta * (T - M.T_REF)));
-    return { sp, mu, sd, muM: mu + Math.log(this.MALE_RATIO), sdM: Math.sqrt(sd * sd + this.MALE_RATIO_SD ** 2) };
+    return { sp, mu, sd, muM: mu + Math.log(sp.maleRatio ?? this.MALE_RATIO), sdM: Math.sqrt(sd * sd + this.MALE_RATIO_SD ** 2) };
   }
 
   // Species parameters for the context: at ctx.tempC ± ctx.tempSD when both are
@@ -1063,16 +1080,24 @@ class MosquitoClassifier {
   }
 
   // The identification fields of a Detection from a (non-empty) posterior.
-  // Taxonomic level: 'species' when one species is confident enough,
-  // otherwise 'genus' — and then `species` is the most probable species
+  // Taxonomic level — THE claims rule (docs/CATALOGUE.md §5; every consumer,
+  // e.g. the app's upload gate and History, reads this field, never its own
+  // threshold): 'species' when the top species posterior reaches SPECIES_P;
+  // else 'genus' when the top genus posterior reaches GENUS_P; else
+  // 'presence' (a mosquito, not identified). A null threshold is never
+  // reached. Below species level, `species` is the most probable species
   // WITHIN the most probable genus, so species.genus === genus and the UI can
-  // show "Aedes sp." with the posterior candidates.
+  // show the candidates the wingbeat is consistent with.
+  static claimLevel(spP, genusP, cfg) {
+    const reach = (p, th) => typeof th === 'number' && Number.isFinite(th) && p >= th;
+    return reach(spP, cfg.SPECIES_P) ? 'species' : reach(genusP, cfg.GENUS_P) ? 'genus' : 'presence';
+  }
   _identification(post) {
     const top = post.post[0], sp = top.sp;
     const gTop = post.genus[0];
-    const taxonLevel = top.p >= this.cfg.SPECIES_P ? 'species' : 'genus';
+    const taxonLevel = MosquitoClassifier.claimLevel(top.p, gTop ? gTop.p : 0, this.cfg);
     let spOut = sp;
-    if (taxonLevel === 'genus' && gTop && gTop.genus !== sp.genus) spOut = post.post.find(o => o.sp.genus === gTop.genus).sp;
+    if (taxonLevel !== 'species' && gTop && gTop.genus !== sp.genus) spOut = post.post.find(o => o.sp.genus === gTop.genus).sp;
     const genusP = (post.genus.find(g => g.genus === spOut.genus) || { p: 0 }).p;
     return {
       species: spOut, genus: spOut.genus, taxonLevel, genusP,

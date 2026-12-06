@@ -127,10 +127,14 @@ test('app reaches the real server: failover, heartbeat, upload, diagnostics, out
     const h1 = await getJSON(`${live}/health`);
     assert.ok(h1.unique_devices >= 1, `server never saw the device: ${JSON.stringify(h1)}`);
 
-    // 2. A confirmed find travels the real upload path and is stored.
+    // 2. A confirmed find travels the real upload path and is stored. Only a
+    //    species-level find is ever sent (FederatedLearningClient.speciesLevel).
+    //    This build claims no species (docs/CATALOGUE.md), so the find is one
+    //    as a build that does would report it; no classifier is running, so
+    //    the client publishes the find's own fields (_publicIdentification).
     await page.evaluate(() => {
       const sp = SPECIES_DB.find(s => s.id === 'culex');
-      window._app.fedClient.reportDetection({ species: sp, confidence: 0.9, frequency: 455, f0: 455 });
+      window._app.fedClient.reportDetection({ species: sp, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455 });
     });
     await until(() => getJSON(`${live}/health`).then(h => h.total_detections === 1), 15000, 'detection stored');
     // The server stores before the browser handles the ack, so wait for the dequeue.
@@ -155,7 +159,7 @@ test('app reaches the real server: failover, heartbeat, upload, diagnostics, out
     // within RECENT_WINDOW into the earlier record instead of counting it.)
     await page.evaluate(() => {
       const sp = SPECIES_DB.find(s => s.id === 'aedes_aegypti');
-      window._app.fedClient.reportDetection({ species: sp, confidence: 0.9, frequency: 610, f0: 610 });
+      window._app.fedClient.reportDetection({ species: sp, taxonLevel: 'species', confidence: 0.9, frequency: 610, f0: 610 });
     });
     assert.equal((await bounced).status(), 404);
     await until(() => page.evaluate(() => !window._app.fedClient._flushing), 5000, 'flush to settle');

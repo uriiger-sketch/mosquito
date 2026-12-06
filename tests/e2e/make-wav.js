@@ -100,23 +100,27 @@ function writeWav(file, x) {
 const add = (a, b) => { for (let i = 0; i < a.length; i++) a[i] += b[i]; return a; };
 
 // Fixtures: name → { build(len, R), expect, f0?, loc? }. 30 s loops.
+// expect: 'mosquito' (must be detected) or 'none' (must not).
 // Mosquito individuals are deliberately OFF the catalogue centre frequency
 // (real wingbeat f0 varies by individual, size and temperature), so a detector
 // that reports the catalogue value instead of measuring fails the f0 check.
+// Their pitches span the catalogue: 293 Hz (Toxorhynchites' range), 418 and
+// 464 Hz (where Culex, Anopheles and Aedes colonies overlap), 628 Hz (Aedes
+// and Cx. pipiens). They are named by pitch, not by genus: this build names
+// neither a species nor a genus (docs/CATALOGUE.md), so every one of them must
+// be reported at presence level (tests/e2e/detection.e2e.js).
 // Adversaries run with NO location, i.e. every species enabled — the strictest
 // false-alarm setting.
 const BANGKOK = { lat: 13.75, lng: 100.5 }, ACCRA = { lat: 5.6, lng: -0.19 };
 const FIXTURES = {
   'quiet-room':     { expect: 'none', build: (n, R) => pinkNoise(n, 0.003, R) },
-  'aedes-628':      { expect: 'Aedes', f0: 628, loc: BANGKOK,
+  'mosquito-628':   { expect: 'mosquito', f0: 628, loc: BANGKOK,
                       build: (n, R) => add(pinkNoise(n, 0.003, R), mosquito(n, 628, 0.02, R)) },
-  'anopheles-418':  { expect: 'Anopheles', f0: 418, loc: ACCRA,
+  'mosquito-418':   { expect: 'mosquito', f0: 418, loc: ACCRA,
                       build: (n, R) => add(pinkNoise(n, 0.003, R), mosquito(n, 418, 0.02, R)) },
-  'culex-464':      { expect: 'Culex', f0: 464, loc: BANGKOK,
+  'mosquito-464':   { expect: 'mosquito', f0: 464, loc: BANGKOK,
                       build: (n, R) => add(pinkNoise(n, 0.003, R), mosquito(n, 464, 0.02, R)) },
-  // Far from every other catalogued species: identification is species-level,
-  // so this fixture also exercises the publish-to-map path.
-  'toxorhynchites-293': { expect: 'Toxorhynchites', f0: 293, loc: BANGKOK,
+  'mosquito-293':   { expect: 'mosquito', f0: 293, loc: BANGKOK,
                       build: (n, R) => add(pinkNoise(n, 0.003, R), mosquito(n, 293, 0.02, R)) },
   'fan-420':        { expect: 'none', build: (n, R) => add(pinkNoise(n, 0.003, R), machine(n, 420, 0.01)) },
   'speech':         { expect: 'none', build: (n, R) => add(pinkNoise(n, 0.003, R), speech(n, 0.02, R)) },

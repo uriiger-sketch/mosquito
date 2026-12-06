@@ -2,18 +2,22 @@
 
 **Turn a phone into a mosquito detector.** MosquitoNet listens through the
 microphone for the wingbeat tone of mosquitoes (≈ 290–730 Hz plus harmonics),
-tells you when a mosquito is probably in the room, and adds an anonymised
-detection to a global map (with a coarsened location, if the user allows
-location). It also shows which catalogued species the measured wingbeat is
-*consistent with* — labelled unconfirmed, because sound alone cannot reliably
-tell species or sex (see [What sound can and cannot tell you](#what-sound-can-and-cannot-tell-you)).
+and tells you when a mosquito is probably in the room. It also shows which
+catalogued species the measured wingbeat is *consistent with*, labelled
+unconfirmed: tested on recordings from other labs, the wingbeat could not tell
+the species, or even the genus, better than chance, so the app names neither
+(see [What sound can and cannot tell you](#what-sound-can-and-cannot-tell-you)).
+Detections identified to species are added anonymously to a global map (with a
+coarsened location, if the user allows location); this version identifies
+none, so it adds none.
 
 - Installable PWA, no app store, no account. Works offline once loaded.
 - All audio analysis runs on the device. **No audio is ever recorded or uploaded.**
 - A catalogue of 12 species — the main malaria (*Anopheles*), dengue/Zika
   (*Aedes*) and West Nile (*Culex*) vectors among them — used as hypotheses for
   the measured wingbeat, with location-aware priors and local names; never as
-  a confirmed identification.
+  an identification. Six are refit to public lab recordings
+  ([`docs/CATALOGUE.md`](docs/CATALOGUE.md)).
 - A screening and awareness tool, not a replacement for traps or professional
   surveillance.
 
@@ -28,19 +32,23 @@ Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosqui
   room. Further away, or with fans, music, TV or traffic, it misses mosquitoes
   or raises false alarms, and other small insects (e.g. non-biting midges) can
   sound the same.
-- **Species and sex** from the wingbeat alone are **not reliable**. Wingbeat
-  frequency depends on temperature, on the individual, on sex (males beat
-  faster) and on physiological state (age, feeding, circadian rhythm), with
-  large variation left unexplained; the species' ranges overlap. A male
-  *Culex* can be indistinguishable from a female *Aedes*, and real recordings do
-  not always sit where the literature puts a species. With many vector species
-  from several genera, a guess from pitch alone can be little better than
-  chance.
-- So the app leads with presence and the measured wingbeat, and shows the
-  species only as "consistent with: …" with their posterior probabilities,
-  marked **unconfirmed**; disease information is conditional ("If this is
-  *Aedes aegypti*, it can carry …"). History exports carry
-  `identification: acoustic_unconfirmed` on every record.
+- **Species, genus and sex** cannot be told from the wingbeat alone. Wingbeat
+  frequency depends on temperature, on the individual, on the colony, on sex
+  (males beat 1.4–1.6× faster) and on physiological state (age, feeding,
+  circadian rhythm); the species' ranges overlap. A male *Culex* can be
+  indistinguishable from a female *Aedes*, and colonies of one species recorded
+  in different labs differ by as much as species do. Tested on held-out sites
+  of public lab recordings, the identifier was no better than chance for the
+  genus or the species, and none of the 186 species it would have named was
+  right ([`docs/CATALOGUE.md`](docs/CATALOGUE.md)).
+- So the app names neither. It leads with presence and the measured wingbeat,
+  shows the species only as "consistent with: …" with their posterior
+  probabilities, marked **unconfirmed**, and says plainly that sound can't tell
+  the species or the genus ("Genus uncertain: …" when the candidates span
+  genera). Disease information appears only for a claimed level, as a
+  conditional ("If this is *Aedes aegypti*, it can carry …"); this version
+  claims none. History exports carry `identification: acoustic_unconfirmed`
+  and `taxon_level: presence` on every record.
 - MosquitoNet is a **screening and awareness tool**. It does not replace traps,
   specimen identification or professional vector surveillance.
 - Measured performance on real recordings, including the failures:
@@ -67,14 +75,18 @@ Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosqui
    location priors and a mild time-of-day prior.
    The app shows the leading candidates (and genera) with their probabilities
    as "Consistent with: …", always labelled unconfirmed — a hypothesis, not an
-   identification (see above).
+   identification (see above). One claims rule
+   (`MosquitoClassifier.claimLevel`) decides whether a result names a species,
+   a genus or only presence; its thresholds are set by nested grouped
+   cross-validation against a pre-stated target (80 % precision at 5 %
+   coverage, on held-out sites), and since no level met it, both are off.
 4. **Confidence** — `confidence` is a calibrated probability that the track
    is a real mosquito (logistic model; Brier 0.044, ECE 0.058 on the
    synthetic test split). It sets the headline: from 50 % "Possible mosquito",
    from 70 % "Mosquito detected" (below 50 % it is a candidate, shown as
-   "checking", and not counted). Finds ≥ 70 % are confident — shared to the
-   map, and one training step for the shared model, whose update is sent after
-   each one.
+   "checking", and not counted). Finds ≥ 70 % are confident — shared with the
+   map if identified to species (none in this version), and one training step
+   for the shared model, whose update is sent after each one.
 
 The engine ⇄ UI contract is documented at the top of `js/detector.js`.
 
@@ -119,6 +131,13 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   recordings): the default sensitivity detects **12.8 %** (95 %: 5.9–20.0) of
   labelled episodes vs 4.3 % for the previous engine; sensitivity 2 detects
   **37.2 %** (25.4–47.4).
+- **Identification**, on public lab-colony recordings (HumBugDB, Abuzz,
+  BioDCASE), whole sites held out, no location
+  ([`docs/CATALOGUE.md`](docs/CATALOGUE.md)): genus balanced accuracy
+  **31.9 %** (95 %: 5.8–41.1) and **33.3 %** (32.0–33.7) in the two bodies of
+  data, against 33.3 % chance; species 2.4 % and 20.5 %, against 16.7 %. The
+  earlier rule named a species for 186 of these clips and was right for none.
+  So the app now claims neither a species nor a genus.
 - Those cage recordings are dominated by **male** Culex (≈ 640 Hz, which a
   wingbeat alone cannot tell from a female *Aedes*). The identifier now models
   male wingbeats for every species and tells the user when a detection is
@@ -139,8 +158,12 @@ the HumBug group pointed out is optimistic; the old figures are kept in
 ## Privacy
 
 - No audio leaves the device; there is no account.
-- A confident detection carries the best-matching species/genus (acoustic,
-  unconfirmed), confidence, wingbeat frequency and a location **snapped to a
+- **This version uploads no detections**: only detections identified to
+  species are uploaded, and it identifies none (docs/CATALOGUE.md §6 has the
+  numbers, and a design for publishing presence-level rows instead). What
+  follows describes an uploaded detection.
+- A confident species-level detection carries the species and genus
+  (acoustic, unconfirmed), confidence, wingbeat frequency and a location **snapped to a
   fixed ~2 km grid and moved by a secret per-device offset of up to ~1.5 km**,
   so many reports from home never average back to the
   home — not even across wiped browser storage, except that a home within a few

@@ -77,8 +77,8 @@ test('built site served by the backend: CSP-clean, same-origin API, detection, s
     env: { ...process.env, SITE_RUN: '7', SITE_SHA: '0123456789abcdef0123456789abcdef01234567', SERVER_URLS: origin },
   });
   const base = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/^const APP_VERSION = '(\d+\.\d+)\.\d+';$/m)[1];
-  const wav = path.join(tmp, 'aedes.wav');
-  writeWav(wav, FIXTURES['aedes-628'].build(30 * SR, rng(628)));
+  const wav = path.join(tmp, 'mosquito.wav');
+  writeWav(wav, FIXTURES['mosquito-628'].build(30 * SR, rng(628)));
 
   const log = [];
   const proc = spawn(PY, ['federated_server.py'], {
@@ -97,12 +97,12 @@ test('built site served by the backend: CSP-clean, same-origin API, detection, s
     ] });
     const ctx = await browser.newContext({                   // service workers allowed here
       viewport: { width: 390, height: 844 }, permissions: ['microphone', 'geolocation'],
-      geolocation: { latitude: FIXTURES['aedes-628'].loc.lat, longitude: FIXTURES['aedes-628'].loc.lng },
+      geolocation: { latitude: FIXTURES['mosquito-628'].loc.lat, longitude: FIXTURES['mosquito-628'].loc.lng },
     });
     await isolateNetwork(ctx);
-    // The detection below asserts a species: pin the room temperature and the
-    // clock it depends on (run-app.js), or the result depends on the date.
-    await pinContext(ctx, { roomTempC: PINNED_ROOM_C, clockAt: nightAt(FIXTURES['aedes-628'].loc.lng) });
+    // The detection below asserts the temperature it was identified at: pin
+    // the room temperature and the clock (run-app.js), or it depends on the date.
+    await pinContext(ctx, { roomTempC: PINNED_ROOM_C, clockAt: nightAt(FIXTURES['mosquito-628'].loc.lng) });
     await ctx.addInitScript(() => {
       window.__csp = [];
       document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
@@ -132,12 +132,14 @@ test('built site served by the backend: CSP-clean, same-origin API, detection, s
     await page.waitForFunction(() => document.querySelector('#net-pill').dataset.net === 'online', null, { timeout: 15000 });
 
     await page.evaluate(() => (window._app.startFromGesture || window._app.startListening).call(window._app));
-    const aedes = await until(() => page.evaluate(() => {
+    // A mosquito, at presence level (this build names neither species nor
+    // genus: docs/CATALOGUE.md), identified at the pinned room temperature.
+    const heard = await until(() => page.evaluate(() => {
       const s = window._app.classifier && window._app.classifier.getState();
-      const d = s && s.detections.find(x => x.genus === 'Aedes');
-      return d && { genus: d.genus, tempC: d.tempC, tempSource: d.tempSource };
-    }), 40000, 'an Aedes detection');
-    assert.deepEqual(aedes, { genus: 'Aedes', tempC: PINNED_ROOM_C, tempSource: 'manual' });
+      const d = s && s.detections[0];
+      return d && { level: d.taxonLevel, tempC: d.tempC, tempSource: d.tempSource };
+    }), 40000, 'a mosquito detection');
+    assert.deepEqual(heard, { level: 'presence', tempC: PINNED_ROOM_C, tempSource: 'manual' });
 
     // ── Admin session ──────────────────────────────────────────────────────
     await page.click('#tab-about');

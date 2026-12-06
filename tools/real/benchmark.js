@@ -117,7 +117,8 @@ function identifier() {
   const id = (f0, lat, lng) => {
     const p = model.posterior(f0, { disabled: new Set(), lat, lng, tod: null });
     return { sp: p.post[0].id, spP: p.post[0].p, genus: p.genus[0].genus, genusP: p.genus[0].p, maleP: p.maleP, zMin: p.zMin,
-      reportable: f0 >= cfg.F_LO && f0 <= cfg.F_HI && p.zMin <= 3.5, named: p.post[0].p >= cfg.SPECIES_P };
+      reportable: f0 >= cfg.F_LO && f0 <= cfg.F_HI && p.zMin <= 3.5,
+      named: eng.MosquitoClassifier.claimLevel(p.post[0].p, p.genus[0].p, cfg) === 'species' };
   };
   return { eng, model, cfg, id };
 }
@@ -233,7 +234,7 @@ function evaluateSet(set, items, idf, B, say) {
   res.reportable = rep.length / withF0.length; res.named = named.length / withF0.length;
   const g = withF0.filter(it => it.genus), gRep = g.filter(it => it.idNone.reportable);
   res.genusAccReportable = gRep.length ? gRep.filter(it => it.idNone.genus === it.genus).length / gRep.length : NaN;
-  say(`\nReportable by the app (f0 in ${idf.cfg.F_LO}–${idf.cfg.F_HI} Hz and zMin ≤ 3.5): ${pct(res.reportable)} % of clips; genus accuracy among them (no location) ${pct(res.genusAccReportable)} %. A species would be NAMED (posterior ≥ ${idf.cfg.SPECIES_P}) for ${pct(res.named)} % of clips.`);
+  say(`\nReportable by the app (f0 in ${idf.cfg.F_LO}–${idf.cfg.F_HI} Hz and zMin ≤ 3.5): ${pct(res.reportable)} % of clips; genus accuracy among them (no location) ${pct(res.genusAccReportable)} %. A species would be NAMED (the claims rule, MosquitoClassifier.claimLevel: species posterior ≥ ${idf.cfg.SPECIES_P ?? "never"}) for ${pct(res.named)} % of clips.`);
   // Per-site table.
   say('\n| site | clips | recordings | genus acc. (location) | genus acc. (none) | genera present | catalogue-species acc. (none) | f0 median [IQR] Hz |');
   say('|---|---:|---:|---:|---:|---|---:|---|');
@@ -360,22 +361,20 @@ function checkSplits(items) {
   }
 }
 
-async function main() {
-  if (args[0] === '--worker') return worker(args[1], opt('--datasets', DEFAULT_SETS.join(',')).split(','));
-  const names = opt('--datasets', DEFAULT_SETS.join(',')).split(',');
-  const jobs = Math.max(1, Math.min(2, +opt('--jobs', 2)));
-  const B = +opt('--boot', 2000);
+// The benchmark's items with their f0: the datasets named, grouped as
+// splits.js groups them, optionally capped per dataset × label × sex × site
+// (seeded, for very large sets such as BioDCASE: 265,652 clips in one domain;
+// cap 0 = every clip; `capped` limits the cap to the named datasets), and
+// measured once (the f0 cache, --cache). Also used by tools/real/catalogue-fit.js,
+// so both tools score exactly the same clips.
+async function prepareItems({ names = DEFAULT_SETS, cap = 0, capped = null, jobs = 2 } = {}) {
   const loaded = D.loadItems(names), notes = loaded.notes;
   checkSplits(loaded.items);
-  // Optional cap per dataset × label × sex × site (seeded), for very large sets
-  // such as BioDCASE (265,652 clips in one domain); 0 = every clip.
-  // --cap-datasets limits it to the named datasets (default: all).
-  const cap = +opt('--max-per-stratum', 0);
-  const capped = new Set(opt('--cap-datasets', names.join(',')).split(','));
+  const capSet = new Set(capped || names);
   let items = loaded.items;
   if (cap > 0) {
     const R = require('../lib/dsp').rng(20261206), by = new Map();
-    for (const it of items) { const k = capped.has(it.dataset) ? `${it.dataset}|${it.label}|${it.sex}|${it.site}` : `all:${it.id}`; if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
+    for (const it of items) { const k = capSet.has(it.dataset) ? `${it.dataset}|${it.label}|${it.sex}|${it.site}` : `all:${it.id}`; if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
     const keep = new Set();
     for (const v of by.values()) {
       const a = v.slice();
@@ -384,13 +383,23 @@ async function main() {
     }
     const before = items.length;
     items = items.filter(it => keep.has(it));
-    notes.push(`--max-per-stratum ${cap} (${[...capped].join(', ')}): ${items.length} of ${before} clips kept (seeded random subset per dataset × species × sex × site)`);
+    notes.push(`--max-per-stratum ${cap} (${[...capSet].join(', ')}): ${items.length} of ${before} clips kept (seeded random subset per dataset × species × sex × site)`);
   }
+  await measureAll(items, names, jobs);
+  return { items, notes };
+}
+
+async function main() {
+  if (args[0] === '--worker') return worker(args[1], opt('--datasets', DEFAULT_SETS.join(',')).split(','));
+  const names = opt('--datasets', DEFAULT_SETS.join(',')).split(',');
+  const jobs = Math.max(1, Math.min(2, +opt('--jobs', 2)));
+  const B = +opt('--boot', 2000);
+  const { items, notes } = await prepareItems({ names, jobs, cap: +opt('--max-per-stratum', 0),
+    capped: opt('--cap-datasets', names.join(',')).split(',') });
   const say = (...a) => console.log(a.join(' '));
   say('# Identifier benchmark — tools/real/benchmark.js\n');
   say(`f0 method version ${VERSION}; tonal-frame thresholds: ${JSON.stringify(F.TONAL)}\n`);
   for (const n of notes) say(`- ${n}`);
-  await measureAll(items, names, jobs);
   const idf = identifier();
   const has = (d) => items.some(it => it.dataset === d);
   // BioDCASE is built from recordings that may also be in HumBugDB/Abuzz and its
@@ -441,4 +450,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = { measure, buckets, evaluateSet, distributions, catalogueScore, fittedScore, VERSION };
+module.exports = { measure, buckets, evaluateSet, distributions, catalogueScore, fittedScore, prepareItems, DEFAULT_SETS, VERSION };
