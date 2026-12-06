@@ -52,7 +52,7 @@ function page() {
     crypto: globalThis.crypto, Math, JSON, Date, Number, Array, Uint8Array, Uint32Array, parseFloat, String, Error,
     console: { log() {}, warn: (...a) => ctx.warnings.push(a.join(' ')) },
     setTimeout() {}, clearTimeout() {}, fetchWithTimeout() {}, XMLHttpRequest: function () {},
-    window: { _app: null, SERVER_URL: '' }, APP_VERSION: '3.1.0',
+    window: { _app: null, SERVER_URL: '' }, APP_VERSION: '3.2.0',
     $: (sel) => dom[sel] || el(), setHidden() {}, setText: (e, t) => { e.text = t; },
     WINGBEAT_MODEL: eng.WINGBEAT_MODEL, SPECIES_DB: eng.SPECIES_DB, getNativeSpecies: eng.getNativeSpecies,
     pickRoomTemperature: C.pickRoomTemperature, validRoomTemp: C.validRoomTemp, roundRoomTemp: C.roundRoomTemp,

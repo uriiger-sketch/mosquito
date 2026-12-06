@@ -29,7 +29,7 @@ function harness() {
     crypto: globalThis.crypto, console: { log() {}, warn() {} }, Math, JSON, Date, Number, Array,
     Uint8Array, Uint32Array, parseFloat, setTimeout() {}, clearTimeout() {},
     window: { _app: { deviceLat: HOME[0], deviceLng: HOME[1] }, SERVER_URL: '' },
-    APP_VERSION: '3.1.0', fetchWithTimeout() {}, XMLHttpRequest: function () {},
+    APP_VERSION: '3.2.0', fetchWithTimeout() {}, XMLHttpRequest: function () {},
   };
   vm.createContext(ctx);
   vm.runInContext(`${src[0]}\nthis.FederatedLearningClient = FederatedLearningClient;`, ctx);
