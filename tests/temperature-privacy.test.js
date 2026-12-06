@@ -9,11 +9,12 @@
 //  • a MANUAL reading never shapes the published identification: species,
 //    genus and posterior are recomputed without it, while the device keeps the
 //    temperature-conditioned result (FederatedLearningClient._publicIdentification);
-//  • only a species-level public identification is uploaded, whatever the
-//    temperature source (the device's own rule, FederatedLearningClient.speciesLevel):
-//    a manual reading can decide whether a row is sent, never what it says;
-//    for Auto and the default nothing changes (the public identification IS
-//    the device's);
+//  • a row is published at the level of its PUBLIC identification
+//    (FederatedLearningClient.publicRow): a species row only where that names a
+//    species (FederatedLearningClient.speciesLevel), else a presence row with no
+//    taxon at all — whatever the device's own result and temperature source, so
+//    a manual reading decides neither whether a row is sent nor what it says;
+//    for Auto and the default the public identification IS the device's;
 //  • with no shared point the public identification uses no location, no time
 //    of day and no native-species list: only the user's own species toggles;
 //  • a manual reading is kept and shared to 0.5 °C (App.settingsFrom,
@@ -23,13 +24,15 @@
 //
 // The claims policy. This build claims no species and no genus (SPECIES_P and
 // GENUS_P null: no threshold met the held-out target, docs/CATALOGUE.md), so
-// no detection is species-level and nothing is uploaded — the first test
-// checks exactly that. The others guard the upload path for any build that
-// does claim species: they run the engine with the earlier claims rule
-// (CLAIMS: species at posterior ≥ 0.6, else genus), so species-level
-// detections exist, and check that the rules above hold for them. The f0s and
-// rooms are chosen so each test's precondition holds in the refit catalogue
-// (each asserts its own precondition, "else this test proves nothing").
+// no detection is species-level and every confident one is uploaded as a
+// presence row — the "shipped claims policy" test checks exactly that
+// (tests/presence-privacy.test.js has the rest of the presence rules). The
+// others guard the species path for any build that does claim species: they
+// run the engine with the earlier claims rule (CLAIMS: species at posterior
+// ≥ 0.6, else genus), so species-level detections exist, and check that the
+// rules above hold for them. The f0s and rooms are chosen so each test's
+// precondition holds in the refit catalogue (each asserts its own
+// precondition, "else this test proves nothing").
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -155,6 +158,12 @@ function named(post, clf) {
   if (top.p >= clf.cfg.SPECIES_P) return top.sp;
   return post.post.find(o => o.sp.genus === post.genus[0].genus).sp;
 }
+// Taxon fields: a presence row carries none of them.
+const TAXON = ['species', 'speciesName', 'name', 'disease', 'risk', 'asymptomatic', 'genus', 'posterior'];
+// A row without what differs between two reports of the same find anyway:
+// the event id, the time, the per-report jitter, and the private temperature.
+const publicPart = (p) => p && JSON.stringify(Object.fromEntries(Object.entries(p)
+  .filter(([k]) => !['eventId', 'ts', 'lat', 'lng', 'tempC', 'tempSource'].includes(k)).sort()));
 // Report from a fresh client on an empty queue. p: the row as it goes on the
 // wire, or null when the client withheld it.
 function queue(P, clf, det) {
@@ -204,11 +213,13 @@ test('manual room temperature: the published identification is computed without 
   }
 });
 
-test('manual room temperature: a detection whose public identification is only genus-level is not sent', () => {
+test('manual room temperature: a detection whose public identification is not species-level is sent as a presence row, never as a species', () => {
   // 440 Hz in a 34 °C room: Cx. quinquefasciatus on the device (species-level
-  // with CLAIMS, so the app reports it), but without the reading the best
-  // match is below SPECIES_P. Sent, it would name a species the public data
-  // cannot support, and mark its row as coming from a phone with a manual reading.
+  // with CLAIMS), but without the reading the best match is below SPECIES_P.
+  // Sent as a species, it would name one the public data cannot support, and
+  // mark its row as coming from a phone with a manual reading. It goes as the
+  // row its public identification makes: presence, the row a phone without the
+  // reading sends for the same sound.
   const P = page();
   const sp = new P.FederatedLearningClient().sharedPoint(...BKK);
   const { clf, det } = detect([34, 1, 'manual'], { lat: sp.lat, lng: sp.lng }, 440);
@@ -219,10 +230,17 @@ test('manual room temperature: a detection whose public identification is only g
   assert.ok(pub.posterior[0].p < clf.cfg.SPECIES_P);
   const before = JSON.stringify(det);
   const { sent, p } = queue(P, clf, det);
-  assert.deepEqual([sent, p], [false, null]);
+  assert.ok(sent);
+  assert.equal(p.level, 'presence');
+  for (const k of TAXON) assert.ok(!(k in p), `a presence row carries no "${k}"`);
+  assert.deepEqual([p.f0, p.frequency, p.confidence, p.tempC, p.tempSource], [+det.f0.toFixed(1), +det.f0.toFixed(1), 0.9, 34, 'manual']);
   assert.equal(JSON.stringify(det), before, 'the detection itself is untouched (History and exports keep it)');
-  // Withheld: the grid cell a report would store is not stored either.
-  assert.equal(JSON.parse(P.localStorage.getItem('mosquitonet_loc_offset')).cell, undefined);
+  // Queued: the grid cell moves with it.
+  assert.ok(JSON.parse(P.localStorage.getItem('mosquitonet_loc_offset')).cell);
+  // Without the reading (the default), the same sound sends the same row.
+  clf.setTemperature(null);
+  const d0 = { ...det, ...clf.identify(det.f0, clf.context()), tempC: 26, tempSD: 3.5, tempSource: 'default' };
+  assert.equal(publicPart(queue(P, clf, d0).p), publicPart(p));
 });
 
 test('climate and default: the published identification IS the device\'s (both depend on shared data only)', () => {
@@ -231,21 +249,22 @@ test('climate and default: the published identification IS the device\'s (both d
   const at = { lat: sp.lat, lng: sp.lng };
   const room = climate.roomTemp(sp.lat, sp.lng, DATE);
   for (const temp of [[room.tempC, room.tempSD, 'climate'], undefined]) {
-    let sentN = 0;
+    let speciesN = 0;
     for (const f0 of [290, 320, 400, 455, 628]) {
       const { clf, det } = detect(temp, at, f0);
       const { sent, p } = queue(P, clf, det);
       assert.equal(det.tempSource, temp ? 'climate' : 'default');
-      // Sent exactly when the device names a species (the app's own rule): the
-      // rows Auto and the default upload are the ones they always did.
-      assert.equal(sent, P.FederatedLearningClient.speciesLevel(det), `${f0} Hz`);
-      if (!sent) continue;
-      sentN++;
+      // Every find is sent; as a species exactly when the device names one:
+      // the species rows Auto and the default upload are the ones they always did.
+      assert.ok(sent, `${f0} Hz`);
+      assert.equal(p.level, P.FederatedLearningClient.speciesLevel(det) ? 'species' : 'presence', `${f0} Hz`);
+      if (p.level !== 'species') { for (const k of TAXON) assert.ok(!(k in p), `${f0} Hz: ${k}`); continue; }
+      speciesN++;
       assert.deepEqual(p.posterior, top3(det.posterior));
       assert.equal(p.species, det.species.id);
       assert.equal(p.genus, det.genus);
     }
-    assert.ok(sentN > 0, 'no species-level detection: this test proves nothing');
+    assert.ok(speciesN > 0, 'no species-level detection: this test proves nothing');
   }
 });
 
@@ -261,7 +280,7 @@ test('nothing shared (storage blocked): no location, and an identification that 
     const pub = clf.model.posterior(det.f0, { disabled: new Set(), lat: null, lng: null, tod: null });
     if (!published) {
       assert.ok(pub.post[0].p < clf.cfg.SPECIES_P);
-      assert.equal(p, null, `${f0} Hz: a genus-level public identification is not sent`);
+      assert.equal(p, null, `${f0} Hz: not species-level, and a presence row needs a shared location`);
       continue;
     }
     assert.ok(p, `${f0} Hz: sent`);
@@ -317,59 +336,80 @@ function send(a, det) {
 const content = (p) => p && JSON.stringify([p.species, p.genus, p.posterior, p.risk, p.disease, p.speciesName, p.asymptomatic]);
 const ROME = [41.9, 12.5], MIAMI = [25.77, -80.19];
 
-test('the shipped claims policy: no detection is species-level, so nothing is uploaded, whatever the room, place or pitch', () => {
+test('the shipped claims policy: no detection is species-level, so every one is uploaded as a presence row with no taxon, whatever the room, place or pitch', () => {
   const cfg = new eng.MosquitoClassifier({}).cfg;
   assert.deepEqual([cfg.SPECIES_P, cfg.GENUS_P], [null, null], 'this build claims neither level (docs/CATALOGUE.md)');
-  // Through the audio path: a real detection is presence-level and not queued.
+  // Through the audio path: a real detection is presence-level and queued as
+  // a presence row.
   const P0 = page();
   const sp = new P0.FederatedLearningClient().sharedPoint(...BKK);
   for (const [f0, temp] of [[290, undefined], [320, [16, 1, 'manual']], [440, [34, 1, 'manual']], [628, undefined]]) {
     const { clf, det } = detect(temp, { lat: sp.lat, lng: sp.lng }, f0, null);
     assert.equal(det.taxonLevel, 'presence', `${f0} Hz`);
     assert.ok(!P0.FederatedLearningClient.speciesLevel(det));
-    assert.deepEqual(queue(P0, clf, det), { sent: false, p: null }, `${f0} Hz`);
+    const { sent, p } = queue(P0, clf, det);
+    assert.ok(sent, `${f0} Hz`);
+    assert.equal(p.level, 'presence');
+    for (const k of TAXON) assert.ok(!(k in p), `${f0} Hz: a presence row carries no "${k}"`);
   }
-  // Every pitch, room, time of day and place an app could be in.
+  // Every pitch, room, time of day and place an app could be in: a presence
+  // row, and the same row whatever the room temperature.
   for (const loc of [BKK, [41.9, 12.5], [25.77, -80.19], [5.6, -0.19]]) {
     const { P, a, clf } = located(...loc, { claims: null });
     for (const tod of ['night', 'day', 'none']) {
       clf.setTimeOfDay(tod);
+      const rows = new Map();
       for (const T of [null, 18, 26, 34]) {
         a.settings = T === null ? { tempMode: 'auto', tempC: null } : { tempMode: 'manual', tempC: T };
         a.applyTemperature();
         for (let f0 = 250; f0 <= 900; f0 += 5) {
           const d = deviceDetection(clf, f0);
           assert.equal(d.taxonLevel, 'presence', `${loc} ${tod} ${T} ${f0} Hz`);
-          assert.equal(send(a, d), null);
+          const p = send(a, d);
+          assert.equal(p.level, 'presence');
+          for (const k of TAXON) assert.ok(!(k in p), `${loc} ${tod} ${T} ${f0} Hz: ${k}`);
+          if (rows.has(f0)) assert.equal(publicPart(p), rows.get(f0), `${loc} ${tod} ${T} ${f0} Hz`);
+          else rows.set(f0, publicPart(p));
         }
       }
     }
   }
 });
 
-test('manual readings from 22 to 30 °C: every uploaded row is species-level, and the reading never changes what it says', () => {
+test('manual readings from 22 to 30 °C never decide whether a row is sent or what it says: a species row where the public identification names one, else presence', () => {
   for (const loc of [BKK, ROME]) {
     const { P, a, clf } = located(...loc);
-    const rows = new Map();                            // f0 → what every reading that sends it publishes
-    let sent = 0, withheld = 0;
+    const rows = new Map();                            // f0 → what every reading publishes
+    let species = 0, presence = 0, devSpeciesPubNot = 0, pubSpeciesDevNot = 0;
     for (let T = 22; T <= 30; T += 0.5) {
       a.settings.tempMode = 'manual'; a.settings.tempC = T; a.applyTemperature();
       for (let f0 = 250; f0 <= 800; f0 += 5) {
         const d = deviceDetection(clf, f0);
         assert.equal(d.tempSource, 'manual');
-        if (!P.FederatedLearningClient.speciesLevel(d)) continue;     // the app reports only these
-        const p = send(a, d);
+        const p = send(a, d);                          // the app reports every confident find
+        assert.ok(p, `${f0} Hz at ${T} °C: not sent`);
         const pub = clf.identify(f0, clf.context({ temperature: false }));
-        if (!p) { withheld++; assert.equal(pub.taxonLevel, 'genus', `${f0} Hz at ${T} °C`); continue; }
-        sent++;
-        assert.ok(p.posterior[0].p >= clf.cfg.SPECIES_P, `${f0} Hz at ${T} °C: top public p ${p.posterior[0].p}`);
-        assert.equal(p.posterior[0].id, p.species);
-        assert.equal(p.tempC, T);
-        if (rows.has(f0)) assert.equal(content(p), rows.get(f0), `${f0} Hz at ${T} °C`);
-        else rows.set(f0, content(p));
+        assert.equal(p.level, pub.taxonLevel === 'species' ? 'species' : 'presence', `${f0} Hz at ${T} °C`);
+        const dev = P.FederatedLearningClient.speciesLevel(d);
+        if (p.level === 'species') {
+          species++;
+          if (!dev) pubSpeciesDevNot++;
+          assert.ok(p.posterior[0].p >= clf.cfg.SPECIES_P, `${f0} Hz at ${T} °C: top public p ${p.posterior[0].p}`);
+          assert.equal(p.posterior[0].id, p.species);
+        } else {
+          presence++;
+          if (dev) devSpeciesPubNot++;
+          for (const k of TAXON) assert.ok(!(k in p), `${f0} Hz at ${T} °C: ${k}`);
+        }
+        assert.deepEqual([p.tempC, p.tempSource], [T, 'manual']);
+        if (rows.has(f0)) assert.equal(publicPart(p), rows.get(f0), `${f0} Hz at ${T} °C`);
+        else rows.set(f0, publicPart(p));
       }
     }
-    assert.ok(sent > 200 && withheld > 20, `${loc}: ${sent} sent, ${withheld} withheld`);
+    // Both kinds of row, and readings on which the device's own level differs
+    // from the published one both ways (else this test proves less).
+    assert.ok(species > 200 && presence > 20 && devSpeciesPubNot > 20 && pubSpeciesDevNot > 0,
+              `${loc}: ${species} species rows, ${presence} presence rows; device species/public not ${devSpeciesPubNot}, public species/device not ${pubSpeciesDevNot}`);
   }
 });
 

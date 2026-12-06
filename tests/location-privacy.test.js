@@ -201,16 +201,46 @@ test('room temperature: sent as the identification assumed it, to 0.5 °C; a cli
   delete app.climateRoomTemp;
 });
 
-test('only a species-level find is queued: a genus-, presence- or unlabelled one is not, and stores no grid cell', () => {
+test('a genus-, presence- or unlabelled find is queued as a presence row with no taxon; a withheld one stores no grid cell', () => {
+  // This harness has no engine, so the public identification is the find's
+  // own (FederatedLearningClient._publicIdentification): anything but
+  // species-level is published as presence — "a mosquito was heard here".
   const h = harness();
+  const TAXON = ['species', 'speciesName', 'name', 'disease', 'risk', 'asymptomatic', 'genus', 'posterior'];
   for (const taxonLevel of ['genus', 'presence', undefined, 'unknown']) {
     const fc = h.client();
-    const det = { species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 };
+    const det = { species: SPECIES, genus: 'Culex', posterior: [{ id: 'culex', p: 0.9 }], confidence: 0.9, frequency: 455, f0: 455,
+                  snr: 12.34, range: 'far', tempC: 22.5, tempSD: 1, tempSource: 'manual' };
     if (taxonLevel !== undefined) det.taxonLevel = taxonLevel;
-    assert.equal(fc.reportDetection(det), false, String(taxonLevel));
-    assert.equal(fc._loadQueue().length, 0, String(taxonLevel));
-    const off = h.ctx.localStorage.getItem('mosquitonet_loc_offset');
-    assert.ok(!off || JSON.parse(off).cell === undefined, `${taxonLevel}: a withheld find stores no grid cell`);
+    assert.equal(fc.reportDetection(det), true, String(taxonLevel));
+    const p = JSON.parse(JSON.stringify(fc._loadQueue().pop()));
+    assert.equal(p.level, 'presence', String(taxonLevel));
+    for (const k of TAXON) assert.ok(!(k in p), `${taxonLevel}: a presence row carries no "${k}"`);
+    assert.deepEqual(Object.keys(p).sort(), ['appVersion', 'confidence', 'deviceId', 'eventId', 'f0', 'frequency', 'lat', 'level',
+                                             'lng', 'range', 'snr', 'tempC', 'tempSource', 'ts'], String(taxonLevel));
+    assert.deepEqual([p.confidence, p.frequency, p.f0, p.snr, p.range, p.tempC, p.tempSource], [0.9, 455, 455, 12.3, 'far', 22.5, 'manual']);
+    // From the shared point, like any row; queued, so the grid cell moved with it.
+    const s = fc.sharedPoint(...HOME);
+    assert.ok(Math.abs(p.lat - s.lat) <= JIT + 1e-12, `${taxonLevel}: ${p.lat} vs ${s.lat}`);
+    assert.ok(JSON.parse(h.ctx.localStorage.getItem('mosquitonet_loc_offset')).cell, `${taxonLevel}: a queued row stores its grid cell`);
   }
+  // Withheld — a presence row with no shared location says nothing, and one
+  // without a wingbeat cannot be stored — and no grid cell is stored either.
+  const fc = h.client();
+  assert.equal(fc.reportDetection({ species: SPECIES, taxonLevel: 'presence', confidence: 0.9 }), false, 'no f0');
+  assert.equal(fc._loadQueue().length, 0);
+  const off = h.ctx.localStorage.getItem('mosquitonet_loc_offset');
+  assert.ok(!off || JSON.parse(off).cell === undefined, 'a withheld find stores no grid cell');
+  Object.assign(h.ctx.window._app, { deviceLat: null, deviceLng: null });
+  assert.equal(fc.reportDetection({ taxonLevel: 'presence', confidence: 0.9, frequency: 455, f0: 455 }), false, 'no location');
+  Object.assign(h.ctx.window._app, { deviceLat: HOME[0], deviceLng: HOME[1] });
+  h.ctx.storageBlocked = true;
+  try {
+    assert.equal(h.client().reportDetection({ taxonLevel: 'presence', confidence: 0.9, frequency: 455, f0: 455 }), false, 'no kept offset');
+  } finally { h.ctx.storageBlocked = false; }
+  // A species-level find is still a species row, with its taxon.
+  const sp = h.client();
+  sp.reportDetection({ species: SPECIES, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455 });
+  const q = JSON.parse(JSON.stringify(sp._loadQueue().pop()));
+  assert.deepEqual([q.level, q.species, q.speciesName, q.disease, q.risk], ['species', 'culex', 'Culex', 'West Nile', 'MEDIUM']);
 });
-
