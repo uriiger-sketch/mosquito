@@ -130,13 +130,14 @@ const MN_DSP = {
 };
 
 // Sensitivity levels 1 (most sensitive) … 5 (strictest).
-// BURST_*: the burst-accumulation path (see _burstDetection), operating points
-// measured on REAL recordings (tools/real; docs/REAL_DATA.md), held-out test
-// split. At the default level the strict intermittency rule (0.3 s of silence
-// at the pitch before a burst) keeps synthetic held notes/tones out and leaves
-// false alarms unchanged; levels 1–2 relax it to 0.1 s, which doubled
-// detections in real field recordings (29.8 → 64.6 events/h) for +1.8 false
-// alarms/h on real street/construction/speech audio.
+// BURST_*: the burst-accumulation path (see _burstDetection). Its operating
+// points were chosen on REAL recordings (tools/real; docs/REAL_DATA.md) using
+// the first half of every MozzBNN recording, so no MozzBNN figure is fully
+// held out for them. At the default level the strict intermittency rule (0.3 s
+// of silence at the pitch before a burst) keeps synthetic held notes/tones out;
+// levels 1–2 relax it to 0.1 s. Leaving each recording site out, field recall
+// is 9 % at level 3 and 25 % at level 2 (8 vs 21 false alarms/h on real
+// street/construction/speech audio).
 const MN_LEVELS = [
   { VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.1 },
   { VOTE_S: 1.5, VOTE_ON: 0.6,  Z_MOD: 2.0, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
