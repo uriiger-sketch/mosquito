@@ -4,6 +4,11 @@
  * file as the microphone. Exercises Web Audio capture, the AnalyserNode path,
  * the rAF analysis loop, the classifier, and the rendered UI together.
  *
+ * The identification also depends on the room temperature and the time of day,
+ * so these runs pin both (run-app.js: 26 °C set by hand, 23:00 local solar
+ * time on a fixed day); otherwise the species asserted would depend on the date
+ * and hour of the run (in Auto the app uses the local climate for today).
+ *
  *   npm run test:e2e            (needs Playwright + Chromium)
  */
 const test = require('node:test');
@@ -12,7 +17,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { FIXTURES, writeWav, SR, rng } = require('./make-wav');
-const { runApp } = require('./run-app');
+const { runApp, nightAt, PINNED_ROOM_C } = require('./run-app');
 
 const SECONDS = +(process.env.E2E_SECONDS || 18);
 const SETTLE_S = 5;                    // ignore calibration + vote warm-up
@@ -31,6 +36,7 @@ for (const [name, fx] of Object.entries(FIXTURES)) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       run = await runApp(wav, {
         seconds: SECONDS, lat: fx.loc ? fx.loc.lat : null, lng: fx.loc ? fx.loc.lng : null,
+        roomTempC: PINNED_ROOM_C, clockAt: nightAt(fx.loc ? fx.loc.lng : 0),
         onPage: async (page) => { uiText = await page.evaluate(() => document.body.innerText); },
       });
       const got = run.samples.slice(SETTLE_S * 2).some(s => s.dets.length);
@@ -47,6 +53,8 @@ for (const [name, fx] of Object.entries(FIXTURES)) {
       assert.equal(dets.length, 0, `false alarm(s): ${JSON.stringify(dets.slice(0, 3))}`);
       return;
     }
+    // Every result was identified at the pinned room temperature.
+    for (const d of dets) assert.deepEqual([d.tempC, d.tempSource], [PINNED_ROOM_C, 'manual'], 'room temperature not pinned');
     const hitFrac = settled.filter(s => s.dets.some(d => d.genus === fx.expect)).length / settled.length;
     assert.ok(hitFrac >= 0.4, `${fx.expect} locked in only ${(hitFrac * 100).toFixed(0)} % of snapshots`);
     const byGenus = {};
