@@ -38,6 +38,13 @@ v13 — launch hardening (security + reliability audit):
     survives a hard kill; single-writer lock on DATA_DIR.
   - v3 client fields (f0, genus, posterior, range, snr, appVersion): optional,
     validated, and dropped individually when invalid (see _parse_detection).
+  - Presence rows (app 3.3): `level: 'presence'` is "a mosquito was heard
+    here" with no taxon at all — no species, name, disease, risk, genus or
+    posterior (any of them is a 400). They are stored with `level`, merged per
+    device (not per species) within RECENT_WINDOW, counted apart
+    ('presence_detections') and mapped on their public grid point
+    (/hotspots 'presence'); per-species aggregates never see them. Rows without
+    `level` (clients before 3.3) are species rows, as before.
 
 Kept from v12: append-only JSONL with {"op":"conf"} records replayed at load,
 bounded deque in RAM, batched fsync/state saves by a background flusher, O(1)
@@ -285,6 +292,7 @@ def _state_snapshot():
         'next_id':         next_detection_id[0],
         'detection_cells': dict(detection_cells),
         'hotspot_cells':   dict(hotspot_cells),
+        'presence_cells':  dict(presence_cells),
         'seen_events':     dict(seen_events),
         'global_W':        global_W.tolist(),
         'global_b':        global_b.tolist(),
@@ -411,6 +419,11 @@ def _bounded_record(rec):
                  if isinstance(p, dict) and isinstance(p.get('id'), str)]
         if clean:
             out['posterior'] = clean
+    if rec.get('level') in LEVELS:
+        out['level'] = rec['level']
+        if rec['level'] == 'presence':           # never a taxon on a presence row
+            for k in TAXON_FIELDS:
+                out.pop(k, None)
     return out
 
 def _load_state_file():
@@ -418,7 +431,7 @@ def _load_state_file():
     loaded. A file that exists but cannot be parsed is renamed aside (kept for
     forensics) and the caller rebuilds what it can from the append-only log —
     v12 silently started from zero and overwrote the evidence 5 s later."""
-    global detection_cells, hotspot_cells, seen_events, global_W, global_b
+    global detection_cells, hotspot_cells, presence_cells, seen_events, global_W, global_b
     try:
         with open(STATE_FILE, encoding='utf-8') as f:
             d = json.load(f)
@@ -465,6 +478,21 @@ def _load_state_file():
     _trim(detection_cells, DETECTION_CELLS_MAX)
     _trim(hotspot_cells, DETECTION_CELLS_MAX)
 
+    def _pcells(raw):
+        out = {}
+        if not isinstance(raw, dict):
+            return out
+        for k, v in raw.items():
+            if not (isinstance(k, str) and len(k) <= 40 and isinstance(v, dict)
+                    and _is_int(v.get('total')) and v['total'] >= 1):
+                continue
+            lat, lng = _finite(v.get('lat')), _finite(v.get('lng'))
+            if lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180:
+                out[k] = {'lat': lat, 'lng': lng, 'total': v['total']}
+        return out
+    presence_cells = _pcells(d.get('presence_cells'))
+    _trim(presence_cells, DETECTION_CELLS_MAX)
+
     se = d.get('seen_events')
     seen_events = {k: v for k, v in se.items() if isinstance(k, str) and len(k) <= 64 and _is_int(v)} \
         if isinstance(se, dict) else {}
@@ -496,7 +524,7 @@ def _load_log(rebuild_cells):
     If the state file was missing/corrupt, hotspot cells are recounted too."""
     conf_updates = {}
     eid_tail = deque(maxlen=SEEN_EVENTS_MAX)
-    n_read = n_bad = max_id = 0
+    n_read = n_bad = max_id = n_presence = 0
     try:
         with open(LOG_FILE, encoding='utf-8', errors='replace') as f:
             for line in f:
@@ -534,12 +562,14 @@ def _load_log(rebuild_cells):
                     continue
                 rec = _bounded_record(rec)
                 n_read += 1
+                n_presence += rec.get('level') == 'presence'
                 max_id = max(max_id, rid)
                 detection_log.append(rec)     # deque(maxlen) evicts the head
                 if isinstance(rec.get('eid'), str):
                     eid_tail.append((rec['eid'], rid))
                 if rebuild_cells:
                     _count_cell(rec)
+                    _count_presence(rec)
     except FileNotFoundError:
         _log(f'[Log] starting fresh at {LOG_FILE}')
         return
@@ -568,12 +598,15 @@ def _load_log(rebuild_cells):
         if stats['total_detections'] < max_id:
             _log(f'[State] total_detections {stats["total_detections"]} behind log — recovering to {max_id}', 'warn')
             stats['total_detections'] = max_id
+    # The log keeps every row ever stored, so it counts presence rows exactly.
+    stats['presence_detections'] = max(stats['presence_detections'], n_presence)
     if n_bad:
         _log(f'[Log] skipped {n_bad} unparseable/invalid line(s)', 'warn')
     _log(f'[Log] {n_read} entries on disk; kept most recent {len(detection_log)} '
           f'(cap {DETECTION_LOG_MAX}), {len(conf_updates)} conf-updates replayed, '
           f'{len(eid_tail)} eventIds recovered'
-          + (f', {len(detection_cells)} cells rebuilt' if rebuild_cells else ''))
+          + (f', {len(detection_cells)} cells and {len(presence_cells)} presence cells rebuilt'
+             if rebuild_cells else ''))
 
 def load_all():
     state_ok = _load_state_file()
@@ -687,6 +720,7 @@ pending_updates   = {}     # device hash → latest update this round (one vote 
 detection_log     = deque(maxlen=DETECTION_LOG_MAX)   # bounded live window
 detection_cells   = {}     # LRU by last detection: hot cells stay, cold ones age out
 hotspot_cells     = {}
+presence_cells    = {}     # public grid point → {lat, lng, total} of presence rows, LRU
 next_detection_id = [1]
 recent_log        = {}     # rkey → {det_id, ts, conf, entry}, oldest first (swept by _flusher)
 RECENT_WINDOW     = 60     # seconds: conf update allowed (exactly 1 minute)
@@ -724,6 +758,14 @@ APP_VERSION_RE = re.compile(r'[0-9A-Za-z.+-]{1,16}')
 # Private like 'eid': stored and shown to the admin, never in /log or /log.txt.
 TEMP_MIN, TEMP_MAX = 0.0, 50.0
 TEMP_SOURCES = {'manual', 'climate', 'default'}
+# The level a row is published at (app 3.3+; docs/CATALOGUE.md §6): 'species'
+# — a species row; 'presence' — "a mosquito was heard here", no taxon at all.
+# A row without one (every client before 3.3) is a species row.
+LEVELS = ('species', 'presence')
+# Every field that names or describes a taxon. A presence row carrying any of
+# them is refused (400): it is either a species row mislabelled or a client
+# leaking what its public identification did not claim.
+TAXON_FIELDS = ('species', 'speciesName', 'name', 'disease', 'risk', 'asymptomatic', 'genus', 'posterior')
 EVENT_ID_RE    = re.compile(r'[A-Za-z0-9._:-]{1,64}')   # UUID or base36-hex from the client
 TS_MAX_FUTURE  = 24 * 3600          # clock skew tolerated on client timestamps
 TS_MAX_AGE     = 365 * 24 * 3600    # queued offline finds can be old, not ancient
@@ -738,6 +780,7 @@ stats = {
     'total_rounds':     0,
     'last_aggregate':   None,
     'ever_devices':     0,     # monotonic count of distinct devices ever seen
+    'presence_detections': 0,  # rows with level 'presence' (also in total_detections)
 }
 ACTIVE_SEC        = 90
 HOTSPOT_THRESHOLD = 100
@@ -825,23 +868,33 @@ def _public_device(e):
 
 # Never public: 'device', 'eid', and the room temperature ('tempC', 'tempSource'
 # — a manual reading says something about the home; kept for the admin only).
-_PUBLIC_KEYS = ('id', 'ts', 'species', 'name', 'disease', 'freq', 'conf', 'risk',
+_PUBLIC_KEYS = ('id', 'ts', 'level', 'species', 'name', 'disease', 'freq', 'conf', 'risk',
                 'asymptomatic', 'conf_updated',
                 'f0', 'genus', 'posterior', 'range', 'snr', 'appVersion')
+
+def _public_point(e):
+    """A stored entry's public location — its device's secret constant offset,
+    then the public grid — or None. The one projection /log, /log.txt and the
+    presence map use, so the map can never show a row more precisely than /log."""
+    lat, lng = _finite(e.get('lat')), _finite(e.get('lng'))
+    if lat is None or lng is None:
+        return None
+    dlat, dlng = _geo_offset(str(e.get('device', '')))
+    return _public_coord(lat + dlat, -90.0, 90.0), _public_coord(lng + dlng, -180.0, 180.0)
 
 def _public_row(e):
     """What /log may show of a stored entry: an allowlist of keys (private ones
     such as 'eid' never leak), offset + rounded coordinates, pseudonymous device."""
     out = {k: e[k] for k in _PUBLIC_KEYS if k in e}
     out['device'] = _public_device(e)
-    lat, lng = _finite(e.get('lat')), _finite(e.get('lng'))
-    if lat is None or lng is None:
-        out['lat'] = out['lng'] = None
-    else:
-        dlat, dlng = _geo_offset(str(e.get('device', '')))
-        out['lat'] = _public_coord(lat + dlat, -90.0, 90.0)
-        out['lng'] = _public_coord(lng + dlng, -180.0, 180.0)
+    pt = _public_point(e)
+    out['lat'], out['lng'] = pt if pt else (None, None)
     return out
+
+def _row_level(e):
+    """'presence' or 'species': a stored row without `level` (written before
+    app 3.3) is a species row."""
+    return 'presence' if e.get('level') == 'presence' else 'species'
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -885,7 +938,7 @@ def _count_cell(entry):
     """Count a detection into its 0.05° hotspot cell. Called under write_lock
     (or single-threaded at boot when rebuilding from the log)."""
     lat, lng, sp = entry.get('lat'), entry.get('lng'), entry.get('species')
-    if lat is None or lng is None or not isinstance(sp, str):
+    if lat is None or lng is None or not isinstance(sp, str) or _row_level(entry) == 'presence':
         return
     try:
         ck = cell_key(lat, lng, sp)
@@ -904,6 +957,25 @@ def _count_cell(entry):
     except Exception as e:
         _log(f'[Cell] {e}', 'error', stack=_stack(e))
 
+def _count_presence(entry):
+    """Count a presence row into the cell of its PUBLIC point (_public_point:
+    the device's secret offset, then the PUBLIC_COORD_STEP grid) — the point
+    /log already shows for that row, so the presence map adds no precision and
+    needs no threshold. Called under write_lock (or single-threaded at boot)."""
+    if _row_level(entry) != 'presence':
+        return
+    try:
+        pt = _public_point(entry)
+        if pt is None:
+            return
+        ck = f'{pt[0]:.{PUBLIC_COORD_DECIMALS}f},{pt[1]:.{PUBLIC_COORD_DECIMALS}f}'
+        cell = presence_cells.pop(ck, None) or {'lat': pt[0], 'lng': pt[1], 'total': 0}
+        presence_cells[ck] = cell                 # re-insert = most recently used
+        cell['total'] += 1
+        _trim(presence_cells, DETECTION_CELLS_MAX)
+    except Exception as e:
+        _log(f'[Cell] {e}', 'error', stack=_stack(e))
+
 def _remember_event(event_id, det_id):
     """Record an eventId→det_id mapping for idempotency. Called under write_lock.
     Evicts the oldest entries (dicts preserve insertion order) once the cap is hit."""
@@ -919,6 +991,7 @@ def full_stats():
         'total_uploads':    stats['total_uploads'],
         'total_rounds':     stats['total_rounds'],
         'total_detections': stats['total_detections'],
+        'presence_detections': stats['presence_detections'],
         'hotspot_count':    len(hotspot_cells),
         'log_size':         len(detection_log),
         'uptime_seconds':   int(time.time() - start_time),
@@ -1358,9 +1431,13 @@ def _parse_posterior(v):
 def _parse_detection(d, now):
     """Validate one /detection payload → (fields, None) or (None, reason).
 
-    Core fields (species, confidence, frequency, coordinates, eventId) are
-    strict: failing them is a 400, which the client treats as permanent and
+    Core fields (level, species, confidence, frequency, coordinates, eventId)
+    are strict: failing them is a 400, which the client treats as permanent and
     drops — correct, since that payload can never succeed on retry.
+
+    `level` (app 3.3+): absent or 'species' — a species row, `species` required
+    as always; 'presence' — no species, and ANY taxon field (TAXON_FIELDS) is a
+    400; anything else is a 400.
 
     Everything else is best effort. Legacy display fields (speciesName, disease,
     risk, ts) are sanitised/bounded in place. The OPTIONAL v3 fields (f0, genus,
@@ -1374,9 +1451,19 @@ def _parse_detection(d, now):
     auxiliary field. Dropping keeps the core data and still keeps junk out."""
     dropped = []
 
-    species = d.get('species')
-    if not isinstance(species, str) or species not in KNOWN_SPECIES:
-        return None, f'unknown species: {str(species)[:40]!r}'
+    level = d.get('level')
+    if level is not None and not (isinstance(level, str) and level in LEVELS):
+        return None, f'unknown level: {str(level)[:16]!r}'
+    presence = level == 'presence'
+    if presence:
+        carried = [k for k in TAXON_FIELDS if d.get(k) is not None]
+        if carried:
+            return None, f'presence row carries taxon field(s): {",".join(carried)}'
+        species = None
+    else:
+        species = d.get('species')
+        if not isinstance(species, str) or species not in KNOWN_SPECIES:
+            return None, f'unknown species: {str(species)[:40]!r}'
 
     # ── Numeric parsing — guarded so bad input is a clean 400, not an unhandled 500 ──
     conf, freq = _finite(d.get('confidence')), _finite(d.get('frequency'))
@@ -1415,25 +1502,27 @@ def _parse_detection(d, now):
     ts_ok = _valid_ts(ts, now)
     if ts is not None and ts_ok is None:
         dropped.append('ts')        # replaced by server time below
-    risk = _clean_str(d.get('risk'), 16)
-    risk = risk.upper() if risk and risk.upper() in KNOWN_RISKS else 'UNKNOWN'
-    asymp = d.get('asymptomatic', False)
-
     fields = {
         'event_id':     event_id,
+        'level':        level,
         'species':      species,
         'conf':         conf,
         'freq':         freq,
         'lat':          lat,
         'lng':          lng,
         'ts':           ts_ok or datetime.now(timezone.utc).isoformat(),
-        'name':         _clean_str(d.get('speciesName'), 64) or species,
-        'disease':      _clean_str(d.get('disease'), 128) or '',
-        'risk':         risk,
-        'asymptomatic': asymp is True or asymp == 1 or
-                        (isinstance(asymp, str) and asymp.strip().lower() in ('true', '1')),
         'extra':        {},
     }
+    if not presence:
+        risk = _clean_str(d.get('risk'), 16)
+        asymp = d.get('asymptomatic', False)
+        fields.update({
+            'name':         _clean_str(d.get('speciesName'), 64) or species,
+            'disease':      _clean_str(d.get('disease'), 128) or '',
+            'risk':         risk.upper() if risk and risk.upper() in KNOWN_RISKS else 'UNKNOWN',
+            'asymptomatic': asymp is True or asymp == 1 or
+                            (isinstance(asymp, str) and asymp.strip().lower() in ('true', '1')),
+        })
 
     # ── Optional v3 fields: absent/null = not sent; invalid = dropped ─────────
     for key, check in OPTIONAL_FIELDS:
@@ -1502,11 +1591,17 @@ def detection():
         return _rate_limited(wait)
 
     species, conf, event_id = f['species'], f['conf'], f['event_id']
+    presence = f['level'] == 'presence'
     dropped = f['dropped']
     if dropped:
         _count('dropped_fields', len(dropped))
         _log(f'[Det] dropped invalid optional field(s): {",".join(dropped)}', event='dropped_fields')
-    rkey = f'{h}:{species}'
+    # Merge key: a second row within RECENT_WINDOW updates the first. Species
+    # rows merge per device and species, as always; presence rows per device —
+    # one "mosquito heard" per phone per window, the client's own upload
+    # cooldown (index.html SERVER_CD) — so a modified client cannot multiply
+    # them by varying f0. ('presence' is not a species id: the keys never meet.)
+    rkey = f'{h}:presence' if presence else f'{h}:{species}'
 
     with write_lock:
         touch(h)
@@ -1560,15 +1655,23 @@ def detection():
             'device':       h,
             'lat':          round(f['lat'], 4) if f['lat'] is not None else None,
             'lng':          round(f['lng'], 4) if f['lng'] is not None else None,
-            'species':      species,
-            'name':         f['name'],
-            'disease':      f['disease'],
-            'freq':         f['freq'],
-            'conf':         conf,
-            'risk':         f['risk'],
-            'asymptomatic': f['asymptomatic'],
-            **f['extra'],
         }
+        if presence:
+            # Nothing about which mosquito: no species, name, disease, risk.
+            entry.update({'level': 'presence', 'freq': f['freq'], 'conf': conf})
+        else:
+            entry.update({
+                'species':      species,
+                'name':         f['name'],
+                'disease':      f['disease'],
+                'freq':         f['freq'],
+                'conf':         conf,
+                'risk':         f['risk'],
+                'asymptomatic': f['asymptomatic'],
+            })
+            if f['level'] == 'species':
+                entry['level'] = 'species'
+        entry.update(f['extra'])
         if event_id is not None:
             entry['eid'] = event_id      # private: never served by /log
 
@@ -1581,20 +1684,23 @@ def detection():
             return _storage_unavailable()
         next_detection_id[0] += 1
         stats['total_detections'] += 1
+        if presence:
+            stats['presence_detections'] += 1
         detection_log.append(entry)
         recent_log.pop(rkey, None)       # re-insert keeps recent_log oldest-first
         recent_log[rkey] = {'det_id': det_id, 'ts': now, 'conf': conf, 'entry': entry}
         _trim(recent_log, RECENT_MAX)
         if event_id is not None:
             _remember_event(event_id, det_id)
-        _count_cell(entry)               # hotspot
+        _count_cell(entry)               # species hotspot (never a presence row)
+        _count_presence(entry)           # presence map (only a presence row)
         _mark_dirty()
         snap = dict(full_stats())   # snapshot inside lock — consistent with what was written
 
-    _log(f'[Det #{det_id}] {entry["name"]} conf={conf:.3f} freq={entry["freq"]:.1f}Hz '
+    _log(f'[Det #{det_id}] {entry.get("name") or "presence"} conf={conf:.3f} freq={entry["freq"]:.1f}Hz '
           f'located={entry["lat"] is not None}', event='detection', det_id=det_id,
-         species=species, conf=round(conf, 3), freq=entry['freq'],
-         located=entry['lat'] is not None)
+         species=species, row_level='presence' if presence else 'species', conf=round(conf, 3),
+         freq=entry['freq'], located=entry['lat'] is not None)
     body = {'received': True, 'detection_id': det_id, **snap}
     if dropped:
         body['dropped'] = dropped
@@ -1607,7 +1713,7 @@ def _int_arg(name, default, lo, hi):
     except (TypeError, ValueError):
         return default
 
-def _select_rows(from_id, limit, sp_filter=None, dev_filter=None):
+def _select_rows(from_id, limit, sp_filter=None, dev_filter=None, level_filter=None):
     """Newest-first log entries → (rows, stats snapshot). Unfiltered, walk
     newest→oldest and stop at `limit`, so the lock is held for O(limit) rather
     than O(entire log). A selective filter may have to walk the whole window
@@ -1617,12 +1723,13 @@ def _select_rows(from_id, limit, sp_filter=None, dev_filter=None):
     with write_lock:
         snap = dict(full_stats())
         newest = (e for e in reversed(detection_log) if e['id'] > from_id)
-        if not (sp_filter or dev_filter):
+        if not (sp_filter or dev_filter or level_filter):
             return list(itertools.islice(newest, limit)), snap
         pool = list(detection_log)
     rows = (e for e in reversed(pool)
             if e['id'] > from_id
             and (not sp_filter or e.get('species') == sp_filter)
+            and (not level_filter or _row_level(e) == level_filter)
             and (not dev_filter or _public_device(e) == dev_filter))
     return list(itertools.islice(rows, limit)), snap
 
@@ -1631,7 +1738,8 @@ def log_json():
     # Cap at 5000 (was 50000 → a 13 MB unauthenticated response per request).
     rows, s = _select_rows(_int_arg('from_id', 0, 0, 2**62), _int_arg('limit', 500, 1, 5000),
                            request.args.get('species'),
-                           request.args.get('device'))   # the public per-day pseudonym
+                           request.args.get('device'),   # the public per-day pseudonym
+                           request.args.get('level'))    # 'species' (incl. legacy rows) | 'presence'
     # Project outside the lock (pure reads of dicts whose keys we only add).
     return jsonify({'total_ever': s['total_detections'], 'total_log': s['log_size'],
                     'returned': len(rows), 'detections': [_public_row(e) for e in rows]})
@@ -1640,7 +1748,7 @@ def log_json():
 @app.route('/log.txt', methods=['GET'])
 def log_txt():
     rows, s = _select_rows(_int_arg('from_id', 0, 0, 2**62), _int_arg('limit', 2000, 1, 5000),
-                           request.args.get('species'))
+                           request.args.get('species'), level_filter=request.args.get('level'))
     total_ever, total_log = s['total_detections'], s['log_size']
 
     buf = io.StringIO()
@@ -1674,12 +1782,15 @@ def log_txt():
         except Exception:
             ts = _txt(e.get('ts',''), 19)
 
-        sp_name = _txt(e.get('name') or e.get('species', '?'), 64)
-        parts   = sp_name.split()
-        if len(parts) >= 2:
-            sp_name = parts[0][0] + '. ' + ' '.join(parts[1:])
-
-        risk    = _txt(e.get('risk', '?'), 16)
+        if _row_level(e) == 'presence':
+            # "A mosquito was heard": there is no species, and no risk, to show.
+            sp_name, risk = 'mosquito heard (no species)', 'n/a'
+        else:
+            sp_name = _txt(e.get('name') or e.get('species', '?'), 64)
+            parts   = sp_name.split()
+            if len(parts) >= 2:
+                sp_name = parts[0][0] + '. ' + ' '.join(parts[1:])
+            risk    = _txt(e.get('risk', '?'), 16)
         freq    = _num(e.get('freq'), '.1f') + ' Hz'
         conf    = _num(e.get('conf'), '.2f')
         upd     = '  *(conf updated)' if e.get('conf_updated') else ''
@@ -1699,13 +1810,22 @@ def hotspots():
     # DETECTION_CELLS_MAX dicts) is built outside it, so a public read can't
     # hold up detections. Safe: _count_cell only ever bumps a cell's `total`
     # in place — it never adds or removes keys, so copying one can't fail.
+    # Species cells (hotspots/approaching) count species rows only; presence
+    # rows have their own bucket, 'presence': every public grid point with at
+    # least one presence row (see _count_presence), `presence_step` degrees on
+    # a side, no taxon.
     with write_lock:
         hot_src  = list(hotspot_cells.items())
         near_src = [(k, v) for k, v in detection_cells.items()
                     if k not in hotspot_cells and v.get('total', 0) >= 50]
+        pres_src = list(presence_cells.items())
+        pres_total = stats['presence_detections']
     hot  = [{'key':k,**v} for k,v in hot_src]
     near = [{'key':k,**v,'approaching':True} for k,v in near_src]
-    return jsonify({'hotspots':hot,'approaching':near,'threshold':HOTSPOT_THRESHOLD})
+    pres = [{'key': k, **v} for k, v in pres_src]
+    return jsonify({'hotspots':hot,'approaching':near,'threshold':HOTSPOT_THRESHOLD,
+                    'presence': pres, 'presence_total': pres_total,
+                    'presence_step': PUBLIC_COORD_STEP or 10.0 ** -PUBLIC_COORD_DECIMALS})
 
 def _reject_upload(msg, log_reason):
     _count('rejected_uploads')

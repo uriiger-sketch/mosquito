@@ -4,7 +4,7 @@ import json
 from conftest import FIRST_PARTY, detection, post, post_det, weights
 
 STATS_KEYS = {'active_now', 'unique_devices', 'ever_connected', 'total_sessions',
-              'total_uploads', 'total_rounds', 'total_detections', 'hotspot_count',
+              'total_uploads', 'total_rounds', 'total_detections', 'presence_detections', 'hotspot_count',
               'log_size', 'uptime_seconds'}
 
 
