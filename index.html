@@ -1508,6 +1508,7 @@ legend { padding: 0; }
               <ul>
                 <li><strong>No audio is stored or sent.</strong> Sound is analysed in real time and discarded.</li>
                 <li><strong>Shared:</strong> confident detections (the best acoustic match, unconfirmed), with the location rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km; small noise-added updates to the detector's model (20 numbers, never audio); and, while the app is open, a heartbeat (no location).</li>
+                <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never changes the species probabilities on the public map; the Auto estimate comes from the coarse, offset location above, never your exact position.</li>
                 <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash. The public map and log never show it; the service's operator can see the stored detections and the locations shared with them.</li>
                 <li><strong>Your history stays in this browser.</strong></li>
               </ul>
@@ -1714,7 +1715,7 @@ legend { padding: 0; }
           <span class="temp-unit" aria-hidden="true">°C</span>
         </div>
         <p class="pw-error" id="set-temp-error" role="alert" hidden>Enter a room temperature from 10 to 40 °C.</p>
-        <p class="setting-help" id="set-temp-help">Auto estimates the room at night from this month’s climate where you are.</p>
+        <p class="setting-help" id="set-temp-help">Auto estimates the room at night from this month’s climate at the coarse location your detections share, never your exact position. A reading you enter is shared to 0.5&nbsp;°C with the service’s operator only and never changes the species shown on the public map.</p>
       </fieldset>
     </details>
   </div>
@@ -1869,7 +1870,7 @@ legend { padding: 0; }
 'use strict';
 /* global SPECIES_DB, getNativeSpecies, getLocalDisease, getLocalTaxon, timeOfDayCategory,
           MosquitoAudioEngine, MosquitoClassifier, L,
-          WINGBEAT_MODEL, ClimateNormals, validRoomTemp, pickRoomTemperature */
+          WINGBEAT_MODEL, ClimateNormals, validRoomTemp, roundRoomTemp, pickRoomTemperature */
 
 // Backend endpoints, tried in order until one answers (see useNextServer). The
 // Pages deploy replaces this list with the repository variable SERVER_URLS when
@@ -2459,8 +2460,10 @@ class FederatedLearningClient {
   // every session starts from the same cell centre, and averaging sessions ends
   // there, not at the home. (The server adds its own per-device offset and
   // grid before publishing — defence in depth.)
+  // Returns the stored offset { dLat, dLng } (no jitter), or null when none can
+  // be kept.
   _locationOffset() {
-    const R_DEG = 0.0135, JIT = 0.002;            // ≈ 1.5 km disc, ± ≈ 110 m jitter
+    const R_DEG = 0.0135;                         // ≈ 1.5 km disc
     if (this._locOff === undefined) {
       const KEY = 'mosquitonet_loc_offset';
       let o = null;
@@ -2478,28 +2481,76 @@ class FederatedLearningClient {
       }
       this._locOff = o;
     }
-    if (!this._locOff) return null;
-    return { dLat: this._locOff.dLat + (Math.random() - 0.5) * JIT,
-             dLng: this._locOff.dLng + (Math.random() - 0.5) * JIT };
+    return this._locOff ? { dLat: this._locOff.dLat, dLng: this._locOff.dLng } : null;
   }
 
   // The grid cell this install reports from, kept beside the offset. It only
   // changes when the fix is clearly (HYST) inside another cell: GPS noise around
   // a home near a grid line would otherwise alternate between two cells, and
   // the midpoint of the two clusters would pin the home to that line.
-  // Call after _locationOffset() (it loads the stored state).
-  _shareCell(lat, lng) {
+  // Call after _locationOffset() (it loads the stored state). `keep`: store a
+  // changed cell — only a report does, so the cell moves exactly when it did
+  // before; a look (keep false) gives the cell that report would store.
+  _shareCell(lat, lng, keep = true) {
     const G = 0.02, HYST = 0.0025;                // ≈ 2.2 km cells, ≈ 280 m hysteresis
     const centre = (v) => (Math.floor(v / G) + 0.5) * G;
     const near = (v, c) => Math.abs(v - c) <= G / 2 + HYST;
     const o = this._locOff, c = o && o.cell;
     if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng) && near(lat, c.lat) && near(lng, c.lng)) return c;
     const cell = { lat: centre(lat), lng: centre(lng) };
-    if (o) {
+    if (o && keep) {
       o.cell = cell;
       try { localStorage.setItem('mosquitonet_loc_offset', JSON.stringify(o)); } catch (e) {}
     }
     return cell;
+  }
+
+  // The point this install shares for a fix: its grid cell's centre moved by
+  // the secret per-device offset, WITHOUT the per-report jitter. A report sends
+  // it plus that jitter; the room-temperature climate estimate and the
+  // identifier's location priors are evaluated AT it, so the species
+  // probabilities a detection publishes depend only on what it shares, never
+  // on the precise fix. null when no location may be shared (no fix, or no
+  // offset can be kept). { lat, lng, k }: k scales a longitude distance.
+  sharedPoint(lat, lng, { keep = false } = {}) {
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const o = this._locationOffset();
+    if (!o) return null;
+    const c = this._shareCell(lat, lng, keep);   // the fixed worldwide grid
+    // Degrees of longitude shrink with cos(lat): scale so the offset disc is
+    // ~1.5 km in every direction, not just north–south.
+    const k = 1 / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
+    return { lat: Math.max(-90, Math.min(90, c.lat + o.dLat)), lng: ((c.lng + o.dLng * k + 540) % 360) - 180, k };
+  }
+
+  // The identification a detection is published with (species, genus,
+  // posterior), from its wingbeat f0 in the PUBLIC context: the shared point
+  // (or no location at all), the time of day there, the enabled species, and
+  // the room temperature unless the user entered it — a manual reading never
+  // shapes the published probabilities (it could be read back from them and
+  // link a user's rows across days). A climate estimate is already a function
+  // of the shared point (App.currentTemperature). The engine's own rules
+  // (MosquitoClassifier.identify), so species, genus and posterior agree.
+  _publicIdentification(det, shared, f0) {
+    const app = window._app, clf = app && app.classifier;
+    const manual = det.tempSource === 'manual';
+    let id = null;
+    if (clf && typeof clf.identify === 'function' && typeof clf.context === 'function' && Number.isFinite(f0)) {
+      try {
+        const ctx = clf.context({ temperature: false });
+        if (shared) { ctx.lat = shared.lat; ctx.lng = shared.lng; }
+        else { ctx.lat = ctx.lng = null; ctx.tod = null; }     // nothing about where, not even the time of day there
+        if (det.tempSource === 'climate' && Number.isFinite(det.tempC) && Number.isFinite(det.tempSD)) {
+          ctx.tempC = det.tempC; ctx.tempSD = det.tempSD;
+        }
+        id = clf.identify(f0, ctx);
+      } catch (e) { id = null; }
+    }
+    if (id) return { species: id.species, genus: id.genus, posterior: id.posterior };
+    // No engine to ask (never the case for a real detection): the detection's
+    // own fields, but no posterior that a manual reading shaped.
+    return { species: det.species, genus: det.genus || det.species.genus,
+             posterior: manual ? undefined : det.posterior };
   }
 
   // ── Report a confirmed detection ──────────────────────────────────────────
@@ -2512,49 +2563,46 @@ class FederatedLearningClient {
     if (!det || !det.species) return;           // genus-only results are not uploaded (server keys on species)
     const app = window._app;
     let lat = null, lng = null;
-    if (app && app.deviceLat !== null && app.deviceLat !== undefined) {
-      const o = this._locationOffset();
-      if (o) {
-        const c = this._shareCell(app.deviceLat, app.deviceLng);   // the fixed worldwide grid
-        // Degrees of longitude shrink with cos(lat): scale so the offset disc is
-        // ~1.5 km in every direction, not just north–south.
-        const k = 1 / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
-        lat = Math.max(-90, Math.min(90, c.lat + o.dLat));
-        lng = ((c.lng + o.dLng * k + 540) % 360) - 180;
-      }
+    // The shared point (kept: a report is what moves the grid cell) plus a
+    // small fresh jitter, ± ≈ 110 m.
+    const shared = app ? this.sharedPoint(app.deviceLat, app.deviceLng, { keep: true }) : null;
+    if (shared) {
+      const JIT = 0.002;
+      lat = Math.max(-90, Math.min(90, shared.lat + (Math.random() - 0.5) * JIT));
+      lng = ((shared.lng + (Math.random() - 0.5) * JIT * shared.k + 540) % 360) - 180;
     }
     const round = (v, d) => (Number.isFinite(v) ? parseFloat(v.toFixed(d)) : undefined);
     const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
-    // The room temperature the identification assumed, to 0.5 °C. The user's own
-    // setting and the 26 °C default go as they are. A CLIMATE estimate is sent
-    // only with a shared location and is then recomputed AT the shared point, so
-    // it tells the server nothing about where the phone is that the shared
-    // location does not (the estimate from the precise fix could, near the edge
-    // of a climate grid cell).
+    // The room temperature the identification assumed, to 0.5 °C (private: the
+    // server never publishes it). The user's own setting and the 26 °C default
+    // go as they are. A CLIMATE estimate was evaluated at the shared point
+    // (App.currentTemperature), so it tells the server nothing about where the
+    // phone is that the shared location does not; none is sent without one.
     let tempC, tempSource;
-    if ((det.tempSource === 'manual' || det.tempSource === 'default') && Number.isFinite(det.tempC)) {
+    if ((det.tempSource === 'manual' || det.tempSource === 'default' ||
+         (det.tempSource === 'climate' && shared)) && Number.isFinite(det.tempC)) {
       tempC = det.tempC; tempSource = det.tempSource;
-    } else if (det.tempSource === 'climate' && lat !== null && app && typeof app.climateRoomTemp === 'function') {
-      const r = app.climateRoomTemp(lat, lng, new Date());
-      if (r && Number.isFinite(r.tempC)) { tempC = r.tempC; tempSource = 'climate'; }
     }
+    // What the public map shows: identified from the shared data only.
+    const pub = this._publicIdentification(det, shared, f0);
+    const sp = pub.species;
     const payload = {
       eventId:      this._makeEventId(),
       deviceId:     this.getAnonymousId(),
-      species:      det.species.id,
-      speciesName:  det.species.name,
-      disease:      det.species.disease,
+      species:      sp.id,
+      speciesName:  sp.name,
+      disease:      sp.disease,
       confidence:   parseFloat(det.confidence.toFixed(3)),
       frequency:    round(Number.isFinite(det.frequency) ? det.frequency : f0, 1),
-      risk:         det.species.risk || 'UNKNOWN',
-      asymptomatic: !!det.species.asymptomatic,
+      risk:         sp.risk || 'UNKNOWN',
+      asymptomatic: !!sp.asymptomatic,
       ts:           new Date().toISOString(),
       lat, lng,
       // ── Optional fields (v3). Omitted (undefined → dropped by JSON) when unknown.
       f0:           round(f0, 1),
-      genus:        (typeof (det.genus || det.species.genus) === 'string') ? (det.genus || det.species.genus) : undefined,
-      posterior:    Array.isArray(det.posterior)
-                      ? det.posterior.filter(p => p && typeof p.id === 'string' && Number.isFinite(p.p))
+      genus:        (typeof (pub.genus || sp.genus) === 'string') ? (pub.genus || sp.genus) : undefined,
+      posterior:    Array.isArray(pub.posterior)
+                      ? pub.posterior.filter(p => p && typeof p.id === 'string' && Number.isFinite(p.p))
                                      .slice(0, 3).map(p => ({ id: p.id, p: parseFloat(p.p.toFixed(3)) }))
                       : undefined,
       range:        (det.range === 'near' || det.range === 'far') ? det.range : undefined,
@@ -3288,7 +3336,8 @@ class HistoryStore {
    CLASS: App — orchestrator
    Reads the detection engine ONLY through its public contract:
    setSensitivity / setLocation / setDisabledSpecies / beginCalibration /
-   endCalibration / analyze / getState (see the header of js/detector.js).
+   endCalibration / analyze / getState / setTemperature / context / identify
+   (see the header of js/detector.js).
 ════════════════════════════════════════════════════════════ */
 const HOLD_MS     = 60000;    // a detection stays on the dial this long after it was last heard
 const LOCAL_CD    = 60000;    // one "event" per species per minute (counts, history, map)
@@ -3343,18 +3392,7 @@ class App {
     this._userToggles = (prefs && typeof prefs === 'object' && !Array.isArray(prefs)) ? prefs : {};
     SPECIES_DB.forEach(sp => { if (this._userToggles[sp.id] === false) this._disabledSpecies.add(sp.id); });
 
-    const s = store.getJSON('mosquitonet_settings_v1', {}) || {};
-    const okTemp = typeof validRoomTemp === 'function' && validRoomTemp(s.tempC);
-    this.settings = {
-      sens:  [1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 3,
-      dim:   s.dim !== false,
-      bands: s.bands !== false,
-      diag:  s.diag === true,
-      // Room temperature (Settings → Advanced): 'auto' (climate, else the
-      // engine default) or 'manual' (tempC, °C). tempC is kept while in auto.
-      tempMode: s.tempMode === 'manual' && okTemp ? 'manual' : 'auto',
-      tempC:    okTemp ? s.tempC : null,
-    };
+    this.settings = App.settingsFrom(store.getJSON('mosquitonet_settings_v1', {}));
     this._climate = null;          // ClimateNormals, loaded lazily (loadClimate)
     this._sensLevel = this.settings.sens;
     this._onboarded = store.get('mosquitonet_onboarded') === '1';
@@ -3372,6 +3410,23 @@ class App {
     this.platform    = detectPlatform();
 
     this.init().catch(err => console.error('App init error:', err));
+  }
+
+  // Settings as saved (localStorage 'mosquitonet_settings_v1'), validated.
+  static settingsFrom(saved) {
+    const s = saved && typeof saved === 'object' ? saved : {};
+    const okTemp = typeof validRoomTemp === 'function' && validRoomTemp(s.tempC);
+    return {
+      sens:  [1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 3,
+      dim:   s.dim !== false,
+      bands: s.bands !== false,
+      diag:  s.diag === true,
+      // Room temperature (Settings → Advanced): 'auto' (climate, else the
+      // engine default) or 'manual' (tempC, °C, to 0.5 °C — also a value saved
+      // by an older version to 0.1). tempC is kept while in auto.
+      tempMode: s.tempMode === 'manual' && okTemp ? 'manual' : 'auto',
+      tempC:    okTemp ? roundRoomTemp(s.tempC) : null,
+    };
   }
 
   async init() {
@@ -3740,8 +3795,9 @@ class App {
     this.applyTemperature();
   }
 
-  // Manual entry: valid → used and saved at once; invalid → the last valid value
-  // stays in force (the error is shown when the field is left).
+  // Manual entry: valid → used and saved at once, to the nearest 0.5 °C (the
+  // field shows the kept value once it is left); invalid → the last valid
+  // value stays in force (the error is shown when the field is left).
   setRoomTemperature(raw, final) {
     const v = typeof raw === 'string' && raw.trim() !== '' ? Number(raw.replace(',', '.')) : NaN;
     const ok = validRoomTemp(v);
@@ -3749,47 +3805,85 @@ class App {
     $('#set-temp-c').setAttribute('aria-invalid', String(!ok));
     if (!ok) return false;
     this.settings.tempMode = 'manual';
-    this.settings.tempC = Math.round(v * 10) / 10;
+    this.settings.tempC = roundRoomTemp(v);
+    if (final) $('#set-temp-c').value = String(this.settings.tempC);
     this.saveSettings();
     this.applyTemperature();
     return true;
   }
 
   // { tempC, tempSD, source: 'manual' | 'climate' } or null (engine default).
+  // The climate is looked up ONLY at the point detections share (the coarse
+  // grid cell moved by this install's secret offset), never at the precise
+  // fix: the temperature shapes the published species probabilities, and the
+  // estimate at the fix could tell, near the edge of a climate grid cell,
+  // which side of the edge the home is on. No shared point (no fix, or this
+  // browser cannot keep the offset): the engine default.
   currentTemperature(date = new Date()) {
+    const manual = this.settings.tempMode === 'manual';
+    const p = !manual && this.deviceLat !== null && this.deviceLng !== null &&
+              this.fedClient && this.fedClient.sharedPoint(this.deviceLat, this.deviceLng);
     return pickRoomTemperature({
-      manualC: this.settings.tempMode === 'manual' ? this.settings.tempC : null,
-      climate: this._climate, lat: this.deviceLat, lng: this.deviceLng, date,
+      manualC: manual ? this.settings.tempC : null,
+      climate: this._climate, lat: p ? p.lat : null, lng: p ? p.lng : null, date,
     });
   }
 
-  // Night-time room temperature from the climate at a point (or null).
-  climateRoomTemp(lat, lng, date = new Date()) {
-    return this._climate && lat !== null && lng !== null ? this._climate.roomTemp(lat, lng, date) : null;
+  // Where the identifier's location priors (native range, time of day) are
+  // evaluated: the point detections share, when there is one, so the species
+  // probabilities a detection publishes depend on shared data only; else the
+  // device's fix (nothing is shared then, and the published identification
+  // uses no location: FederatedLearningClient._publicIdentification). The
+  // shift is ≤ ~3 km; the native ranges are drawn at the scale of degrees.
+  priorLocation() {
+    let p = null;
+    try {
+      if (this.deviceLat !== null && this.deviceLng !== null && this.fedClient) p = this.fedClient.sharedPoint(this.deviceLat, this.deviceLng);
+    } catch (e) { p = null; }
+    return p ? { lat: p.lat, lng: p.lng } : { lat: this.deviceLat, lng: this.deviceLng };
+  }
+
+  syncClassifierLocation() {
+    if (!this.classifier) return;
+    const l = this.priorLocation();
+    this.classifier.setLocation(l.lat, l.lng);
   }
 
   // Push the current temperature to the classifier and the settings sheet.
   // Cheap: called on every location fix, once a minute and on every change.
+  // Never throws: a temperature problem (e.g. damaged climate data) must not
+  // stop listening or a location fix — the engine default is used instead.
   applyTemperature() {
-    const t = this.currentTemperature();
-    if (this.classifier && typeof this.classifier.setTemperature === 'function') {
-      if (t) this.classifier.setTemperature(t.tempC, t.tempSD, t.source);
-      else this.classifier.setTemperature(null);
-    }
+    let t = null;
+    try { t = this.currentTemperature(); } catch (e) { console.warn('[temperature]', e && e.message ? e.message : e); }
+    try {
+      if (this.classifier && typeof this.classifier.setTemperature === 'function') {
+        if (t) this.classifier.setTemperature(t.tempC, t.tempSD, t.source);
+        else this.classifier.setTemperature(null);
+      }
+      this.renderTemperature(t);
+    } catch (e) { console.warn('[temperature]', e && e.message ? e.message : e); }
+  }
+
+  renderTemperature(t) {
     const manual = this.settings.tempMode === 'manual';
     const asking = !manual && $('#temp-manual').checked;       // "Set" chosen, no valid reading yet
     setHidden($('#temp-manual-row'), !manual && !asking);
+    const located = this.deviceLat !== null && this.deviceLng !== null;
+    const shared = located && this.fedClient ? this.fedClient.sharedPoint(this.deviceLat, this.deviceLng) : null;
+    const D = `${WINGBEAT_MODEL.T_MEAN} °C (± ${WINGBEAT_MODEL.T_SD})`;
     let auto;
-    if (t && !manual) auto = `Auto: about ${Math.round(t.tempC)} °C (± ${Math.round(t.tempSD)}), estimated for a room at night from this month’s climate where you are.`;
-    else if (this.deviceLat === null) auto = `Auto: ${WINGBEAT_MODEL.T_MEAN} °C (± ${WINGBEAT_MODEL.T_SD}) until your location is known, then from this month’s climate there.`;
-    else auto = `Auto: ${WINGBEAT_MODEL.T_MEAN} °C (± ${WINGBEAT_MODEL.T_SD}): no climate estimate for this location yet.`;
+    if (t && !manual) auto = `Auto: about ${Math.round(t.tempC)} °C (± ${Math.round(t.tempSD)}), estimated for a room at night from this month’s climate at the coarse location your detections share, never your exact position.`;
+    else if (!located) auto = `Auto: ${D} until your location is known, then from this month’s climate at the coarse location your detections share.`;
+    else if (!shared) auto = `Auto: ${D}: this browser does not keep site data, so no location is shared and no climate estimate is made.`;
+    else auto = `Auto: ${D}: no climate estimate for this location yet.`;
     let help;
-    if (manual) help = `Using ${t.tempC} °C, as entered.`;
-    else if (asking) help = `Enter the temperature of the room where you listen, from a thermometer (10–40 °C). Until then: ${auto}`;
+    if (manual && t) help = `Using ${t.tempC} °C, as entered (to the nearest 0.5 °C). Your detections share it to 0.5 °C with the service’s operator only; it never changes the species shown on the public map.`;
+    else if (asking) help = `Enter the temperature of the room where you listen, from a thermometer (10–40 °C). It is kept to 0.5 °C, shared with the service’s operator only, and never changes the species shown on the public map. Until then: ${auto}`;
     else help = auto;
     if (asking) $('#set-temp-c').placeholder = String(Math.round(t ? t.tempC : WINGBEAT_MODEL.T_MEAN));
     setText($('#set-temp-help'), `${help} Wingbeats rise about 1.5 % per °C, so the room temperature helps tell species apart.`);
-    if (!manual && this.deviceLat !== null && !this._climate) this.loadClimate();
+    if (!manual && shared && !this._climate) this.loadClimate();
   }
 
   // Climate normals (~50 KB gzipped, same origin, cached by the service worker
@@ -4545,14 +4639,17 @@ class App {
     this.gpsAccuracy = pos.coords.accuracy;
     this._gpsRetries = 0;
     this.mapCtrl.setUserLocation(this.deviceLat, this.deviceLng);
-    if (this.classifier) this.classifier.setLocation(this.deviceLat, this.deviceLng);
-    this.applyTemperature();                 // "Auto": the climate where the device is
+    this.syncClassifierLocation();           // priors at the shared point (priorLocation)
+    this.applyTemperature();                 // "Auto": the climate at the shared point
 
     // Native species: decided on the FIRST fix only (watchPosition fires
     // repeatedly while walking), and never overriding the user's own toggles.
+    // From the same point as the identifier's priors, so the enabled species
+    // (and the published probabilities) depend on shared data only.
     if (!this._nativeInitialized) {
       try {
-        const ns = getNativeSpecies(this.deviceLat, this.deviceLng);
+        const at = this.priorLocation();
+        const ns = getNativeSpecies(at.lat, at.lng);
         this._nativeInitialized = true;
         this._native = ns;
         if (ns.size > 0) {
@@ -4649,10 +4746,10 @@ class App {
       this.engine = new MosquitoAudioEngine();
       await this.engine.init();
       this.classifier = new MosquitoClassifier(this.engine);
-      this.classifier.setLocation(this.deviceLat, this.deviceLng);
+      this.syncClassifierLocation();
       this.classifier.setDisabledSpecies(this._disabledSpecies);
       this.classifier.setSensitivity(this._sensLevel || 3);
-      this.applyTemperature();
+      this.applyTemperature();                 // never throws
 
       if (this.spectrogram) { this.spectrogram.resize(); this.spectrogram.reset(); }
       if (this.waveform) this.waveform.resize();
@@ -5386,7 +5483,7 @@ class App {
     });
     if (this._heroState === 'listening') this.hero.tip.innerHTML = this.tipFor('listening');
     // Keep the classifier's activity model in sync with the device position.
-    if (this.classifier) this.classifier.setLocation(this.deviceLat, this.deviceLng);
+    this.syncClassifierLocation();
     this.applyTemperature();                 // the climate estimate follows the date
   }
 

@@ -149,10 +149,21 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   pseudonyms daily. A phone's public point stays the same each day, but the grid
   makes many phones share it.
 - It also carries the room temperature the identifier assumed and its source
-  (manual, climate or default), to 0.5 °C. A climate value is computed at the
-  coarsened shared point, never at the precise fix, and none is sent without a
-  shared location; the climate data itself is bundled with the app and looked
-  up on the device. The server stores it but never publishes it.
+  (manual, climate or default), to 0.5 °C. The server stores it for the
+  operator's admin view but never publishes it. The species probabilities a
+  detection publishes depend on shared data only:
+  - a **manual** reading is kept and shared rounded to 0.5 °C, and never
+    affects the public species probabilities: the published species, genus
+    and probabilities are computed without it (the device keeps its sharper
+    result);
+  - a **climate** estimate is computed only at the coarsened, offset location
+    the detection shares, never at the precise fix (none without a shared
+    location), and the identifier's location priors (native range, time of
+    day) use that same point; the climate data is bundled with the app and
+    looked up on the device;
+  - what remains: the probabilities can reveal which 0.5° climate cell the
+    already-offset shared point lies in, about what the public coarse location
+    shows anyway. See `docs/TEMPERATURE.md` §6.
 - While the app is open it sends a heartbeat (no location: just that it is open),
   and it shares small noise-added updates to the detector's model.
 - Detection history is stored only on the device and can be exported (CSV or

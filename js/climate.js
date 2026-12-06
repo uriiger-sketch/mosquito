@@ -40,6 +40,7 @@ const ROOM_TEMP = {
   SD_BASE: 2.5,             // °C
   SD_MAX: 6,                // °C
   MANUAL_SD: 1.0,           // °C, a room thermometer read by the user
+  MANUAL_STEP: 0.5,         // °C, a manual reading is kept (and shared) to this step
   T_MIN: 10, T_MAX: 40,     // °C, accepted room temperatures (manual entries outside are refused)
   NEAR_CELLS: 2,            // a point off the land grid (coast, island) uses the nearest land cell within 2 cells (≤ 1°)
 };
@@ -50,13 +51,19 @@ const ROOM_TEMP = {
 // printable character per cell: the difference from the previous land cell of
 // the row (row start: from 0), character = alphabet[delta + zero]; `gap` = no
 // data (sea, lakes, Antarctica). Rows are decoded on first use and cached.
+// A damaged file (a bad regeneration, a corrupted cache entry) must never break
+// listening: the constructor refuses one whose structure it cannot use, and a
+// lookup that fails anyway returns null, so the app falls back to its default.
 class ClimateNormals {
   constructor(doc) {
     if (!doc || doc.format !== 'mosquitonet-climate-1') throw new Error('unknown climate data format');
     const { alphabet, zero, gap, step, mean, anom } = doc;
-    if (typeof alphabet !== 'string' || !Number.isInteger(zero) || typeof gap !== 'string' || !(step > 0)) throw new Error('bad header');
+    if (typeof alphabet !== 'string' || !Number.isInteger(zero) || typeof gap !== 'string' || !(step > 0) ||
+        !Number.isFinite(step)) throw new Error('bad header');
     const okGrid = (g, n) => g && Number.isInteger(g.rows) && Number.isInteger(g.cols) && g.res > 0 &&
-      Array.isArray(g.data) && g.data.length === n && Math.abs(g.rows * g.res - 180) < 1e-9 && Math.abs(g.cols * g.res - 360) < 1e-9;
+      Number.isFinite(g.lat0) && Number.isFinite(g.lng0) &&
+      Array.isArray(g.data) && g.data.length === n && g.data.every(r => typeof r === 'string') &&
+      Math.abs(g.rows * g.res - 180) < 1e-9 && Math.abs(g.cols * g.res - 360) < 1e-9;
     if (!okGrid(mean, mean && mean.rows) || !anom || !Array.isArray(anom.data) || anom.data.length !== 12 ||
         !anom.data.every(m => okGrid({ ...anom, data: m }, anom.rows))) throw new Error('bad grid');
     this.code = new Int16Array(128).fill(-32768);
@@ -117,8 +124,17 @@ class ClimateNormals {
     return best;
   }
 
-  // The 12 monthly mean outdoor temperatures (°C, Jan…Dec) at a point, or null.
+  // The 12 monthly mean outdoor temperatures (°C, Jan…Dec) at a point, or null
+  // (also when the data cannot be read there, or decodes to impossible values).
   monthly(lat, lng) {
+    try {
+      const m = this._monthly(lat, lng);
+      return m && m.every(t => Number.isFinite(t) && t >= ClimateNormals.T_LO && t <= ClimateNormals.T_HI) ? m : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  _monthly(lat, lng) {
     const c = this._cell(lat, lng);
     if (!c) return null;
     const g = this.mean, a = this.anom, f = a.res / g.res;
@@ -143,12 +159,20 @@ class ClimateNormals {
     return out;
   }
 
-  // Night-time room temperature { tempC, tempSD, outdoorC } at a point and date, or null.
+  // Night-time room temperature { tempC, tempSD, outdoorC } at a point and date,
+  // or null. Never throws.
   roomTemp(lat, lng, date) {
-    const m = this.monthly(lat, lng);
-    return m ? roomTempFromMonthly(m, date) : null;
+    try {
+      const m = this.monthly(lat, lng);
+      return m ? roomTempFromMonthly(m, date) : null;
+    } catch (e) {
+      return null;
+    }
   }
 }
+// Monthly means outside this range (°C) can only come from damaged data.
+ClimateNormals.T_LO = -90;
+ClimateNormals.T_HI = 60;
 
 // Outdoor climatological mean for a date: monthly means are read as mid-month
 // values and interpolated linearly by day (UTC date, so no time zone is involved).
@@ -183,6 +207,13 @@ function validRoomTemp(c) {
   return typeof c === 'number' && Number.isFinite(c) && c >= ROOM_TEMP.T_MIN && c <= ROOM_TEMP.T_MAX;
 }
 
+// A manual reading as the app keeps it: to the nearest 0.5 °C (half-up, like
+// the server). Finer is not needed (the reading's SD is 1 °C) and would make a
+// distinctive value, e.g. 23.7, that could link one user's reports.
+function roundRoomTemp(c) {
+  return Math.round(c / ROOM_TEMP.MANUAL_STEP) * ROOM_TEMP.MANUAL_STEP;
+}
+
 // The temperature the identifier should use, in priority order: manual setting,
 // climate of the location for the date, else null (the engine's default).
 //   opts: { manualC: number|null, climate: ClimateNormals|null, lat, lng, date }
@@ -197,5 +228,6 @@ function pickRoomTemperature({ manualC = null, climate = null, lat = null, lng =
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { ROOM_TEMP, ClimateNormals, outdoorTempForDate, roomTempFromMonthly, validRoomTemp, pickRoomTemperature };
+  module.exports = { ROOM_TEMP, ClimateNormals, outdoorTempForDate, roomTempFromMonthly, validRoomTemp, roundRoomTemp,
+                     pickRoomTemperature };
 }

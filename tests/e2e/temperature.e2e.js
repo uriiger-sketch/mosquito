@@ -1,12 +1,15 @@
 'use strict';
 /*
  * Room temperature in the real app (docs/TEMPERATURE.md), headless Chromium:
- *   • "Auto" turns the location into a climate estimate, which the classifier
- *     gets and every History entry / export records;
+ *   • "Auto" turns the location into a climate estimate — looked up at the
+ *     point detections share, not at the fix; on a pinned date, exactly the
+ *     value js/climate.js gives there — which the classifier gets and every
+ *     History entry / export records;
  *   • a manual "Room temperature" (Settings → Advanced) is validated, saved,
  *     survives a reload, and overrides the climate;
  *   • the BUILT site's service worker serves the climatology offline, and the
- *     page loads it under its CSP.
+ *     page loads it under its CSP;
+ *   • damaged climate data never stops listening: the default is used.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,10 +17,12 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { serve, loadPlaywright, isolateNetwork } = require('./run-app');
+const { serve, loadPlaywright, isolateNetwork, pinContext, nightAt } = require('./run-app');
 const { FIXTURES, writeWav, SR, rng } = require('./make-wav');
 
 const ROOT = path.join(__dirname, '..', '..');
+const C = require('../../js/climate.js');
+const CLIMATE = C.ClimateNormals.fromJSON(JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'climate-normals.json'), 'utf8')));
 const SITE = process.env.SITE_ROOT ? path.resolve(process.env.SITE_ROOT) : ROOT;
 const BANGKOK = FIXTURES['culex-464'].loc;
 
@@ -44,6 +49,9 @@ test('Auto uses the local climate; a manual room temperature is saved, survives 
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone', 'geolocation'],
         geolocation: { latitude: BANGKOK.lat, longitude: BANGKOK.lng }, serviceWorkers: 'block' });
       await isolateNetwork(ctx);
+      // The climate estimate is for today's date: pin it (6 December, night in Bangkok).
+      const day = nightAt(BANGKOK.lng);
+      await pinContext(ctx, { clockAt: day });
       await ctx.addInitScript(() => { try { localStorage.setItem('mosquitonet_onboarded', '1'); } catch (e) {} });
       const page = await ctx.newPage();
       page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
@@ -55,12 +63,21 @@ test('Auto uses the local climate; a manual room temperature is saved, survives 
       await page.waitForFunction(() => window._app);
       assert.equal(await page.evaluate(() => window._app._climate), null, 'climate data must not load at start-up');
 
-      // ── Auto: location → climate → classifier → History ──
+      // ── Auto: location → climate (at the shared point) → classifier → History ──
       await page.evaluate(() => window._app.startFromGesture());
       await until(page, () => window._app.classifier && window._app.classifier._temp &&
                               window._app.classifier._temp.source === 'climate', null, 30000, 'the climate temperature');
       const auto = await temp(page);
-      assert.ok(auto.tempC > 24 && auto.tempC < 33 && auto.tempSD >= 2 && auto.tempSD <= 6, JSON.stringify(auto));
+      const at = await page.evaluate(([la, ln]) => ({ ...window._app.fedClient.sharedPoint(la, ln), today: new Date().toISOString() }),
+                                     [BANGKOK.lat, BANGKOK.lng]);
+      assert.equal(at.today.slice(0, 10), '2026-12-06', 'the pinned date');
+      const want = CLIMATE.roomTemp(at.lat, at.lng, day);        // Bangkok, December: ≈ 28.3 ± 2.6 °C
+      assert.ok(Math.abs(auto.tempC - want.tempC) < 1e-9 && Math.abs(auto.tempSD - want.tempSD) < 1e-9,
+                `${JSON.stringify(auto)} vs ${JSON.stringify(want)} at the shared point`);
+      assert.ok(auto.tempC > 27.5 && auto.tempC < 29.5 && auto.tempSD > 2 && auto.tempSD < 3.5, JSON.stringify(auto));
+      // Settings → Room temperature says so (rounded).
+      assert.match(await page.evaluate(() => document.querySelector('#set-temp-help').textContent),
+                   new RegExp(`^Auto: about ${Math.round(want.tempC)} °C \\(± ${Math.round(want.tempSD)}\\)`));
       await until(page, () => window._app.history.events().some(e => e.tempSource === 'climate'), null, 45000,
                   'a detection recorded with the climate temperature');
       const ev = await page.evaluate(() => window._app.history.events().find(e => e.tempSource === 'climate'));
@@ -157,6 +174,59 @@ test('the built site serves the climatology from its service worker offline, und
     assert.ok(r.jan < 2 && r.jan > -10, `Oslo January ${r.jan}`);
     assert.equal(r.t.source, 'climate');
     assert.deepEqual(await page.evaluate(() => window.__csp), [], 'CSP violations');
+  } finally {
+    await browser.close();
+    srv.close();
+  }
+});
+
+// ── Damaged climate data (a bad regeneration, a corrupted cache entry) ────────
+test('damaged climate data never stops listening: the engine default is used', { timeout: 150000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-temp-bad-'));
+  const wav = path.join(dir, 'culex.wav');
+  writeWav(wav, FIXTURES['culex-464'].build(30 * SR, rng(4243)));
+  const good = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'climate-normals.json'), 'utf8'));
+  const damaged = {
+    'no grid origin (refused on load)': (d) => { delete d.mean.lat0; },
+    'impossible values (loaded, no estimate)': (d) => { d.zero = 1e9; },
+  };
+  const srv = await serve(SITE);
+  const { chromium } = loadPlaywright();
+  const browser = await chromium.launch({ args: [
+    '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+    `--use-file-for-fake-audio-capture=${wav}`, '--autoplay-policy=no-user-gesture-required',
+  ] });
+  try {
+    for (const [name, damage] of Object.entries(damaged)) {
+      const doc = JSON.parse(JSON.stringify(good));
+      damage(doc);
+      const ctx = await browser.newContext({ permissions: ['microphone', 'geolocation'],
+        geolocation: { latitude: BANGKOK.lat, longitude: BANGKOK.lng }, serviceWorkers: 'block' });
+      await isolateNetwork(ctx);
+      await ctx.route(u => u.pathname.endsWith('/assets/climate-normals.json'),
+                      r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(doc) }));
+      await ctx.addInitScript(() => { try { localStorage.setItem('mosquitonet_onboarded', '1'); } catch (e) {} });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+      page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
+      await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`, { waitUntil: 'load' });
+      await page.waitForFunction(() => window._app);
+      await page.evaluate(() => window._app.startFromGesture());
+      // The data has been read (and kept, or refused) …
+      await until(page, () => window._app._climate || window._app._climateFailAt, null, 30000, `${name}: the climate data`);
+      // … and listening goes on, restarts, and uses the default temperature.
+      await page.evaluate(() => window._app.stopListening());
+      await page.evaluate(() => window._app.startListening());
+      await until(page, () => window._app.running && window._app.classifier, null, 15000, `${name}: listening again`);
+      const st = await page.evaluate(() => ({ running: window._app.running, mic: window._app._micError,
+        temp: window._app.classifier._temp, t: window._app.currentTemperature() }));
+      assert.deepEqual(st, { running: true, mic: null, temp: null, t: null }, name);
+      await until(page, () => window._app.history.events().some(e => e.tempSource === 'default'), null, 45000,
+                  `${name}: a detection at the default temperature`);
+      assert.deepEqual(errors, [], `${name}: errors in the page`);
+      await ctx.close();
+    }
   } finally {
     await browser.close();
     srv.close();

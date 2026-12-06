@@ -20,9 +20,12 @@ const SPECIES = { id: 'culex', name: 'Culex', disease: 'West Nile', risk: 'MEDIU
 
 function harness() {
   let store = new Map();
+  const blocked = () => { if (ctx.storageBlocked) throw new Error('SecurityError: storage is disabled'); };
   const ctx = {
-    localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)),
-                    removeItem: k => store.delete(k) },
+    storageBlocked: false,                     // site data blocked: every storage call throws
+    localStorage: { getItem: k => (blocked(), store.has(k) ? store.get(k) : null),
+                    setItem: (k, v) => (blocked(), store.set(k, String(v))),
+                    removeItem: k => (blocked(), store.delete(k)) },
     crypto: globalThis.crypto, console: { log() {}, warn() {} }, Math, JSON, Date, Number, Array,
     Uint8Array, Uint32Array, parseFloat, setTimeout() {}, clearTimeout() {},
     window: { _app: { deviceLat: HOME[0], deviceLng: HOME[1] }, SERVER_URL: '' },
@@ -89,39 +92,101 @@ test('GPS noise near a grid line does not split an install between two cells', (
   assert.ok(spread < 0.005, `reports span ${spread.toFixed(4)}° — split across cells`);   // jitter alone: ±0.001°
 });
 
-test('room temperature: a climate estimate is sent only with the shared location, and computed AT it', () => {
-  // The estimate from the precise fix would, near the edge of a climate grid
-  // cell, tell which side of the edge the home is on. The client must only ever
-  // evaluate the climate at the point it shares (and send none without one).
+// ── The shared point (FederatedLearningClient.sharedPoint) ────────────────────
+// The point a report is built from, without its per-report jitter. The room
+// temperature's climate estimate and the identifier's location priors are
+// evaluated AT it (App.currentTemperature, App.priorLocation), so the species
+// probabilities a detection publishes depend on shared data only.
+const JIT = 0.001;                                   // per-report jitter: ± JIT° in latitude, ± JIT·k° in longitude
+
+test('sharedPoint is the queued report location, give or take the per-report jitter', () => {
   const h = harness();
-  const calls = [];
+  const fc = h.client();
+  for (const [lat, lng] of [HOME, [32.04009, 34.7955], [-33.87, 151.21], [64.15, -21.94], [0.01, 179.999]]) {
+    Object.assign(h.ctx.window._app, { deviceLat: lat, deviceLng: lng });
+    for (let i = 0; i < 20; i++) {
+      fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 });
+      const p = fc._loadQueue().pop();
+      const s = fc.sharedPoint(lat, lng);
+      assert.ok(Math.abs(p.lat - s.lat) <= JIT + 1e-12, `lat ${p.lat} vs ${s.lat}`);
+      const dLng = Math.abs(((p.lng - s.lng + 540) % 360) - 180);
+      assert.ok(dLng <= JIT * s.k + 1e-12, `lng ${p.lng} vs ${s.lng}`);
+    }
+    // No jitter of its own: the same point every time, within the documented distance of the fix.
+    const s = fc.sharedPoint(lat, lng);
+    assert.deepEqual(fc.sharedPoint(lat, lng), s);
+    const c = Math.cos(lat * Math.PI / 180), dx = (((s.lng - lng + 540) % 360) - 180) * M * c;
+    assert.ok(Math.hypot((s.lat - lat) * M, dx) < 3300, `${lat},${lng}: shared point too far`);
+  }
+  Object.assign(h.ctx.window._app, { deviceLat: HOME[0], deviceLng: HOME[1] });
+});
+
+test('sharedPoint: null without a fix, or when no offset can be kept (storage throws)', () => {
+  const h = harness();
+  const fc = h.client();
+  for (const [lat, lng] of [[null, null], [undefined, undefined], [NaN, 1], [1, Infinity], ['32', '34']]) {
+    assert.equal(fc.sharedPoint(lat, lng), null, `${lat},${lng}`);
+  }
+  h.ctx.storageBlocked = true;
+  try {
+    const blocked = h.client();
+    assert.equal(blocked.sharedPoint(...HOME), null);
+    blocked.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455, tempC: 27.3, tempSD: 2.6, tempSource: 'climate' });
+    const p = JSON.parse(JSON.stringify(blocked._loadQueue().pop()));
+    assert.deepEqual([p.lat, p.lng], [null, null], 'no location without a kept offset');
+    assert.ok(!('tempC' in p) && !('tempSource' in p), 'no climate temperature without a shared location');
+  } finally { h.ctx.storageBlocked = false; }
+});
+
+test('sharedPoint only looks: the grid cell moves when a report is made, exactly as before', () => {
+  // A home 10 m north of the 32.04° line; one fix 400 m south (past the
+  // hysteresis). Looking at that fix gives the cell a report would store, but
+  // stores nothing; a report from there stores it.
+  const h = harness();
+  const fc = h.client();
+  const north = [32.04009, 34.7955], south = [32.0364, 34.7955];
+  Object.assign(h.ctx.window._app, { deviceLat: north[0], deviceLng: north[1] });
+  fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 });
+  const a = fc.sharedPoint(...north);
+  const b = fc.sharedPoint(...south);
+  assert.ok(b.lat < a.lat - 0.015, 'the fix south of the line looks at the southern cell');
+  assert.deepEqual(fc.sharedPoint(...north), a, 'looking did not move the stored cell');
+  Object.assign(h.ctx.window._app, { deviceLat: south[0], deviceLng: south[1] });
+  fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455 });
+  assert.deepEqual(fc.sharedPoint(...north), b, 'a report from the south stored the southern cell (hysteresis keeps it)');
+  Object.assign(h.ctx.window._app, { deviceLat: HOME[0], deviceLng: HOME[1] });
+});
+
+test('room temperature: sent as the identification assumed it, to 0.5 °C; a climate value only with a shared location', () => {
+  // The climate value was evaluated at the shared point already
+  // (App.currentTemperature, tests/temperature-privacy.test.js): the client
+  // sends it as it is and evaluates no climate of its own.
+  const h = harness();
   const app = h.ctx.window._app;
-  app.climateRoomTemp = (lat, lng) => { calls.push([lat, lng]); return { tempC: 27.26, tempSD: 2.6 }; };
+  app.climateRoomTemp = () => assert.fail('the client must not evaluate the climate itself');
   const fc = h.client();
   const send = (det) => {
     fc.reportDetection({ species: SPECIES, confidence: 0.9, frequency: 455, f0: 455, ...det });
     return JSON.parse(JSON.stringify(fc._loadQueue().pop()));     // as it goes on the wire
   };
-
   let p = send({ tempC: 25.31, tempSD: 2.5, tempSource: 'climate' });
-  assert.deepEqual(calls, [[p.lat, p.lng]], 'climate evaluated at the shared point only');
   assert.ok(metres([p.lat, p.lng], HOME) > 100);
-  assert.equal(p.tempC, 27.5);                     // 27.26 at the shared point, to 0.5 °C
-  assert.equal(p.tempSource, 'climate');
-
-  p = send({ tempC: 22.26, tempSD: 1, tempSource: 'manual' });
+  assert.deepEqual([p.tempC, p.tempSource], [25.5, 'climate']);
+  p = send({ tempC: 22.5, tempSD: 1, tempSource: 'manual' });
   assert.deepEqual([p.tempC, p.tempSource], [22.5, 'manual']);
   p = send({ tempC: 26, tempSD: 3.5, tempSource: 'default' });
   assert.deepEqual([p.tempC, p.tempSource], [26, 'default']);
   p = send({});                                    // an engine without temperature
   assert.ok(!('tempC' in p) && !('tempSource' in p));
 
-  // No shared location → no climate temperature at all.
+  // No shared location → no climate temperature at all (manual and default still go).
   Object.assign(app, { deviceLat: null, deviceLng: null });
-  calls.length = 0;
   p = send({ tempC: 25.31, tempSD: 2.5, tempSource: 'climate' });
   assert.equal(p.lat, null);
-  assert.deepEqual(calls, []);
   assert.ok(!('tempC' in p) && !('tempSource' in p));
+  p = send({ tempC: 22.5, tempSD: 1, tempSource: 'manual' });
+  assert.deepEqual([p.lat, p.tempC, p.tempSource], [null, 22.5, 'manual']);
   Object.assign(app, { deviceLat: HOME[0], deviceLng: HOME[1] });
+  delete app.climateRoomTemp;
 });
+
