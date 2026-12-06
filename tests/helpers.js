@@ -83,7 +83,8 @@ function mix(...xs) {
 
 // Drive a classifier over a signal the way the app does (2 s calibration).
 // sr: sample rate of `signal` (the engine is told the real rate, as the app does).
-function runClassifier(signal, { level = 3, lat = null, lng = null, disabled, sr = SR, onFrame } = {}) {
+// temp: [tempC, tempSD, source] passed to setTemperature (default: none).
+function runClassifier(signal, { level = 3, lat = null, lng = null, disabled, sr = SR, onFrame, temp } = {}) {
   const eng = loadEngine();
   const binHz = sr / N;
   const clf = new eng.MosquitoClassifier({
@@ -95,6 +96,7 @@ function runClassifier(signal, { level = 3, lat = null, lng = null, disabled, sr
   clf.setSensitivity(level);
   clf.setLocation(lat, lng);
   if (disabled) clf.setDisabledSpecies(disabled);
+  if (temp) clf.setTemperature(...temp);
   clf.beginCalibration();
   const calibFrames = Math.round(2 * sr / HOP);
   const frames = [];

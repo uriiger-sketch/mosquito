@@ -1,0 +1,320 @@
+# Room temperature and the species identifier
+
+A mosquito's wingbeat frequency rises with temperature, by about 1–2 % per °C
+(Unwin & Corbet 1984, *Physiol Entomol* 9:115; Villarreal et al. 2017,
+*J Med Entomol* 54:1116). Across a normal range of room temperatures that
+shift is as large as the gap between neighbouring species in the 515–670 Hz
+cluster. Until now the identifier averaged over an assumed room temperature
+of 26 ± 3.5 °C. It now uses the temperature of the room when it has one.
+This follows the advice from Prof. Keogh ("condition the WBF on temperature
+… really air density") and Prof. Albert.
+
+## 1. Model (js/detector.js `SpeciesModel`, js/species.js `WINGBEAT_MODEL`)
+
+**Female wingbeat frequency.** For species *s* the female wingbeat f0 is
+log-normal. Its mean is the catalogue frequency f_s at T_REF = 26 °C, shifted
+linearly with temperature:
+
+```
+ln f0 | s, T ~ N( ln(f_s · (1 + β_s (T − T_REF))),  cv_s² + (β_s σ_T)² + MEAS² )
+```
+
+The terms are:
+
+- **β_s** is `freqTempCoef`, the fractional change per °C. The default is 0.015/°C for every species.
+- **cv_s** is `freqSigma / freq`. The default is 0.06.
+- **MEAS** is 0.004, the f0 estimator's own error.
+- **T** and **σ_T** are the room temperature and its uncertainty.
+
+**Males.** The mean is the female one plus ln 1.42. The variance gains 0.07².
+
+**What is given as T and σ_T:**
+
+| Source | T | σ_T |
+|---|---|---|
+| none (default) | T_MEAN = 26 | T_SD = 3.5, the previous behaviour |
+| `ctx.tempC`, `ctx.tempSD` | the value given | the SD given |
+
+Giving only one of the two, a non-finite value or σ_T ≤ 0 counts as "none".
+Without a temperature the arithmetic is bit-for-bit what it was before. A test
+compares every posterior against a verbatim copy of the old code
+(`tests/temperature.test.js`).
+
+Treating T as Gaussian and β as linear makes the temperature term add
+(β σ_T)² to the log variance. That is exact for the mean shift and a
+first-order approximation for the spread. At 1.5 %/°C and |T − 26| ≤ 14 °C
+the linear factor stays between 0.79 and 1.21.
+
+**Engine API.** These are additive and documented in the contract header of
+`js/detector.js`:
+
+- `MosquitoClassifier.setTemperature(tempC, tempSD, source)`:
+  - Accepts 10 ≤ tempC ≤ 40 and 0 < tempSD ≤ 10, with `source` 'manual' or 'climate'.
+  - Anything else, including `setTemperature(null)`, clears it back to the default.
+- Every `Detection` reports `tempC`, `tempSD` and `tempSource` ('manual' | 'climate' | 'default').
+
+**Air density (TODO in js/species.js).** Air density, not temperature as such,
+sets the aerodynamic load.
+
+- Indoors, temperature is the main driver of density. That part is already
+  inside β, which was measured in ordinary air at different temperatures.
+- Density from altitude is not modelled: about −10 % per 1000 m.
+- Density from weather is not modelled either: about ±3 % with pressure systems.
+- We found no verified mosquito-specific coefficient for f0 against density at
+  constant temperature, so none is used. A made-up one would bias every
+  highland identification.
+- Once one is measured (lab sessions with logged temperature and pressure), it
+  belongs in `WINGBEAT_MODEL`, with an extra variance term in `SpeciesModel._params`.
+
+## 2. Where the temperature comes from (js/climate.js, index.html)
+
+The sources are tried in priority order:
+
+1. **Manual**: Settings → Advanced → Room temperature → "Set".
+   - Accepted from 10 to 40 °C (the field steps by 0.5), stored to 0.1.
+   - Used with σ_T = 1 °C, which allows for a room thermometer read by the user.
+   - The app has no unit setting, so it is in °C only.
+   - The setting persists in `localStorage` (`tempMode`, `tempC`) and overrides everything else.
+   - Out-of-range input shows an error and keeps the last valid value.
+   - Choosing "Set" without a value changes nothing until a reading is typed,
+     because an estimate is not a measurement.
+2. **Climate** (the default "Auto" mode, once the location is known). The
+   long-term monthly mean outdoor temperature at the device's location,
+   interpolated to today, is turned into a night-time room temperature by the
+   indoor model in §4.
+3. **Default**: N(26, 3.5²), the engine's built-in assumption, used with no
+   location or outside the data.
+
+The app re-applies the temperature on every location fix, once a minute, and
+whenever the setting changes.
+
+## 3. Climate data (assets/climate-normals.json, tools/build_climate_data.py)
+
+**Dataset.** CPC Global Land Surface Air Temperature Analysis (GHCN_CAMS),
+version 3.01.
+
+- Monthly, 0.5°, land only; Antarctica is not included.
+- Produced by NOAA NCEP Climate Prediction Center.
+- Distributed by NOAA Physical Sciences Laboratory:
+  - file: `https://downloads.psl.noaa.gov/Datasets/ghcncams/air.mon.mean.nc`
+  - sha256 `8dbe8e8c…70802b`, recorded in full in the data file
+  - page: https://psl.noaa.gov/data/gridded/data.ghcncams.html
+- Citation: Fan, Y. & van den Dool, H. (2008), *A global monthly land surface
+  air temperature analysis for 1948–present*, J. Geophys. Res. 113, D01103,
+  doi:10.1029/2007JD008470.
+
+**Licence.** It is a work of the US Government (NOAA) and not subject to
+copyright in the US (17 U.S.C. §105).
+
+- The netCDF file carries no usage restriction.
+- PSL asks users to acknowledge PSL and cite the dataset. The data file's
+  `source` block and this page do both.
+- **Open item:** the PSL dataset page itself could not be fetched from the
+  build environment. Its "Restrictions" line should be confirmed once by hand.
+
+**Why this dataset.** Its public-domain status is the clearest. It also covers
+the 1991–2020 WMO normal period at 0.5°.
+
+- We compared it with University of Delaware v5.01 (1981–2010 normals).
+- The two disagree by an RMS of 2.7 °C over land (mean +0.7 °C).
+- That disagreement is one reason the indoor SD is never below 2.5 °C.
+
+**Processing.**
+
+- Normals are 1991–2020 monthly means.
+- A cell is kept only if every month has ≥ 24 of the 30 years. That leaves 68 529 land cells.
+- Values are stored as the annual mean on the 0.5° grid plus 12 monthly
+  anomalies on a 2° grid, both quantised to 1 °C.
+- On the device, the anomaly is interpolated bilinearly between valid 2° blocks.
+- Each row is a string with one printable character per cell, delta-coded; a
+  space means no data.
+
+**Size and accuracy.**
+
+| | |
+|---|---|
+| Raw | 326 KB |
+| Gzipped | 52 KB |
+| Reconstruction error against the full 0.5° monthly normals | RMS 0.53 °C, 99th percentile 1.6 °C, worst cell 10.5 °C (a steep mountain edge) |
+
+- Both hosts (GitHub Pages and the backend) serve it gzip-compressed.
+- It is plain JSON because the backend's static whitelist serves `.json`.
+
+**Lookup.**
+
+- Monthly means are read as mid-month values and interpolated linearly by UTC
+  date, so December wraps to January continuously.
+- A point off the land grid (coast, small island) uses the nearest land cell
+  within 2 cells (≤ 1°).
+- Open sea, Antarctica and other points without data get no estimate, and the
+  default is used.
+
+**Delivery and offline use.**
+
+- The file is fetched from the app's own origin, so there is no third-party request.
+- It is fetched only in Auto mode once a location is known, in idle time,
+  never during start-up. A failed fetch is retried at most every 5 minutes.
+- The service worker precaches it, so it works offline.
+- No CSP change was needed: `connect-src 'self'` already allows it.
+
+## 4. Indoor model (js/climate.js `ROOM_TEMP`, `roomTempFromMonthly`)
+
+Mosquitoes are mostly heard at night, indoors, in bedrooms. None of the
+following numbers is fitted to data. They are stated assumptions, and the SD
+is deliberately wide.
+
+- **Unconditioned room:** T_free = T_out + 1.5 °C. Here T_out is the 24-h
+  climatological mean for the date. Thermal mass and occupants keep a room at
+  night near, and slightly above, the daily mean outdoors.
+- **Heating:**
+  - P(heated) = 1 / (1 + exp((T_coldest − 10) / 3)), where T_coldest is the
+    location's coldest monthly mean. Half of homes are heated where the coldest
+    month averages 10 °C.
+  - A heated bedroom is kept at ≥ 19 °C.
+- **Air conditioning:** 10 % of rooms are cooled to ≤ 26 °C when T_free is above that.
+- **Mixture:** heated or not and cooled or not are combined and moment-matched
+  into one Gaussian:
+  ```
+  mean = T_free + P_heat·max(0, 19 − T_free) − 0.1·max(0, T_free − 26)
+  var  = 2.5² + P_heat(1 − P_heat)·max(0, 19 − T_free)² + 0.1·0.9·max(0, T_free − 26)²
+  ```
+  The 2.5 °C base SD covers:
+  - climatology against this house's site, including elevation inside a 0.5° cell;
+  - this year's weather against the 30-year normal;
+  - differences between houses and between rooms;
+  - the GHCN/UDel disagreement above.
+- **Clamp:** the result is clamped to 10–40 °C. The distance moved is added to
+  the SD, and the SD is capped at 6 °C.
+
+Examples (15 January and 15 July):
+
+| Place | Outdoor Jan / Jul | Room Jan | Room Jul |
+|---|---|---|---|
+| Jerusalem | 11.1 / 27.3 | 15.3 ± 4.0 | 28.4 ± 2.6 |
+| Kinshasa | 25.5 / 22.5 | 26.9 ± 2.5 | 24.0 ± 2.5 |
+| Oslo | −1.7 / 16.8 | 18.6 ± 3.7 | 19.0 ± 2.5 |
+| London | 5.5 / 17.1 | 16.8 ± 5.3 | 18.9 ± 2.5 |
+| Delhi | 16.1 / 32.8 | 17.8 ± 2.5 | 33.5 ± 3.5 |
+| Bangkok | 27.0 / 30.0 | 28.2 ± 2.6 | 30.9 ± 3.0 |
+
+The outdoor values are means over the 0.5° cell. Jerusalem's cell includes
+lower, warmer ground than the city, which is about 9.5 °C in January.
+
+## 5. What the user sees
+
+**Settings → Advanced → Room temperature:**
+
+- **Auto** (default). The help text reads, for example: "Auto: about 28 °C
+  (± 3), estimated for a room at night from this month's climate where you
+  are." Before a location is known it reads: "Auto: 26 °C (± 3.5) until your
+  location is known…"
+- **Set.** A °C field (10–40, step 0.5):
+  - With a valid value: "Using 22.5 °C, as entered."
+  - Invalid: "Enter a room temperature from 10 to 40 °C."
+
+**History, CSV and JSON export.**
+
+- Every detection records `tempC`, to 0.1 °C, and `tempSource` (manual | climate | default).
+- They appear in the JSON export and as the CSV columns `temp_c`, `temp_source`.
+- A refined detection updates them.
+- The result card is unchanged.
+
+## 6. Server and privacy
+
+**What is uploaded.** `/detection` accepts two optional fields:
+
+- `tempC`: a number from 0 to 50, stored rounded half-up to 0.5 °C.
+- `tempSource`: one of `manual`, `climate`, `default`, case-insensitive.
+
+**How the server handles them.**
+
+- Invalid values are dropped like any optional field and listed in `dropped`.
+  The detection is kept.
+- Valid values are stored with the detection and survive restarts. They are
+  visible in the operator's admin view.
+- They are **never published**: not in `/log`, `/log.txt`, `/hotspots` or the
+  map, because the public row is an allowlist.
+
+**Why this tells nobody more about a location.** The client sends:
+
+- `manual`: the user's own reading, rounded to 0.5 °C. It is not derived from the location.
+- `default`: the constant 26.
+- `climate`: recomputed **at the coarsened, offset location that the detection
+  shares**, not at the device's precise fix.
+  - The value is therefore a deterministic function of the shared point and
+    the date. Anyone holding the shared point could compute it.
+  - A value from the precise fix could, near the edge of a climate grid cell,
+    reveal which side of the edge the home is on.
+  - A detection without a shared location sends no climate temperature at all.
+  - This is tested in `tests/location-privacy.test.js`.
+
+**Data file.** The climate data is fetched from the app's own origin and
+looked up on the device. No third party, and no request carries the location.
+
+## 7. What is and is not validated
+
+**Validated, by tests:**
+
+- **Implementation:**
+  - The posterior is unchanged without a temperature, bit for bit.
+  - Direction and exact magnitude of the shift: a hot room raises every
+    species band by the factor 1 + β(T − 26).
+  - Range checks and clearing.
+  - The Detection fields.
+- **Climatology:** plausible values for Jerusalem January and July, Kinshasa,
+  Oslo January, Sydney and Yakutsk. Sea, poles, Antarctica and bad input
+  return null. Coastal fallback and longitude wrap work.
+- **Indoor model:** stays in range and moves the right way.
+- **App (Playwright):**
+  - The Auto → climate → classifier → History/CSV/JSON path.
+  - The manual setting saves, survives a reload and overrides the climate.
+  - The built site serves the data offline from the service worker, with no CSP violations.
+- **Server:** pytest covers validation, storage, restart, admin and non-publication.
+
+**What it is worth, on synthetic data only.** Run
+`node tools/eval/temperature-gain.js`. It measures the bare f0 posterior:
+females of all 12 species, no location prior, using the evaluation's own
+ground-truth population, where β varies per species within 1–2 %/°C and is
+unknown to the identifier.
+
+| Rooms | no temperature | estimate ± 4 | estimate ± 2.5 | thermometer ± 1 |
+|---|---|---|---|---|
+| eval corpus, N(26, 3²) | 47.9 % | 43.5 % | 50.3 % | 56.4 % |
+| wide, U(16, 34) | 35.7 % | 43.3 % | 49.9 % | 55.9 % |
+
+These are top-1 species accuracy. Two things follow:
+
+- A thermometer reading is worth about 8–20 points.
+- A climate estimate helps a lot wherever rooms are far from 26 °C. Where the
+  old 26 ± 3.5 °C assumption already fits, an estimate whose error is ±4 °C
+  makes things worse.
+- **The value of the climate estimate therefore rests on its error, which has
+  not been measured.**
+
+The full evaluation (`npm run eval:quick`) is unchanged, because its trials
+pass no temperature.
+
+**Not validated:**
+
+- **β itself.** 0.015/°C is a mid-literature value used for all species. It
+  has to be measured per species in the planned lab sessions, by recording f0
+  with a logged room temperature, and ideally pressure as well (see air
+  density above).
+- **The indoor model.** None of its numbers is fitted: heating probability,
+  setpoints, AC share or the night offset. It should be checked against
+  logged bedroom temperatures from field users. Recording `tempC`/`tempSource`
+  with every detection is the first step. A user-entered thermometer reading
+  next to the climate estimate would give its error directly.
+- **Real recordings.** No real recording with a known room temperature has
+  been evaluated yet.
+
+## 8. Rebuilding the data
+
+```
+/home/user/.mn-venv/bin/python -I tools/build_climate_data.py                # downloads ~190 MB once to tools/.cache/
+/home/user/.mn-venv/bin/python -I tools/build_climate_data.py --source air.mon.mean.nc
+```
+
+The build needs numpy and netCDF4. It prints the cell count, the size and the
+reconstruction error, and records the source, sha256 and retrieval date in
+the output.

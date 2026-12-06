@@ -15,7 +15,7 @@
  *     offline the cached page runs exactly the code it was served with.
  *   • Only the app page itself can become the offline shell: a link from any
  *     site to ./robots.txt must not replace what the installed app opens.
- *   • Other static assets (icons, map data) → stale-while-revalidate.
+ *   • Other static assets (icons, map data, climate normals) → stale-while-revalidate.
  *   • Map tiles        → cache-first (immutable, and the whole point offline).
  *   • The API + anything non-GET → never touched. Detection uploads must reach
  *     the network untouched (the client deliberately uses XHR for them).
@@ -36,13 +36,16 @@ const isShell = (url) => url.pathname === SCOPE_PATH || url.pathname === SCOPE_P
 
 const SHELL_URLS = [
   './', './index.html',
-  './js/species.js', './js/audio-engine.js', './js/detector.js',
+  './js/species.js', './js/audio-engine.js', './js/detector.js', './js/climate.js',
   './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css',
 ];
 const ASSET_URLS = [
   './icon.svg', './favicon-32.png', './favicon-16.png',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png',
   './map-data.json',
+  // Climate normals for the "Auto" room temperature (js/climate.js): the page
+  // fetches them only once a location is known; precached so they work offline.
+  './assets/climate-normals.json',
   './assets/fonts/instrument-sans-latin-wght.woff2',
   './assets/fonts/instrument-serif-latin-italic.woff2',
 ];

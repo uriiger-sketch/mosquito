@@ -396,10 +396,10 @@ def _bounded_record(rec):
     out = {'id': rec['id']}
     for k, n in (('ts', 40), ('device', 16), ('species', 40), ('name', 64),
                  ('disease', 128), ('risk', 16), ('conf_updated', 40),
-                 ('genus', 24), ('range', 8), ('appVersion', 16), ('eid', 64)):
+                 ('genus', 24), ('range', 8), ('appVersion', 16), ('eid', 64), ('tempSource', 8)):
         if k in rec:
             out[k] = _bstr(rec[k], n)
-    for k in ('lat', 'lng', 'freq', 'conf', 'f0', 'snr'):
+    for k in ('lat', 'lng', 'freq', 'conf', 'f0', 'snr', 'tempC'):
         if k in rec:
             out[k] = _finite(rec[k])
     if 'asymptomatic' in rec:
@@ -719,6 +719,11 @@ POSTERIOR_MAX = 5
 POSTERIOR_EPS = 0.01       # Σp may exceed 1 by client-side rounding, not more
 SNR_MIN, SNR_MAX = -20.0, 120.0
 APP_VERSION_RE = re.compile(r'[0-9A-Za-z.+-]{1,16}')
+# Room temperature the client's identifier assumed (docs/TEMPERATURE.md): °C,
+# stored to 0.5 °C; the client sends 10-40 °C, a little slack either side.
+# Private like 'eid': stored and shown to the admin, never in /log or /log.txt.
+TEMP_MIN, TEMP_MAX = 0.0, 50.0
+TEMP_SOURCES = {'manual', 'climate', 'default'}
 EVENT_ID_RE    = re.compile(r'[A-Za-z0-9._:-]{1,64}')   # UUID or base36-hex from the client
 TS_MAX_FUTURE  = 24 * 3600          # clock skew tolerated on client timestamps
 TS_MAX_AGE     = 365 * 24 * 3600    # queued offline finds can be old, not ancient
@@ -818,6 +823,8 @@ def _public_device(e):
     day = ts[:10] if isinstance(ts, str) and _DAY_RE.match(ts) else 'na'
     return _pseudonym(str(e.get('device', '')), day)
 
+# Never public: 'device', 'eid', and the room temperature ('tempC', 'tempSource'
+# — a manual reading says something about the home; kept for the admin only).
 _PUBLIC_KEYS = ('id', 'ts', 'species', 'name', 'disease', 'freq', 'conf', 'risk',
                 'asymptomatic', 'conf_updated',
                 'f0', 'genus', 'posterior', 'range', 'snr', 'appVersion')
@@ -1357,7 +1364,8 @@ def _parse_detection(d, now):
 
     Everything else is best effort. Legacy display fields (speciesName, disease,
     risk, ts) are sanitised/bounded in place. The OPTIONAL v3 fields (f0, genus,
-    posterior, range, snr, appVersion) are validated individually and an invalid
+    posterior, range, snr, appVersion, tempC, tempSource) are validated
+    individually and an invalid
     one is DROPPED — named in the response's `dropped` list — while the
     detection is still accepted. Rationale: deployed clients delete a queued
     find permanently on any 4xx, so rejecting the whole upload because, say, a
@@ -1451,6 +1459,14 @@ def _opt_choice(canonical, max_len):
         return canonical.get(v.strip().lower()) if isinstance(v, str) and len(v) <= max_len else None
     return check
 
+def _opt_temp(v):
+    """Room temperature, °C: a number (not a string) in [TEMP_MIN, TEMP_MAX],
+    stored to the nearest 0.5 °C (half-up, as the client's Math.round)."""
+    f = None if isinstance(v, str) else _finite(v)
+    if f is None or not (TEMP_MIN <= f <= TEMP_MAX):
+        return None
+    return math.floor(f * 2 + 0.5) / 2
+
 OPTIONAL_FIELDS = (                                  # (payload key, validator → value | None)
     ('f0',         _opt_number(FREQ_MIN, FREQ_MAX)),             # measured fundamental, Hz
     ('genus',      _opt_choice(GENERA, 24)),
@@ -1458,6 +1474,8 @@ OPTIONAL_FIELDS = (                                  # (payload key, validator �
     ('range',      _opt_choice({r: r for r in RANGES}, 8)),
     ('snr',        _opt_number(SNR_MIN, SNR_MAX)),               # dB
     ('appVersion', lambda v: v if isinstance(v, str) and APP_VERSION_RE.fullmatch(v) else None),
+    ('tempC',      _opt_temp),                                   # room temperature, °C (private)
+    ('tempSource', _opt_choice({t: t for t in TEMP_SOURCES}, 12)), # manual | climate | default (private)
 )
 
 def _storage_unavailable():

@@ -38,6 +38,10 @@
  *                 so the UI can render "Aedes sp. — species uncertain",
  *    genusP:      posterior probability of `genus`,
  *    trackId:     integer, stable while the same flight track stays locked,
+ *    tempC:       room temperature (°C) the identifier assumed for this result,
+ *    tempSD:      its uncertainty (°C, one SD),
+ *    tempSource:  'manual' | 'climate' (as given to setTemperature) | 'default'
+ *                 (nothing set: WINGBEAT_MODEL.T_MEAN ± T_SD, i.e. 26 ± 3.5 °C),
  *  }
  *
  *  EngineState = {
@@ -58,6 +62,13 @@
  *  }
  *
  *  Additive API: clf.setTimeOfDay('day'|'dusk'|'night'|'none'|null)  (null = device clock)
+ *                clf.setTemperature(tempC, tempSD, source) → boolean
+ *                    room temperature for the identifier (°C, SD °C; source
+ *                    'manual' | 'climate', see js/climate.js). The species
+ *                    likelihood is then evaluated at that temperature instead
+ *                    of the default N(26, 3.5²). setTemperature(null), or values
+ *                    outside WINGBEAT_MODEL.T_MIN…T_MAX / 0 < SD ≤ 10, restore
+ *                    the default (returns false); without a call nothing changes.
  *                clf.lastEvidence  — per-frame internals of the best track (debug / tools)
  *  Legacy fields still maintained for the current UI: lastRejection, voteCount, VOTE_FRAMES.
  * ═══════════════════════════════════════════════════════════════════════
@@ -78,8 +89,9 @@
 //
 //   IDENTIFICATION — "which species?" — is a Bayesian posterior over the
 //   enabled species given the track's mean f0 (SpeciesModel): log-normal
-//   wingbeat populations (between-individual + unknown-temperature spread),
-//   native-range prior, time-of-day prior.
+//   wingbeat populations (between-individual + room-temperature spread, the
+//   temperature known via setTemperature or else marginalised), native-range
+//   prior, time-of-day prior.
 //
 //  Everything is derived from the engine's actual sample rate, FFT size and
 //  hop, so the same code is correct at 44.1 kHz and 48 kHz.
@@ -530,14 +542,36 @@ class SpeciesModel {
     // because males do not seek hosts (a tone beside a sleeper is far more
     // likely female) — an assumption, not fitted (no sexed field data).
     this.MALE_RATIO = 1.42; this.MALE_RATIO_SD = 0.07; this.MALE_PRIOR = 0.25;
-    this.species = SPECIES_DB.map(sp => {
-      const beta = sp.freqTempCoef ?? M.TEMP_COEF;
-      const cv = (sp.freqSigma ?? sp.freq * M.CV) / sp.freq;
-      const sd = Math.sqrt(cv * cv + (beta * M.T_SD) ** 2 + this.MEAS ** 2);
-      const mu = Math.log(sp.freq * (1 + beta * (M.T_MEAN - M.T_REF)));
-      return { sp, mu, sd, muM: mu + Math.log(this.MALE_RATIO), sdM: Math.sqrt(sd * sd + this.MALE_RATIO_SD ** 2) };
-    });
+    // Default: room temperature unknown, marginalised over N(T_MEAN, T_SD²).
+    this.species = SPECIES_DB.map(sp => this._params(sp, M.T_MEAN, M.T_SD));
+    this._tKey = null; this._tSpecies = null;
     this._natKey = null; this._nat = null;
+  }
+
+  // Log-normal wingbeat population of one species in a room at T ± sdT °C:
+  //   ln f0 ~ N(ln(freq·(1 + β(T − T_REF))), cv² + (β·sdT)² + MEAS²)
+  // (linear temperature coefficient β = freqTempCoef; males × MALE_RATIO).
+  // Air density is NOT modelled separately: β comes from wingbeats measured at
+  // different temperatures in ordinary air, so the density change that comes
+  // with temperature is already inside it; altitude/pressure is not (see the
+  // TODO at WINGBEAT_MODEL in js/species.js).
+  _params(sp, T, sdT) {
+    const M = this.M;
+    const beta = sp.freqTempCoef ?? M.TEMP_COEF;
+    const cv = (sp.freqSigma ?? sp.freq * M.CV) / sp.freq;
+    const sd = Math.sqrt(cv * cv + (beta * sdT) ** 2 + this.MEAS ** 2);
+    const mu = Math.log(sp.freq * (1 + beta * (T - M.T_REF)));
+    return { sp, mu, sd, muM: mu + Math.log(this.MALE_RATIO), sdM: Math.sqrt(sd * sd + this.MALE_RATIO_SD ** 2) };
+  }
+
+  // Species parameters for the context: at ctx.tempC ± ctx.tempSD when both are
+  // given (cached for the last temperature), else the default marginal ones.
+  _speciesFor(ctx) {
+    const T = ctx.tempC, sdT = ctx.tempSD;
+    if (!Number.isFinite(T) || !Number.isFinite(sdT) || sdT <= 0) return this.species;
+    const key = T + '|' + sdT;
+    if (key !== this._tKey) { this._tKey = key; this._tSpecies = SPECIES_DB.map(sp => this._params(sp, T, sdT)); }
+    return this._tSpecies;
   }
 
   _natives(lat, lng) {
@@ -547,13 +581,14 @@ class SpeciesModel {
     return this._nat;
   }
 
-  // ctx: { disabled: Set, lat, lng, tod: 'day'|'dusk'|'night'|null }
+  // ctx: { disabled: Set, lat, lng, tod: 'day'|'dusk'|'night'|null,
+  //        tempC?, tempSD? (°C: room temperature; both or neither) }
   posterior(f0, ctx) {
     if (!Number.isFinite(f0) || f0 <= 0) return null;
     const lf = Math.log(f0), nat = this._natives(ctx.lat, ctx.lng);
     let z = 0, zMin = Infinity, zMale = 0;
     const out = [];
-    for (const m of this.species) {
+    for (const m of this._speciesFor(ctx)) {
       const id = m.sp.id;
       if (ctx.disabled && ctx.disabled.has(id)) continue;
       const d = (lf - m.mu) / m.sd, dM = (lf - m.muM) / m.sdM;
@@ -594,6 +629,7 @@ class MosquitoClassifier {
     this._disabled = new Set();
     this._fastCalib = false;
     this._tod = null; this._todCache = { t: -1, v: null };
+    this._temp = null;                                  // { tempC, tempSD, source } | null (default)
     this._lastDetections = [];
     this.level = 3;
 
@@ -651,6 +687,15 @@ class MosquitoClassifier {
   // The UI passes its live Set; mutations made later are seen immediately.
   setDisabledSpecies(set) { this._disabled = set instanceof Set ? set : new Set(set || []); }
   setTimeOfDay(tod) { this._tod = tod === undefined ? null : tod; }
+  // Room temperature for the identifier (see the contract header). Returns
+  // whether it was accepted; anything else restores the default.
+  setTemperature(tempC, tempSD, source) {
+    const M = this.model.M;
+    const ok = typeof tempC === 'number' && typeof tempSD === 'number' && Number.isFinite(tempC) && Number.isFinite(tempSD) &&
+      tempC >= (M.T_MIN ?? 10) && tempC <= (M.T_MAX ?? 40) && tempSD > 0 && tempSD <= 10;
+    this._temp = ok ? { tempC, tempSD, source: source === 'climate' ? 'climate' : 'manual' } : null;
+    return ok;
+  }
 
   // Startup calibration: learn the noise floor fast; no detections until done.
   beginCalibration() { this._fastCalib = true; this._calFrames = 0; if (this.ff) { this.ff.forceCal = true; this.ff.calCount = 0; } }
@@ -873,6 +918,7 @@ class MosquitoClassifier {
     const gated = this.ambientRMS > this.AMBIENT_GATE_DB;
     const calibrating = this._fastCalib || !fr || fr.calibrating;
     const ctx = { disabled: this._disabled, lat: this._lat, lng: this._lng, tod: this._timeOfDay() };
+    if (this._temp) { ctx.tempC = this._temp.tempC; ctx.tempSD = this._temp.tempSD; }
     const tracks = this.ff.tracks;
     const V = this.VOTE_FRAMES;
     const out = [];
@@ -1007,6 +1053,10 @@ class MosquitoClassifier {
       taxonLevel, genusP, trackId: t.id,
       // P(the insect is male | f0): males do not bite; the UI says so.
       maleP: Number.isFinite(post.maleP) ? post.maleP : 0,
+      // The room temperature this identification assumed, and where it came from.
+      tempC: this._temp ? this._temp.tempC : this.model.M.T_MEAN,
+      tempSD: this._temp ? this._temp.tempSD : this.model.M.T_SD,
+      tempSource: this._temp ? this._temp.source : 'default',
     };
   }
 
