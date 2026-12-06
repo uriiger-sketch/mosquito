@@ -114,8 +114,12 @@
 // Physical / timing constants. Times in seconds, frequencies in Hz; converted
 // to frames with the actual hop at configure time.
 const MN_DSP = {
-  F_LO: 262,              // f0 search band: Toxorhynchites (290 Hz) −1.4σ …
-  F_HI: 900,              // … Ae. japonicus (730 Hz) +2.6σ (σ ≈ 8 % incl. temperature)
+  F_LO: 262,              // f0 search band: Toxorhynchites (290 Hz) −0.8σ with its widened spread
+                          // (docs/CATALOGUE.md §4; was −1.4σ; not re-examined) …
+  F_HI: 900,              // … Ae. japonicus (730 Hz) +1.6σ with its widened spread (was +2.6σ).
+                          // 1100 Hz met its pre-stated rule but makes a constant-level 500 Hz
+                          // tone a detection (tests/detector-p1.test.js): not adopted
+                          // (docs/CATALOGUE.md §7).
   TRACK_MEMORY_S: 1.28,   // CUSUM forgetting time (λ = 0.93 per 92.9 ms frame at 44.1 kHz)
   NOISE_TAU_S: 9.3,       // per-bin noise floor time constant for noise-like bins
   STRONG_RISE_PER_S: 0.04,// max fractional floor rise per second under a strong line (absorbs a
