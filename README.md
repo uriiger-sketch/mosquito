@@ -2,19 +2,49 @@
 
 **Turn a phone into a mosquito detector.** MosquitoNet listens through the
 microphone for the wingbeat tone of mosquitoes (≈ 290–730 Hz plus harmonics),
-estimates which genus and species is in the room, and adds an anonymised
-detection to a global vector map (with a coarsened location, if the user allows
-location).
+tells you when a mosquito is probably in the room, and adds an anonymised
+detection to a global map (with a coarsened location, if the user allows
+location). It also shows which catalogued species the measured wingbeat is
+*consistent with* — labelled unconfirmed, because sound alone cannot reliably
+tell species or sex (see [What sound can and cannot tell you](#what-sound-can-and-cannot-tell-you)).
 
 - Installable PWA, no app store, no account. Works offline once loaded.
 - All audio analysis runs on the device. **No audio is ever recorded or uploaded.**
-- 12 catalogued species, including the main malaria (*Anopheles*), dengue/Zika
-  (*Aedes*) and West Nile (*Culex*) vectors; location-aware species priors and
-  local names.
+- A catalogue of 12 species — the main malaria (*Anopheles*), dengue/Zika
+  (*Aedes*) and West Nile (*Culex*) vectors among them — used as hypotheses for
+  the measured wingbeat, with location-aware priors and local names; never as
+  a confirmed identification.
+- A screening and awareness tool, not a replacement for traps or professional
+  surveillance.
 
 Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosquito/)
 
 ---
+
+## What sound can and cannot tell you
+
+- **Presence** — whether a flying mosquito is audible — is what the app can
+  detect, and it works best with the mosquito close to the phone in a quiet
+  room. Further away, or with fans, music, TV or traffic, it misses mosquitoes
+  or raises false alarms, and other small insects (e.g. non-biting midges) can
+  sound the same.
+- **Species and sex** from the wingbeat alone are **not reliable**. Wingbeat
+  frequency depends on temperature, on the individual, on sex (males beat
+  faster) and on physiological state (age, feeding, circadian rhythm), with
+  large variation left unexplained; the species' ranges overlap. A male
+  *Culex* can be indistinguishable from a female *Aedes*, and real recordings do
+  not always sit where the literature puts a species. With many vector species
+  from several genera, a guess from pitch alone can be little better than
+  chance.
+- So the app leads with presence and the measured wingbeat, and shows the
+  species only as "consistent with: …" with their posterior probabilities,
+  marked **unconfirmed**; disease information is conditional ("If this is
+  *Aedes aegypti*, it can carry …"). History exports carry
+  `identification: acoustic_unconfirmed` on every record.
+- MosquitoNet is a **screening and awareness tool**. It does not replace traps,
+  specimen identification or professional vector surveillance.
+- Measured performance on real recordings, including the failures:
+  [`docs/REAL_DATA.md`](docs/REAL_DATA.md).
 
 ## How detection works
 
@@ -32,14 +62,16 @@ Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosqui
 3. **Identify** — a Bayesian posterior over the enabled species from the
    measured f0 (H1–H3, sub-bin precision), per-species wingbeat spread and
    temperature uncertainty, location priors and a mild time-of-day prior.
-   When no single species is confident the result is reported at genus level
-   ("*Aedes* sp. — species uncertain") with the candidates shown.
+   The app shows the leading candidates (and genera) with their probabilities
+   as "Consistent with: …", always labelled unconfirmed — a hypothesis, not an
+   identification (see above).
 4. **Confidence** — `confidence` is a calibrated probability that the track
    is a real mosquito (logistic model; Brier 0.044, ECE 0.058 on the
-   synthetic test split). The app reports a detection only from 50 %
-   (below that it is a candidate, shown as "checking"); finds ≥ 70 % are
-   confident — shared to the map, and one training step for the shared model,
-   whose update is sent after each one.
+   synthetic test split). It sets the headline: from 50 % "Possible mosquito",
+   from 70 % "Mosquito detected" (below 50 % it is a candidate, shown as
+   "checking", and not counted). Finds ≥ 70 % are confident — shared to the
+   map, and one training step for the shared model, whose update is sent after
+   each one.
 
 The engine ⇄ UI contract is documented at the top of `js/detector.js`.
 
@@ -87,9 +119,10 @@ everyday-sound benchmark as a held-out test):
 ## Privacy
 
 - No audio leaves the device; there is no account.
-- A confirmed detection carries species/genus, confidence, wingbeat frequency
-  and a location **snapped to a fixed ~2 km grid and moved by a secret per-device
-  offset of up to ~1.5 km**, so many reports from home never average back to the
+- A confident detection carries the best-matching species/genus (acoustic,
+  unconfirmed), confidence, wingbeat frequency and a location **snapped to a
+  fixed ~2 km grid and moved by a secret per-device offset of up to ~1.5 km**,
+  so many reports from home never average back to the
   home — not even across wiped browser storage, except that a home within a few
   hundred metres of a cell edge can then alternate between two cells. Before anything is published the
   server adds a second secret offset, snaps to its ~5 km grid and rotates device
@@ -97,7 +130,8 @@ everyday-sound benchmark as a held-out test):
   makes many phones share it.
 - While the app is open it sends a heartbeat (no location: just that it is open),
   and it shares small noise-added updates to the detector's model.
-- Detection history is stored only on the device and can be exported or cleared.
+- Detection history is stored only on the device and can be exported (CSV or
+  JSON, with the species marked `acoustic_unconfirmed`) or cleared.
 - The operator's admin view (server `ADMIN_PASSWORD`, see `DEPLOY.md` → *Admin
   view*) shows the stored detections and the locations shared with them, as
   sent; there is no list of connected or listening devices. Heartbeats carry

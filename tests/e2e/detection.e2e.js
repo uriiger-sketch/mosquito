@@ -56,5 +56,13 @@ for (const [name, fx] of Object.entries(FIXTURES)) {
     const f0 = median(dets.filter(d => d.genus === fx.expect).map(d => d.f0));
     assert.ok(Math.abs(f0 - fx.f0) <= 8, `measured f0 ${f0.toFixed(1)} Hz vs true ${fx.f0} Hz`);
     assert.ok(uiText.includes(fx.expect), `UI never shows "${fx.expect}"`);
+    // Presence first, then the measured wingbeat, then the species — only as
+    // "consistent with", marked unconfirmed (innerText: CSS uppercase applies).
+    assert.match(uiText, /Mosquito detected|Possible mosquito/, 'presence-first headline');
+    const hz = uiText.match(/Wingbeat (\d+)\s*Hz/);
+    assert.ok(hz && Math.abs(+hz[1] - fx.f0) <= 8, `UI wingbeat ${hz && hz[1]} Hz vs true ${fx.f0} Hz`);
+    assert.match(uiText, /consistent with/i);
+    assert.match(uiText, /unconfirmed/i);
+    assert.doesNotMatch(uiText, /species uncertain/i, 'no species-first wording left');
   });
 }
