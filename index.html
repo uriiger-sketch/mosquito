@@ -1551,7 +1551,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
                 <li><strong>Quiet room</strong> — fans, air-conditioning, TV and music off. The Listening conditions card on the Listen screen says when the room is too noisy to hear a mosquito at 30 cm.</li>
                 <li><strong>Microphone uncovered</strong> — remove a case that covers it.</li>
                 <li><strong>Right time</strong> — night for <em>Anopheles</em> and <em>Culex</em>, daytime for <em>Aedes</em>.</li>
-                <li><strong>Station mode</strong> — for leaving the phone in place overnight: a dark screen that stays on where the browser allows it, a count of detections, and an optional summary at the end. It listens, saves to History and shares exactly as normal listening does; nothing new leaves the phone.</li>
+                <li><strong>Station mode</strong> — for leaving the phone in place overnight: a dark screen that stays on where the browser allows it, a count of detections, and an optional summary at the end: detections per hour, how much of the night the room was too noisy to hear a mosquito, and the battery used where the browser can tell (battery readings stay on the phone). You can copy the summary as text, without detection times or place, to share a field test. It listens, saves to History and shares exactly as normal listening does; nothing new leaves the phone.</li>
               </ul>
             </div>
           </details>
@@ -1781,7 +1781,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
         <ul class="place-list">
           <li><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg><span><strong>Within about 30 cm of the sleeper’s head</strong>, screen up, microphone uncovered.</span></li>
           <li><svg class="icon" aria-hidden="true"><use href="#i-fan"/></svg><span><strong>Away from fans, air-conditioning and TV.</strong></span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span><strong>On its charger.</strong> The screen stays on all night. How much battery that uses has not been measured on phones; the dark screen and the paused spectrogram keep it down.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span><strong>On its charger.</strong> The screen stays on all night. How much battery that uses has not been measured on phones; the dark screen and the paused spectrogram keep it down. Run it unplugged for an hour or more and the summary shows what it used on this phone, where the browser can tell.</span></li>
         </ul>
         <p class="st-wl-note" id="st-wl-setup" data-ok="true">This browser can keep the screen on.</p>
         <details class="plat st-lure" id="st-lure">
@@ -1826,6 +1826,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
       <div class="dlg-head"><h2 id="st-sum-h">Station summary</h2></div>
       <div class="dlg-body" id="st-sum-body"></div>
       <div class="dlg-foot">
+        <button class="btn btn-secondary" id="st-copy">Copy summary</button>
         <button class="btn btn-secondary" id="st-history">Open History</button>
         <button class="btn btn-primary" data-close>Done</button>
       </div>
@@ -2038,10 +2039,10 @@ dialog.station.dim .st-end { border-color: #1c2427; }
 <!-- ?v= pins the app code to THIS page version, so no HTTP/memory/SW cache can
      ever pair a new index.html with an old engine. The deploy workflow rewrites
      it to the commit SHA; keep them in step when editing by hand. -->
-<script src="js/species.js?v=3.4.0"></script>
-<script src="js/audio-engine.js?v=3.4.0"></script>
-<script src="js/detector.js?v=3.4.0"></script>
-<script src="js/climate.js?v=3.4.0"></script>
+<script src="js/species.js?v=3.5.0"></script>
+<script src="js/audio-engine.js?v=3.5.0"></script>
+<script src="js/detector.js?v=3.5.0"></script>
+<script src="js/climate.js?v=3.5.0"></script>
 <script>
 (() => {
 'use strict';
@@ -2059,7 +2060,7 @@ const SERVER_URLS = ['https://mosquito.charity', 'https://web-production-de7b5.u
 // Set by every Pages deploy (tools/stamp-version.js): the last part of
 // APP_VERSION becomes the deploy's run number, APP_BUILD its commit and date.
 // Bump only major.minor by hand.
-const APP_VERSION = '3.4.0';
+const APP_VERSION = '3.5.0';
 const APP_BUILD = '';
 
 /* ════════════════════════════════════════════════════════════
@@ -3836,6 +3837,70 @@ function stationSummary(times, start, end, pausedMs = 0) {
            perHour: listenedMs >= 3600e3 ? t.length / (listenedMs / 3600e3) : null };
 }
 
+// Battery use over a station from the browser's own battery readings
+// ({ t ms, level 0…1, charging }: the start, every change, the end). null when
+// the browser gives none (Safari, Firefox). On the charger at any reading, its
+// use can't be read off the level: `charging`, no figures. A rate only from
+// one hour unplugged. Never leaves the phone.
+function batteryUse(samples) {
+  const s = (Array.isArray(samples) ? samples : [])
+    .filter(x => x && Number.isFinite(x.t) && Number.isFinite(x.level) && x.level >= 0 && x.level <= 1)
+    .sort((a, b) => a.t - b.t);
+  if (!s.length) return null;
+  const first = s[0], last = s[s.length - 1];
+  const charging = s.some(x => x.charging === true);
+  const hours = (last.t - first.t) / 3600e3;
+  const usedPct = Math.round((first.level - last.level) * 1000) / 10;
+  return { fromPct: Math.round(first.level * 100), toPct: Math.round(last.level * 100), hours, charging,
+           usedPct: charging ? null : usedPct,
+           perHour: !charging && hours >= 1 ? Math.round((usedPct / hours) * 10) / 10 : null };
+}
+
+// Share of the time listened in each listening condition (listeningConditions:
+// good, noisy, paused, measuring), from the ms the station spent in each.
+// null before any time was judged.
+const COND_ORDER = ['good', 'noisy', 'paused', 'measuring'];
+const COND_SHORT = { good: 'Quiet', noisy: 'Noisy', paused: 'Too loud, paused', measuring: 'Learning the room' };
+function conditionShares(acc) {
+  const ms = {};
+  let total = 0;
+  for (const k of COND_ORDER) {
+    const v = acc && Number.isFinite(acc[k]) && acc[k] > 0 ? acc[k] : 0;
+    ms[k] = v; total += v;
+  }
+  if (total <= 0) return null;
+  const share = {};
+  for (const k of COND_ORDER) share[k] = ms[k] / total;
+  return { ms, total, share };
+}
+function conditionLine(c) {
+  return COND_ORDER.filter(k => c.ms[k] > 0).map(k => `${COND_SHORT[k]} ${Math.round(c.share[k] * 100)}%`).join(' · ');
+}
+function batteryLine(b) {
+  if (!b) return 'not available in this browser';
+  if (b.charging) return `on the charger (${b.fromPct}% → ${b.toPct}%): use not measured`;
+  const rate = b.perHour !== null ? `, ${b.perHour}% per hour` : ' (under an hour: no rate)';
+  return `${b.fromPct}% → ${b.toPct}% unplugged over ${fmtDuration(b.hours * 3600e3)}${rate}`;
+}
+
+// The summary as plain text, for the person to copy and pass on (a field
+// trial, the lab): counts per clock hour, no detection times, no place.
+function stationSummaryText(sum, { battery = null, cond = null, version = '', sens = null, browser = '' } = {}) {
+  const day = new Date(sum.start).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  const lines = [
+    `MosquitoNet station summary (app ${version}${sens ? `, sensitivity ${sens} of 5` : ''})`,
+    `When: ${day}, ${fmtTime(sum.start)} to ${fmtTime(sum.end)} (${fmtDuration(sum.end - sum.start)})`,
+  ];
+  if (sum.pausedMs >= 60000) lines.push(`Not listening: ${fmtDuration(sum.pausedMs)} (screen locked or app in the background)`);
+  lines.push(`Detections: ${sum.total}${sum.perHour !== null ? ` (${sum.perHour < 10 ? sum.perHour.toFixed(1) : Math.round(sum.perHour)} per hour listened)` : ''}`);
+  lines.push(`Per hour: ${sum.hours.map(h => `${fmtTime(h.from)} ${h.n}`).join(' · ')}`);
+  if (cond) lines.push(`Listening conditions: ${conditionLine(cond)}`);
+  lines.push(`Battery: ${batteryLine(battery)}`);
+  if (browser) lines.push(`Browser: ${browser}`);
+  lines.push('A detection means a mosquito was probably heard, not confirmed.');
+  return lines.join('\n');
+}
+
 class App {
   constructor() {
     this.engine      = null;
@@ -5032,6 +5097,14 @@ class App {
       this.endStation();
     });
     $('#st-history').addEventListener('click', () => { dlg.close(); this.selectTab('history'); });
+    // The summary as text, for a field trial or the lab: copied only when asked.
+    $('#st-copy').addEventListener('click', () => {
+      const text = this._stSumText || '';
+      const done = () => { this.showToast('Summary copied'); this.announce('Summary copied.'); };
+      const fail = () => { this.showToast('Could not copy here — select the summary text instead'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+      else fail();
+    });
     // Escape while it runs: the same as End (unless that key press only woke the screen).
     dlg.addEventListener('cancel', (e) => {
       if (!this.station) return;
@@ -5072,7 +5145,8 @@ class App {
     const start = this.running && this.session ? this.session.start : now;
     const times = start < now ? this.history.events().filter(e => e.t >= start).map(e => e.t) : [];
     this.station = { start, opened: now, times, pausedMs: 0, lastFrame: now, dimmed: false, wokeAt: 0,
-                     summary: $('#st-sum-on').checked };
+                     summary: $('#st-sum-on').checked, cond: {}, battery: [] };
+    this.stationBatteryStart();
     store.setJSON(STATION_KEY, { summary: this.station.summary });
     this.markPlaceSeen();                    // the setup said where to put the phone
     this._lastActivity = now;
@@ -5093,9 +5167,41 @@ class App {
   // Once per analysis while the station runs: a gap in the analyses is time
   // not listened (the screen locked, the app went to the background).
   stationFrame(now) {
-    const s = this.station;
-    if (now - s.lastFrame > STATION_GAP_MS) s.pausedMs += now - s.lastFrame;
+    const s = this.station, dt = now - s.lastFrame;
+    if (dt > STATION_GAP_MS) s.pausedMs += dt;
+    else if (dt > 0) {                         // time listened, in the condition it was heard in
+      const c = this._cond || 'measuring';
+      s.cond[c] = (s.cond[c] || 0) + dt;
+    }
     s.lastFrame = now;
+  }
+
+  // Battery readings for the summary (batteryUse), where the browser gives
+  // them (navigator.getBattery: Chromium; not Safari or Firefox): the level at
+  // the start, at every change and at the end. Kept in memory only.
+  stationBatteryStart() {
+    const s = this.station;
+    if (!s || typeof navigator.getBattery !== 'function') return;
+    navigator.getBattery().then((bm) => {
+      if (this.station !== s) return;
+      const note = () => {
+        if (this.station !== s) return;
+        s.battery.push({ t: Date.now(), level: bm.level, charging: bm.charging });
+        if (s.battery.length > 400) s.battery.splice(1, 1);     // keep the first, bounded
+      };
+      note();
+      s.batteryMgr = bm; s.batteryNote = note;
+      bm.addEventListener('levelchange', note);
+      bm.addEventListener('chargingchange', note);
+    }).catch(() => { /* not given: the summary says so */ });
+  }
+  stationBatteryStop(s) {
+    const bm = s.batteryMgr;
+    if (!bm) return;
+    s.battery.push({ t: Date.now(), level: bm.level, charging: bm.charging });
+    bm.removeEventListener('levelchange', s.batteryNote);
+    bm.removeEventListener('chargingchange', s.batteryNote);
+    s.batteryMgr = s.batteryNote = null;
   }
 
   stationEvent(conf, now) {
@@ -5150,9 +5256,14 @@ class App {
     const end = Date.now();
     if (end - s.lastFrame > STATION_GAP_MS) s.pausedMs += end - s.lastFrame;
     this.station = null;
+    this.stationBatteryStop(s);
     $('#dlg-station').classList.remove('dim');
     if (this.running) this.stopListening();
     const sum = stationSummary(s.times, s.start, end, s.pausedMs);
+    sum.battery = batteryUse(s.battery);
+    sum.cond = conditionShares(s.cond);
+    this._stSumText = stationSummaryText(sum, { battery: sum.battery, cond: sum.cond, version: APP_VERSION,
+                                                sens: this.settings && this.settings.sens, browser: navigator.userAgent || '' });
     if (summary && s.summary) {
       $('#st-sum-body').innerHTML = this.stationSummaryHTML(sum);
       this.showStationView('sum');
@@ -5173,6 +5284,9 @@ class App {
         `<span class="bar" aria-hidden="true"><i style="--w:${Math.round((100 * h.n) / max)}%"></i></span>` +
         `<span class="n num">${h.n}<span class="sr-only"> detection${h.n === 1 ? '' : 's'}</span></span></li>`).join('') + `</ul>`;
     if (sum.perHour !== null) html += `<p>On average ${sum.perHour < 10 ? sum.perHour.toFixed(1) : Math.round(sum.perHour)} per hour listened.</p>`;
+    if (sum.cond) html += `<h3>Listening conditions</h3><p>${esc(conditionLine(sum.cond))} of the time listened.` +
+      (sum.cond.share.noisy + sum.cond.share.paused >= 0.25 ? ' Often too noisy to hear a mosquito 30 cm away: try a quieter spot, or the phone closer to the sleeper.' : '') + `</p>`;
+    html += `<h3>Battery</h3><p>${esc(batteryLine(sum.battery))}.</p>`;
     if (n) {
       const shown = sum.times.slice(0, 40);
       html += `<h3 id="st-times-h">Times</h3><ul class="st-times num" aria-labelledby="st-times-h">${shown.map(t => `<li>${esc(fmtTime(t))}</li>`).join('')}</ul>`;

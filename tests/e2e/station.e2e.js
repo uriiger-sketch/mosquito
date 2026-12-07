@@ -46,6 +46,18 @@ const PRESENCE_KEYS = new Set(['eventId', 'deviceId', 'confidence', 'frequency',
 
 // A fake Screen Wake Lock that grants every request (headless Chromium refuses
 // them), so the "screen kept on" path is exercised; or none at all.
+// A battery the page can read (navigator.getBattery, as Chromium on Android
+// gives it) whose level the test moves, and a clipboard that keeps what the
+// page copies.
+function fakeBatteryAndClipboard() {
+  const bm = window.__bm = { level: 0.8, charging: false, _l: {},
+    addEventListener(t, f) { (this._l[t] = this._l[t] || []).push(f); },
+    removeEventListener(t, f) { this._l[t] = (this._l[t] || []).filter(x => x !== f); } };
+  Object.defineProperty(Navigator.prototype, 'getBattery', { configurable: true, value: () => Promise.resolve(bm) });
+  Object.defineProperty(Navigator.prototype, 'clipboard', { configurable: true, get: () => ({
+    writeText: (t) => { window.__copied = String(t); return Promise.resolve(); } }) });
+}
+
 function fakeWakeLock() {
   const wl = window.__wl = { requests: 0, sentinels: [] };
   Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get: () => ({
@@ -190,7 +202,7 @@ test('station mode: enters, counts and logs a detection from the microphone, dim
   const srv = await serve(ROOT);
   const browser = await launch(wav);
   try {
-    const { page, errors, requests } = await open(browser, { wav, geo: { latitude: fx.loc.lat, longitude: fx.loc.lng }, init: [fakeWakeLock] });
+    const { page, errors, requests } = await open(browser, { wav, geo: { latitude: fx.loc.lat, longitude: fx.loc.lng }, init: [fakeWakeLock, fakeBatteryAndClipboard] });
     await goto(page, srv);
 
     // Enter: the setup view, then the dark running view (listening starts in the same tap).
@@ -307,6 +319,9 @@ test('station mode: enters, counts and logs a detection from the microphone, dim
     }
     console.log(`station mode, ${Math.round((tEnd - t0) / 1000)} s: ${during.length} requests, ${[...kinds].sort().join(', ')}`);
 
+    // The battery drops a step while it runs (the browser's levelchange).
+    await page.evaluate(() => { window.__bm.level = 0.79; (window.__bm._l.levelchange || []).forEach(f => f()); });
+
     // End: listening stops, the session is in History, the summary shows.
     await page.click('#st-end');
     await until(page, () => !document.getElementById('st-sum').hidden, null, 5000, 'the summary');
@@ -318,6 +333,19 @@ test('station mode: enters, counts and logs a detection from the microphone, dim
     assert.match(sum, /Detections per hour/);
     assert.match(sum, /Times/);
     assert.match(sum, /not confirmed/);
+    // Field measurements, from the phone only: listening conditions and battery.
+    assert.match(sum, /Listening conditions ?(Quiet|Noisy|Too loud, paused|Learning the room) \d+%/, sum);
+    assert.match(sum, /Battery ?80% → 79% unplugged over .* \(under an hour: no rate\)\./, sum);
+    assert.deepEqual(await page.evaluate(() => Object.values(window.__bm._l).map(a => a.length)), [0, 0],
+                     'the battery listeners are removed at End');
+    // Copy summary: plain text, counts per hour, no detection times, no place.
+    await page.click('#st-copy');
+    await until(page, () => typeof window.__copied === 'string', null, 3000, 'the copied summary');
+    const copied = await page.evaluate(() => window.__copied);
+    assert.match(copied, /^MosquitoNet station summary \(app \d+\.\d+\.\d+, sensitivity 3 of 5\)\n/);
+    assert.match(copied, new RegExp(`^Detections: ${n}\\b`, 'm'));
+    assert.match(copied, /^Battery: 80% → 79% unplugged/m);
+    assert.ok(!copied.includes(String(fx.loc.lat)) && !copied.includes(String(fx.loc.lng)), 'no place in the copied text');
     const hist = await page.evaluate((t) => ({ ev: window._app.history.events().filter(e => e.t >= t).length,
       last: window._app.history.sessions().slice(-1)[0] }), startedAt);
     assert.equal(hist.ev, n, 'History and the station count agree');

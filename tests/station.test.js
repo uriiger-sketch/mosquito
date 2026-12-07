@@ -5,6 +5,9 @@
 //    phase + noiseMarginDb, i.e. its `noisy` flag), with hysteresis;
 //  • wakeLockStatus: what station mode says about keeping the screen on;
 //  • stationSummary: detections per clock hour, times, time listened;
+//  • batteryUse, conditionShares, stationSummaryText: what the summary says
+//    about battery and listening conditions, and the text it copies (no
+//    detection times, no place);
 //  • the range the page states ("within about 30 cm, about 10 cm to 1 m") is
 //    the one its sources give, and every text says the same;
 //  • station mode adds no network call.
@@ -21,12 +24,14 @@ const grab = (re, what) => { const m = html.match(re); assert.ok(m, `index.html 
 const fn = (name) => grab(new RegExp(`^function ${name}\\([\\s\\S]*?\\n\\}\\n`, 'm'), name);
 const konst = (name) => grab(new RegExp(`^const ${name}\\s*=[\\s\\S]*?;[ \\t]*(?:\\/\\/[^\\n]*)?\\n`, 'm'), name);
 
-const SRC = ['PLACE_RANGE', 'STATION_GAP_MS', 'COND_HYST_DB', 'CONDITIONS_TEXT', 'WAKE_TEXT'].map(konst).join('\n') + '\n' +
-            ['listeningConditions', 'wakeLockStatus', 'stationSummary'].map(fn).join('\n');
+const SRC = ['PLACE_RANGE', 'STATION_GAP_MS', 'COND_HYST_DB', 'CONDITIONS_TEXT', 'WAKE_TEXT', 'COND_ORDER', 'COND_SHORT', 'fmtTime']
+              .map(konst).join('\n') + '\n' +
+            ['listeningConditions', 'wakeLockStatus', 'stationSummary', 'batteryUse', 'conditionShares', 'conditionLine',
+             'batteryLine', 'stationSummaryText', 'fmtDuration'].map(fn).join('\n');
 function load() {
   const ctx = { Date, Math, Number, Array };
   vm.createContext(ctx);
-  vm.runInContext(`${SRC}\nObject.assign(this, { PLACE_RANGE, STATION_GAP_MS, COND_HYST_DB, CONDITIONS_TEXT, WAKE_TEXT, listeningConditions, wakeLockStatus, stationSummary });`, ctx);
+  vm.runInContext(`${SRC}\nObject.assign(this, { PLACE_RANGE, STATION_GAP_MS, COND_HYST_DB, CONDITIONS_TEXT, WAKE_TEXT, listeningConditions, wakeLockStatus, stationSummary, batteryUse, conditionShares, conditionLine, batteryLine, stationSummaryText });`, ctx);
   return ctx;
 }
 const P = load();
@@ -130,6 +135,58 @@ test('station summary: detections per clock hour, times, time listened, rate fro
   const none = S([], new Date(2026, 0, 1, 22, 0).getTime(), new Date(2026, 0, 1, 23, 0).getTime());
   assert.deepEqual([none.total, none.hours.length, none.perHour], [0, 1, 0]);
   assert.equal(S(null, t0, t0).total, 0);
+});
+
+test('battery use: unplugged level drop and rate, charging unmeasured, none without the API', () => {
+  const B = P.batteryUse, t0 = Date.UTC(2026, 11, 6, 21, 0);
+  assert.equal(B(null), null, 'no readings (Safari, Firefox): null');
+  assert.equal(B([]), null);
+  assert.equal(B([{ t: NaN, level: 0.5 }, { t: t0, level: 2 }]), null, 'junk readings are ignored');
+  const night = B([{ t: t0 + 8 * 3600e3, level: 0.58, charging: false }, { t: t0, level: 0.82, charging: false },
+                   { t: t0 + 4 * 3600e3, level: 0.70, charging: false }]);
+  assert.deepEqual([night.fromPct, night.toPct, night.usedPct, night.perHour, night.charging], [82, 58, 24, 3, false]);
+  assert.equal(night.hours, 8);
+  const short = B([{ t: t0, level: 0.9, charging: false }, { t: t0 + 30 * 60e3, level: 0.88, charging: false }]);
+  assert.equal(short.perHour, null, 'under an hour: no rate');
+  assert.equal(short.usedPct, 2);
+  const plugged = B([{ t: t0, level: 0.4, charging: false }, { t: t0 + 3600e3, level: 0.6, charging: true }]);
+  assert.deepEqual([plugged.charging, plugged.usedPct, plugged.perHour, plugged.fromPct, plugged.toPct], [true, null, null, 40, 60]);
+  assert.match(P.batteryLine(null), /not available/);
+  assert.match(P.batteryLine(plugged), /on the charger.*not measured/);
+  assert.match(P.batteryLine(night), /^82% → 58% unplugged over 8 h, 3% per hour$/);
+  assert.match(P.batteryLine(short), /under an hour: no rate/);
+});
+
+test('listening conditions over a station: shares of the time listened', () => {
+  const C = P.conditionShares;
+  assert.equal(C(null), null);
+  assert.equal(C({}), null, 'nothing judged yet');
+  const c = C({ good: 9 * 60e3, noisy: 60e3, bogus: 5e9, paused: -3, measuring: NaN });
+  assert.equal(c.total, 10 * 60e3, 'only known conditions, positive times');
+  assert.ok(Math.abs(c.share.good - 0.9) < 1e-12 && Math.abs(c.share.noisy - 0.1) < 1e-12);
+  assert.equal(P.conditionLine(c), 'Quiet 90% · Noisy 10%', 'conditions never met are left out');
+});
+
+test('summary text to copy: counts per hour, conditions, battery; no detection times, no place', () => {
+  const t0 = new Date(2026, 11, 6, 22, 10).getTime(), end = new Date(2026, 11, 7, 1, 40).getTime();
+  const times = [t0 + 5 * 60e3, t0 + 70 * 60e3, t0 + 75 * 60e3];
+  const sum = P.stationSummary(times, t0, end, 0);
+  const text = P.stationSummaryText(sum, {
+    battery: P.batteryUse([{ t: t0, level: 0.8, charging: false }, { t: end, level: 0.7, charging: false }]),
+    cond: P.conditionShares({ good: 3 * 3600e3, paused: 30 * 60e3 }), version: '3.4.0', sens: 3, browser: 'TestBrowser/1' });
+  const lines = text.split('\n');
+  assert.equal(lines[0], 'MosquitoNet station summary (app 3.4.0, sensitivity 3 of 5)');
+  assert.match(text, /Detections: 3 \(0\.9 per hour listened\)/);
+  assert.match(text, /Per hour: .* 1 · .* 2 · .* 0 · .* 0$/m);
+  assert.match(text, /Listening conditions: Quiet 86% · Too loud, paused 14%/);
+  assert.match(text, /Battery: 80% → 70% unplugged over 3 h 30 min, 2\.9% per hour/);
+  assert.match(text, /Browser: TestBrowser\/1/);
+  for (const t of times) assert.ok(!text.includes(new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })),
+                                   'no detection time is in the text');
+  assert.ok(!/lat|lng|°/.test(text), 'no place');
+  const bare = P.stationSummaryText(P.stationSummary([], t0, t0 + 20 * 60e3, 0));
+  assert.match(bare, /Battery: not available in this browser/);
+  assert.ok(!/Listening conditions/.test(bare) && !/Browser:/.test(bare));
 });
 
 test('station summary: a clock change never stalls the hours, and keeps every detection', () => {
