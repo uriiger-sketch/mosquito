@@ -203,16 +203,21 @@ the HumBug group pointed out is optimistic; the old figures are kept in
 - What the server publishes (`/log`, `/log.txt`, `/hotspots`) of a row: its
   time **to the UTC hour** only, and only once that hour (of its arrival) has
   ended — polling the public outputs no longer dates a detection to the minute,
-  so it does not give a phone's bedtime, waking or nights away; the app version
-  as major.minor; a **pseudonym per row** for presence rows (per UTC day for
-  species rows), so one phone's rows cannot be grouped; and a ~5 km square on
-  the presence map only once **3 phones** have been heard there within 30 days
-  (`PRESENCE_MIN_INSTALLS`, `PRESENCE_WINDOW_DAYS`). Below that, the square is
-  not drawn and its presence rows are published without a location, but still
-  counted in the totals: the map fills in as more phones join. A phone's own
-  detections are always drawn on its own map.
+  so it does not give a phone's bedtime, waking or nights away (nothing public
+  moves before then, and the rows released together get shuffled public ids);
+  the app version as major.minor; a **pseudonym per row** for presence rows
+  (per UTC day for species rows), so the pseudonym no longer groups one phone's
+  rows; and a ~5 km square on the presence map only while **3 phones on 3
+  different networks** have been heard there within 30 days
+  (`PRESENCE_MIN_INSTALLS`, `PRESENCE_WINDOW_DAYS`; the server counts a keyed
+  tag of each sender's /24, never published, kept at most 30 days). A presence
+  row shows a location only if its square was on the map when the row was
+  published: rows published below the threshold stay without a location even
+  after the square appears, so other phones joining never reveal where a phone
+  was before. They are still counted in the totals. A phone's own detections
+  are always drawn on its own map.
 - The server keeps a row's stable device hash, eventId, exact time and sent
-  location for **30 days** (`RETENTION_DAYS`); after that the row is rewritten
+  location (and its network tag) for **30 days** (`RETENTION_DAYS`); after that the row is rewritten
   to what was published (the hour, the public point, the pseudonym) plus its
   acoustic fields and the room temperature, which, with no device hash left,
   no longer ties to a phone.

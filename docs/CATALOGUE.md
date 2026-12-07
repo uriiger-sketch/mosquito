@@ -374,23 +374,36 @@ uploaded once again; the table's last column counts species rows only.
   own `ts` is also within 60 s of the first's, updates the first;
   species rows merge per device and species (`<device>:<species>`), presence
   rows per device (`<device>:presence`) — the client's own cooldown, so a
-  modified client cannot multiply presence rows by varying f0. (A night
-  queued offline reaches the server seconds apart in the morning: its rows
-  are kept apart by their own times.)
+  modified client cannot multiply presence rows by varying f0. Only a row
+  not yet public is updated: once released at the end of its hour, a row
+  never changes, and a second row then is stored as a row of its own (an
+  update after release dated the row to the minute again). (A night queued
+  offline reaches the server seconds apart in the morning: its rows are kept
+  apart by their own times.)
   **Aggregates:** `presence_detections` in every stats body (persisted, and
   recounted from the append-only log at boot); `/hotspots` gains `presence`
   (cells), `presence_total`, `presence_step` and `presence_min_installs`. A
   presence cell is the row's PUBLIC point — the per-device secret offset,
   then the public grid — the very point `/log` shows for that row, so the
-  cell layer adds no precision. It is published only once
-  `PRESENCE_MIN_INSTALLS` (3) distinct installs were heard there within
-  `PRESENCE_WINDOW_DAYS` (30); below that its presence rows are in `/log`
-  with `lat`/`lng` null (still counted), so no install is ever alone at a
-  public point. At most `PRESENCE_PUBLIC_MAX` (2000) squares are listed, the
-  busiest, and one address opens at most 30 new squares (then one per 2 min;
-  IPv6 per /48): over that a row is stored and counted but not mapped. A
-  state file without the squares' installs (3.3.0, or a server before 3.3
-  after a rollback) has them recounted from the log at boot. (Species
+  cell layer adds no precision. It is published only while
+  `PRESENCE_MIN_INSTALLS` (3) distinct installs **and** as many distinct
+  networks (a keyed tag of the sender's /24, IPv6 /48, stored privately for
+  at most `RETENTION_DAYS`, never published) were heard there within
+  `PRESENCE_WINDOW_DAYS` (30): device ids are free to invent, networks are
+  not. A presence row shows the point in `/log` only if its square was public
+  when the row was released, and keeps that for good: a row released below
+  the threshold is in `/log` with `lat`/`lng` null (still counted) even after
+  the square opens, so no install is ever alone at a public point and other
+  installs joining never place its earlier nights. Which rows showed a point
+  is written to the log at each release (`{"op":"rel"}`), so a restart, a
+  rebuild or compaction shows exactly what was released; the square's count
+  is of those rows. At most `PRESENCE_PUBLIC_MAX` (2000) squares are listed,
+  those heard from the most networks, then the most rows, and one address
+  opens at most 30 new squares (then one per 2 min; IPv6 per /48): over that
+  a row is stored and counted but not mapped. A state file without the
+  squares' installs and networks (3.3.0, 3.3.x before the networks, a server
+  before 3.3 after a rollback, or another `PSEUDONYM_SECRET`) has them
+  recounted from the log at boot. (Species
   hotspots, on the un-offset point, keep their count threshold.) Species
   cells and `?species=` filters never see presence rows; `/log` and
   `/log.txt` take `?level=presence|species`; `/log.txt` labels a presence
@@ -399,11 +412,15 @@ uploaded once again; the table's last column counts species rows only.
   **Public time and identity (3.3.x privacy review):** every public row shows
   its time to the UTC hour and is released only once the hour it arrived in
   has ended (`PUBLIC_TIME_STEP`; one watermark for `/log`, `/log.txt`,
-  `/hotspots` and the public counts); presence rows carry a pseudonym per row
-  (species rows: per UTC day); `appVersion` is published as major.minor;
-  rows older than `RETENTION_DAYS` (30) are kept only in that public form
-  plus their acoustic fields and room temperature (tests/server/
-  test_public_privacy.py, test_presence_abuse.py).
+  `/hotspots` and the public counts; nothing public — `/health`, the stats,
+  the model and its counters — moves before then); the rows released
+  together get public ids shuffled among themselves by a keyed permutation,
+  so ids no longer give the arrival order within the hour; presence rows
+  carry a pseudonym per row (species rows: per UTC day); `appVersion` is
+  published as major.minor; rows older than `RETENTION_DAYS` (30) are kept
+  only in that public form plus their acoustic fields and room temperature
+  (tests/server/test_public_privacy.py, test_presence_abuse.py,
+  test_release_batches.py, test_routes.py).
 - **Map.** A separate, taxon-free "mosquitoes heard" layer: one neutral
   colour shaded by count, a popup with the count and "no species is claimed",
   every server value checked and escaped; species squares stay as they are
@@ -454,9 +471,12 @@ tests/temperature-privacy.test.js and tests/location-privacy.test.js:
    installs hearing the same mosquito at one shared point send the same
    fields apart from ids and time — the same coordinates too, as there is no
    per-report jitter), not of the phone; `level` is constant in a build.
-   Rows cannot be grouped by install in public: the pseudonym is per row,
-   the time is the hour, the version is major.minor, and the point is
-   withheld where fewer than 3 installs were heard. (Grouping by the daily
+   The public fields no longer group rows by install: the pseudonym is per
+   row, the time is the hour, the version is major.minor, ids are shuffled
+   within each release, and the point is withheld unless 3 installs on 3
+   networks were heard there when the row was released. (A night queued
+   offline still arrives, and is released, as one batch: its rows' order is
+   hidden, not that they are a batch.) (Grouping by the daily
    pseudonym, then linking days by point set, version and mean f0, linked
    34–56 % of a simulated city's install-days in 3.3.0; tested in
    tests/server/test_public_privacy.py and tests/presence-privacy.test.js
@@ -468,8 +488,10 @@ on the enabled species (shared data); in a build that names species, Auto
 (climate) and the default temperature can change a row's level (both shared
 data); `appVersion` (now major.minor), `snr` and `confidence` were already
 published. A public row still dates a detection to its hour at a ~5 km point
-shared by at least 3 installs, so nights without rows at a busy point are not
-tied to any one install; `active_now` (heartbeats, no location) is live.
+heard from at least 3 installs on 3 networks, so nights without rows at a busy
+point are not tied to any one install; `active_now` (heartbeats, no location)
+is live. Someone with installs on 3 networks near a home can open its square:
+from then on rows released there show its point (never the earlier ones).
 
 ## 7. Detector band: F_HI
 

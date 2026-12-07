@@ -22,9 +22,9 @@ it) and to Pages. An operator can open an admin session with the server's
 | Asset | Where | Why it matters |
 |---|---|---|
 | Admin session / `ADMIN_PASSWORD` | Railway env; token in one tab's memory; hashed tokens in server RAM | Unlocks stored detections (with shared locations), logs, files — deliberately no device list |
-| Stored detections | `DATA_DIR/detections.jsonl` (stable device hash, 4-decimal client-offset coordinates, exact times, eventIds — for `RETENTION_DAYS`, then only the public form) | Linkable per device; closest data to a user's home |
-| `.server_secret` / `PSEUDONYM_SECRET` | `DATA_DIR`, env | Undoes the public offsets and pseudonyms (per row for presence rows, per day for species rows), and the install tags that count a presence square's installs |
-| Install timelines | Arrival times of one install's rows at its fixed public point | Bedtime, waking, nights away; withheld by hour release, hour times, per-row pseudonyms and the k threshold |
+| Stored detections | `DATA_DIR/detections.jsonl` (stable device hash, 4-decimal client-offset coordinates, exact times, eventIds, a keyed tag of the sender's /24 or /48 on presence rows — for `RETENTION_DAYS`, then only the public form) | Linkable per device; closest data to a user's home |
+| `.server_secret` / `PSEUDONYM_SECRET` | `DATA_DIR`, env | Undoes the public offsets and pseudonyms (per row for presence rows, per day for species rows), the public-id shuffle, and the install and network tags that count a presence square's installs and networks |
+| Install timelines | Arrival times of one install's rows at its fixed public point | Bedtime, waking, nights away; withheld by hour release (nothing public moves before it), hour times, per-row pseudonyms, ids shuffled within each release, and the k threshold (installs and networks, at release) |
 | Raw device id | Phone `localStorage`; sent in heartbeat/detection/upload bodies, hashed on arrival | Links a phone's reports across days |
 | Client location offset | Phone `localStorage` | With it, a phone's reports point back at its home |
 | Service availability | The single process | One process = one outage domain |
@@ -58,8 +58,8 @@ it) and to Pages. An operator can open an admin session with the server's
 | Internet → server | `POST /heartbeat`, `/detection`, `/federated/upload`; `GET /log`, `/log.txt`, `/hotspots`, `/health`, `/federated/model`, `/federated/stats`; site files; `OPTIONS` | Per-IP and per-device token buckets, 64 KB body cap, strict validation with bounded strings, control-char stripping, `_q()` log escaping, JSON-only errors, security headers, idempotent eventIds |
 | Browser origin → server writes | All POSTs | Origin allowlist enforced server-side (403), reflected CORS only for first-party |
 | Admin | `POST /admin/login`, `/admin/logout`; `GET /admin/*` | Off unless `ADMIN_PASSWORD`; constant-time compare; non-scaled login throttles; bearer token (hash stored), expiry, cap; first-party CORS only; SW never caches `/admin/`; `[Admin]` audit lines |
-| Server → public | `/log`, `/log.txt`, `/hotspots`, stats | Allowlisted fields, secret per-device offset + rounding, keyed pseudonyms (per row for presence rows, per UTC day for species rows), time to the UTC hour, `appVersion` major.minor, rows released by the hour (one public watermark for all outputs and the public counts, `PUBLIC_TIME_STEP`), ~5 km hotspot cells |
-| Server → public: presence squares (3.3) | `/hotspots` `presence`, and the point of presence rows in `/log`/`/log.txt` | The row's public point (no more precise than `/log`); published only once `PRESENCE_MIN_INSTALLS` (3) installs were heard there within `PRESENCE_WINDOW_DAYS` (30), else rows show no point; at most `PRESENCE_PUBLIC_MAX` (2000) squares, the busiest; per-address budget for new squares (`ip:pcell`, IPv6 per /48: over it a row is stored and counted, not mapped); eviction prefers non-public squares; the client draws at most 2000 |
+| Server → public | `/log`, `/log.txt`, `/hotspots`, stats | Allowlisted fields, secret per-device offset + rounding, keyed pseudonyms (per row for presence rows, per UTC day for species rows), time to the UTC hour, `appVersion` major.minor, rows released by the hour (one public watermark for all outputs and the public counts, `PUBLIC_TIME_STEP`); public ids shuffled within each release (keyed permutation); nothing public moves on a held detection: `/health` and `/federated/stats` count as of the watermark, the model and its counters change by the hour, and the eventId count, last state save, free disk and the counters an accepted row moves (`dropped_fields`, `presence_unmapped`) are admin-only (`/admin/server`); `detection_id` is `null` until release; ~5 km hotspot cells |
+| Server → public: presence squares (3.3) | `/hotspots` `presence`, and the point of presence rows in `/log`/`/log.txt` | The row's public point (no more precise than `/log`); a square is published only while `PRESENCE_MIN_INSTALLS` (3) installs **and** 3 networks (keyed tag of the /24, IPv6 /48, from the rate limiter's address; private, pruned after `RETENTION_DAYS`; no readable address = no network) were heard there within `PRESENCE_WINDOW_DAYS` (30); a row shows the point only if its square was public at its release, recorded in the log (`{"op":"rel"}`) so restarts, rebuilds and compaction never reveal it later; at most `PRESENCE_PUBLIC_MAX` (2000) squares, those heard from the most networks, then the most rows; per-address budget for new squares (`ip:pcell`, IPv6 per /48: over it a row is stored and counted, not mapped); eviction prefers non-public squares; the client draws at most 2000 |
 | Page → browser | DOM rendering of server and stored data | `esc()` on interpolation; CSP with the hashed inline script as a header (backend) AND a `<meta>` (both hosts, `tools/csp-meta.js`; `connect-src` = self + SERVER_URLS); `frame-ancestors 'none'` on the backend |
 | Service worker | Fetch interception | API and `/admin/` never intercepted; network-first app code, one cached copy per file; only the scope's HTML becomes the offline shell; bounded tile cache |
 | Phone → server (location) | `lat`/`lng` on detections | Snapped to a fixed 0.02° grid, then the phone's secret ≤ 1.5 km offset (`reportDetection`): survives storage wipes |
@@ -84,15 +84,44 @@ it) and to Pages. An operator can open an admin session with the server's
   public form plus acoustic fields and `tempC`/`tempSource` (no device hash).
   Insider/backup exposure only; backups taken earlier keep the full rows.
 - A public row still dates a detection to its UTC hour at a ~5 km point that
-  at least 3 installs share; nights an install did not listen are not
-  attributable to it at a busy point. `active_now` (heartbeat count, no
-  location) is live. A square that falls below the threshold hides its rows'
-  points again, so a row's point can disappear from `/log`.
+  at least 3 installs on 3 networks were heard at; nights an install did not
+  listen are not attributable to it at a busy point. `active_now` (heartbeat
+  count, no location) and `uptime_seconds` are live. A square that falls below
+  the threshold hides its rows' points again, so a row's point can disappear
+  from `/log` (never appear later).
+- The k threshold counts networks, not people: someone with installs on 3
+  networks (/24s) near a home opens its square, and rows released there from
+  then on show its point — never the earlier ones. Phones of one household or
+  one carrier's CGNAT /24 count as one network (their square stays hidden
+  until other networks join). The new-square budget (`ip:pcell`) is a weak
+  oracle of whether a square already exists, usable only with k networks and
+  only for rows already released. A row from a compacted log line (no tags) or
+  under a changed `PSEUDONYM_SECRET` (old network tags) counts for no
+  network: after a state loss a square can stay hidden until heard again.
+- At most `HELD_MAX` (= `DETECTION_LOG_MAX`) rows wait for release: a flood
+  past it releases the oldest early (bracketed by the flood's own pace, and it
+  needs many addresses past the write limits). A night queued offline
+  arrives, and is released, as one batch: shuffled ids hide its order, not
+  that it is a queued night. With `PUBLIC_TIME_STEP` 0 (tests) every row
+  writes its own release record.
+- Retention compaction rewrites the log, so it runs only in a process alone on
+  `DATA_DIR` (single-writer lock plus no other holder of
+  `.mosquitonet.writers`; skipped and retried within the hour otherwise; the
+  pass is abandoned if the file changed under it). On platforms without
+  `fcntl` it never runs. Railway never overlaps two deployments on a volume.
 - A 3.3.x client sends presence rows only to a server that lists `presence`
   in `levels` and keeps a presence row refused as "unknown species" (a
   pre-3.3 server): after a rollback such rows wait in the phones' queues
-  (cap 200, oldest dropped) until the server is forward again. Roll back by
-  reverting on `main`, not with Railway's rollback button.
+  (cap 200, oldest dropped), across reloads, until the server is forward
+  again. Roll back the server only (`git restore --source=1855bb5 --staged
+  --worktree -- federated_server.py tests/server` on `main`, deploy with
+  `skip_e2e`; DEPLOY.md), never with Railway's rollback button: its image
+  also serves the 3.1.x app at `https://mosquito.charity`. A pre-3.3 server
+  boots on 3.3 data (it skips the release records) but publishes, while it
+  runs, the rows within `RETENTION_DAYS` with exact times, the points of
+  presence rows in squares below k, and per-day pseudonyms that group an
+  install's presence rows again (older, compacted rows with their hour and
+  public point, also below k). What it published stays published.
 - Model updates are noised but give no meaningful differential privacy
   (ε ≈ 400 per step); they carry 16 weights, no audio or location.
 - The client grid keeps an install in one cell (≈ 280 m hysteresis), but a
