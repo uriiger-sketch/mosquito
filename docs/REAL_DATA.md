@@ -254,6 +254,85 @@ events (below). The current weights therefore stay; their MozzBNN numbers
 are not held out, and the leave-one-site-out table above is the estimate to
 quote for new sites.
 
+### Burst operating points chosen without the held-out site
+
+Until this revision the burst operating points of each sensitivity level —
+θ (`BURST_THETA`), K (`BURST_K`), W (`BURST_W_S`), tol (`BURST_TOL`) and the
+silence gap (`BURST_GAP_S`) in `MN_LEVELS` — were constants chosen on the
+first half of every MozzBNN recording, so no MozzBNN figure was fully held
+out for them (Stephen Roberts' point). Here they are chosen again by the
+site-grouped protocol.
+
+#### Rules (written and committed before any number of this section was computed)
+
+- **Objective — the original one.** The original choice (`dd0d84c`;
+  `tools/real/accumulate-sim.js` states it) took, per level, the point with
+  the highest audible-window recall on the dev recordings, CDC and field
+  windows pooled, among the points whose false alarms on the dev real
+  backgrounds stayed within a budget. Its per-level budgets were not
+  recorded. They are fixed here as a halving ladder: **40, 20, 10 and 5 false
+  alarms/h for levels 1–4** (accumulate-sim's 20/10/5 plus one doubling for
+  level 1; the shipped levels sit near them, 34.5 / 20.9 / 8.2 / 5.5 per hour
+  held out, so each level keeps its meaning). Level 5 has no burst path and
+  is not touched. Recall and false alarms are those of the whole engine at
+  that level (lock and burst paths, events counted as the app counts them),
+  as in the tables above.
+- **Grid** — the original one plus the gap and "off": θ ∈ {0.5, 0.6, 0.7,
+  0.8}; K ∈ {1, 2, 3, 4} (K = 1 only with W = 15 s and tol = 0.03, as in the
+  original grid); W ∈ {15, 30} s; tol ∈ {0.03, 0.06}; gap ∈ {0.1, 0.3} s;
+  and the burst path off (K = 0). 105 points per level, the four shipped
+  points among them. Ties go to the lower dev false-alarm rate, then to the
+  shipped point, then to the more conservative point (higher θ, higher K,
+  shorter W, narrower tol, longer gap, in that order). If no point meets the
+  budget, the point with the fewest dev false alarms is taken (then the
+  highest dev recall).
+- **Synthetic constraint, level 3 only.** The original kept the default
+  level's synthetic false alarms unchanged (hence its 0.3-s gap). A level-3
+  point is admissible only if its pooled false-alarm events on the synthetic
+  **dev** seeds (`tools/eval/eval.js --quick --split dev`; never the test
+  seeds) do not exceed those of the shipped level-3 point. It is checked down
+  the dev ranking until a point passes.
+- **Primary estimate: nested leave-one-site-out.** In each of the six folds
+  the plausibility model is the fold's own (fitted without the held-out site,
+  λ = 0.01, `train.js --cv site --folds-out`), the point of each level is
+  chosen on the five other sites by the rules above, and only that point is
+  scored on the held-out site. Pooled over the folds, every site is scored
+  once, by a choice that never saw it: CDC recall, field recall (Wilson 95 %
+  over 10-s windows), field events/h and real-background false alarms/h
+  (exact Poisson). This estimates how the procedure does at a new site. The
+  shipped points are scored the same way (fold models, points fixed) for
+  comparison; they keep their leak.
+- **Secondary: the fixed dev/test split.** Chosen on CDC, Ifakara, bus stop
+  and indoor speech (plausibility model fitted on those, λ = 0.01); scored on
+  DRC + construction site. Reported, not used in the decision.
+- **What ships.** The same rules applied to all six sites with the shipped
+  plausibility weights give the leakage-free choice N. At each level where N
+  differs from the current point C, N ships only if at that level (a) the
+  nested-LOSO held-out field recall is no lower than C's held-out field recall
+  (same fold models) minus the lower half-width of C's 95 % interval, and
+  (b) the nested-LOSO real-background false alarms/h are no higher than C's
+  plus the upper half-width of C's 95 % interval; otherwise the level keeps
+  C. (This is the rule proposed in review for the default level, applied to
+  every level that would change.) Either way this document ends with the
+  nested-LOSO figures as the held-out numbers, and where C is kept it says
+  that C itself has no fully held-out MozzBNN figure.
+- **Never used for choosing**, re-run at every level with the engine that
+  ships (and with C where it differs): ESC-50 and the labelled Culex set.
+- **Order.** F_LO (`docs/CATALOGUE.md` §1.4) is decided first, with the
+  current burst points; the burst points are then chosen at the F_LO that
+  ships.
+- **How it is computed.** Scoring 105 points × 4 levels × 8 plausibility
+  models with the engine would take days. `tools/real/burst-choose.js` runs
+  the engine once per level and recording with the burst path held open
+  (every eligible track scored on every frame and nothing accumulated;
+  nothing else in the engine depends on the burst constants), records the
+  lock-path detections and each track's model features, and replays the
+  burst decisions for any point and model. It is used only if it reproduces
+  `tune.js` exactly — events and detected windows of every recording — for
+  the four shipped points under the shipped model and under a fold model;
+  the held-out tables are then recomputed with `tune.js` itself for the
+  chosen points.
+
 ### Offline simulation: re-choosing the operating point without the held-out site
 
 `tools/real/accumulate-sim.js` replays bursts from collected tracks and, per

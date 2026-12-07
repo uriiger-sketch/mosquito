@@ -94,6 +94,41 @@ species, and males (1.4–1.6 × the female) at 750–1000 Hz.
 
 Otherwise F_HI stays 900 Hz.
 
+### 1.4 Detector band, F_LO (stated before it was measured)
+
+Candidate: lower the f0 search band's lower edge `MN_DSP.F_LO` from 262 Hz
+to **225 Hz**, everything else equal (the engine after the onset-frame fix of
+§7.1, with the current burst operating points). Reason: in the identifier's
+own population model (log-normal, refit spreads, room temperature unknown:
+26 ± 3.5 °C), 262 Hz is −0.80σ of *Toxorhynchites* (21 % of its females
+below the band), −2.14σ of *Cs. annulata* (1.6 %), −2.25σ of
+*Cx. quinquefasciatus* (1.2 %) and −2.60σ of *Ae. aegypti* (0.5 %); 225 Hz
+is −2.0σ of *Toxorhynchites* (2.3 % below), the same σ the F_HI candidate
+aimed at. The risk: mains harmonics (200, 240, 250 Hz), the blade-pass tones
+of fans and air conditioners, and voices (adult fundamentals ≈ 85–255 Hz)
+live there. Their false alarms are measured, not assumed.
+
+225 Hz ships only if ALL of these hold at the default sensitivity (level 3),
+each compared with 262 Hz on the same engine:
+
+1. **ESC-50** (all 2,000 clips): detection events in the 1,960 non-insect
+   clips rise by at most 10 %, or stay inside the exact Poisson 95 % interval
+   of the 262 Hz count.
+2. **Real backgrounds, leave-one-site-out** (`tools/real/tune.js sweep
+   --scheme loso --side test`, fold plausibility models): the same test on
+   the false-alarm events pooled over the held-out folds.
+3. **Labelled Culex** (`tools/real/labelled.js`): episode recall does not
+   fall.
+4. **`npm run eval:quick`**: `--check` passes and no detection metric gets
+   worse (mean SNR50 not higher, pDetectLoud not lower, pre-onset false
+   frames not higher, pooled false-alarm events not higher).
+5. **`npm test`** passes (the known symlink failure aside) — the standing
+   gate that stopped F_HI, now stated.
+
+Otherwise F_LO stays 262 Hz. Reported, not criteria: the same comparisons at
+levels 1 and 2 (where a low-pitched source would show first), and the f0 and
+class of every false-alarm event that one band has and the other has not.
+
 Every number in §2–§6 was printed by one run of `tools/real/catalogue-fit.js`
 (command in §10); its machine-readable summary is
 `tools/real/results/catalogue-fit.json`. Fitted and assumed numbers are kept
