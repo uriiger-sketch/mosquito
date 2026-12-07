@@ -277,4 +277,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { FILES, evaluate, evaluateRecording, aggregate, labelsFor, load, span, cache, audibleFrames, audibleWindows, W10 };
+module.exports = { FILES, evaluate, evaluateRecording, aggregate, countEvents, labelsFor, load, span, cache, audibleFrames, audibleWindows, W10 };
