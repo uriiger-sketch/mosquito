@@ -407,8 +407,11 @@ does: resampled to 44.1 kHz, 8192-point frames every 4096 samples, the app's
 (`index.html` `handleDetections`):
 
 * a new event needs confidence ≥ 0.5;
-* a track re-acquired as the same genus within 60 s is the same insect;
-* an event is "shared" if it reached species level with confidence ≥ 0.7.
+* a new track within ±10 % of the wingbeat frequency of an insect heard in the
+  last 60 s is that insect, re-acquired;
+* an event is "shared" if its confidence reached 0.7 (the app then sends one
+  row for it: a presence row, or a species row where the public identification
+  names a species).
 
 Only events inside the scoring window count. The default sensitivity level is
 3 (the app's default, "Balanced"); `--levels 1,3,5` reports several. A

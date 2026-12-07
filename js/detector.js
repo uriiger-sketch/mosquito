@@ -22,7 +22,11 @@
  *    f0:          same as frequency,
  *    snr:         dB, snrLinear: linear power ratio,
  *    confidence:  0…1 calibrated P(real flying mosquito | track evidence) — NOT species
- *                 certainty (that is `posterior` / `taxonLevel`),
+ *                 certainty (that is `posterior` / `taxonLevel`). Like snr, range,
+ *                 f0 and whether a Detection is reported at all, it depends on the
+ *                 sound, the sensitivity and the set of enabled species only: never
+ *                 on the posterior, the location/time-of-day priors or the room
+ *                 temperature (the species-range gate leaves it out; analyze()),
  *    voteFraction:0…1,
  *    range:       'near' | 'far',
  *    posterior:   [{ id, p }]  species probabilities, sorted desc, Σp ≤ 1,
@@ -71,7 +75,10 @@
  *                    room temperature for the identifier (°C, SD °C; source
  *                    'manual' | 'climate', see js/climate.js). The species
  *                    likelihood is then evaluated at that temperature instead
- *                    of the default N(26, 3.5²). setTemperature(null), or values
+ *                    of the default N(26, 3.5²); the species-range gate that
+ *                    decides what is reported is not (it always uses the
+ *                    default), so detection never depends on the temperature.
+ *                    setTemperature(null), or values
  *                    outside WINGBEAT_MODEL.T_MIN…T_MAX / 0 < SD ≤ 10, restore
  *                    the default (returns false); without a call nothing changes.
  *                clf.context({ temperature = true }) → ctx
@@ -947,6 +954,16 @@ class MosquitoClassifier {
     const gated = this.ambientRMS > this.AMBIENT_GATE_DB;
     const calibrating = this._fastCalib || !fr || fr.calibrating;
     const ctx = this.context();
+    // The species-range gate ("could an enabled species make this tone?")
+    // leaves the room temperature out (the default N(26, 3.5²)): whether a
+    // tone votes, locks, counts as acoustic busyness and is reported at all,
+    // and so its confidence, depend on the sound, the sensitivity and the
+    // enabled species only, never on the temperature the identification
+    // assumes (manual, climate or default). The identification itself (ctx)
+    // still uses the temperature. A presence row is published from these
+    // acoustic fields alone (docs/CATALOGUE.md §6).
+    const gctx = this._temp ? this.context({ temperature: false }) : ctx;
+    const inRange = (g) => !!(g && g.post.length && g.zMin <= 3.5);
     const tracks = this.ff.tracks;
     const V = this.VOTE_FRAMES;
     const out = [];
@@ -971,12 +988,12 @@ class MosquitoClassifier {
         }
         res = harm ? { ok: false, reason: 'harmonic', feat: {} } : this._plausibility(t);
       }
-      // species plausibility (only for otherwise valid tracks: costs a posterior)
-      let post = null;
+      // species-range gate (only for otherwise valid tracks: costs a posterior)
+      let gate = null;
       const f0 = this._trackF0(t);
       if (res.ok) {
-        post = this.model.posterior(f0, ctx);
-        if (!post || !post.post.length || post.zMin > 3.5) res = { ok: false, reason: `range:${f0.toFixed(0)}Hz`, feat: res.feat };
+        gate = this.model.posterior(f0, gctx);
+        if (!inRange(gate)) res = { ok: false, reason: `range:${f0.toFixed(0)}Hz`, feat: res.feat };
       }
       // Burst path: score each sufficiently strong short track once.
       if (this.cfg.BURST_K > 0 && !calibrating && !gated && !t.burst && res.reason !== 'harmonic' &&
@@ -1012,11 +1029,12 @@ class MosquitoClassifier {
       if (t.locked) {
         t.lockedFrames++;
         t.busy = 0; for (const id of this._busy.keys()) if (id !== t.id) t.busy++;
-        if (!post) post = this.model.posterior(f0, ctx);
+        if (!gate) gate = this.model.posterior(f0, gctx);
         // A lock must still pass the species-range gate: if the enabled set
         // changes under a locked track (user toggle, first GPS fix), a 617 Hz
         // tone must not be reported as the only species left enabled (290 Hz).
-        if (post && post.post.length && post.zMin <= 3.5) out.push(this._detection(t, f0, post));
+        const post = !inRange(gate) ? null : gctx === ctx ? gate : this.model.posterior(f0, ctx);
+        if (post && post.post.length) out.push(this._detection(t, f0, post));
         else t.locked = false;
       }
       if (!best || vf > best.voteFraction || (vf === best.voteFraction && t.T > best.T)) best = t;
@@ -1029,7 +1047,7 @@ class MosquitoClassifier {
       const keep = Math.round(1 / this.hopSec);
       if (this._toneLog.length > keep) this._toneLog.splice(0, this._toneLog.length - keep);
       if (!calibrating) {
-        const bd = this._burstDetection(ctx, out);
+        const bd = this._burstDetection(ctx, out, gctx);
         if (bd) out.push(bd);
       }
     }
@@ -1138,7 +1156,7 @@ class MosquitoClassifier {
   // Burst accumulation: K bursts within W whose f0 agree within ±TOL fire a
   // detection that is held for BURST_HOLD_S after the last agreeing burst.
   // Not emitted when the lock path already reports the same insect.
-  _burstDetection(ctx, out) {
+  _burstDetection(ctx, out, gctx = ctx) {
     const now = this.ff.frames, W = Math.round(this.cfg.BURST_W_S / this.hopSec);
     const L = this._burstList;
     while (L.length && now - L[0].fr > W) L.shift();
@@ -1158,8 +1176,11 @@ class MosquitoClassifier {
     const bl = this._burstLock;
     if (!bl || now > bl.until) return null;
     if (out.some(d => Math.abs(d.f0 - bl.f) <= 0.1 * bl.f)) return null;   // the lock path has it
-    const post = this.model.posterior(bl.f, ctx);
-    if (!post || !post.post.length || post.zMin > 3.5) return null;
+    // The species-range gate in the temperature-free context, as for a lock.
+    const gate = this.model.posterior(bl.f, gctx);
+    if (!gate || !gate.post.length || gate.zMin > 3.5) return null;
+    const post = gctx === ctx ? gate : this.model.posterior(bl.f, ctx);
+    if (!post || !post.post.length) return null;
     // Pseudo-track for _detection(): f0 history = the cluster's f0.
     const pseudo = { id: bl.id, hist: [], voteFraction: 1, T: this.ff.TAU, feat: {}, lockedFrames: now - bl.first, busy: 0 };
     const d = this._detection(pseudo, bl.f, post);

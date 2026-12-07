@@ -696,6 +696,7 @@ button.sp-tile:hover { background: var(--surface-3); }
 .lg-dot.ring { background: transparent; border: 2px solid var(--text-1); width: 11px; height: 11px; }
 .lg-dot.dash { background: transparent; border: 1.5px dashed var(--text-2); width: 11px; height: 11px; }
 .lg-sq { width: 11px; height: 11px; border-radius: 2px; background: var(--accent); opacity: 0.8; }
+.lg-sq.presence { background: rgba(241,245,249,0.35); box-shadow: inset 0 0 0 1px #f1f5f9; opacity: 1; }
 .map-status {
   position: absolute; inset: 0; z-index: 600;
   display: grid; place-items: center; padding: var(--sp-6); text-align: center;
@@ -1463,7 +1464,7 @@ legend { padding: 0; }
               <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
             </summary>
             <div class="acc-body">
-              <p>Mosquitoes beat their wings at about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for tones with exactly that pattern that drift like a flying insect, and rejects voices, fans and motors. From 50% confidence a tone is shown as a <strong>possible mosquito</strong>; from 70% as <strong>mosquito detected</strong>. Only confident finds identified to species are shared with the map — and as this version names no species, it shares none.</p>
+              <p>Mosquitoes beat their wings at about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for tones with exactly that pattern that drift like a flying insect, and rejects voices, fans and motors. From 50% confidence a tone is shown as a <strong>possible mosquito</strong>; from 70% as <strong>mosquito detected</strong>. Confident finds are shared with the map as “a mosquito was heard here”, with its wingbeat — and, as this version names no species, without any species.</p>
               <p>It then compares the measured wingbeat with the typical wingbeat of each species below and shows which ones it is consistent with. These ranges overlap and shift with temperature, so that comparison is a hint, never an identification. Tested on recordings from labs it had not seen, the best match was right no more often than chance — for the genus as well as the species — so the app names neither.</p>
               <div class="sp-table-wrap"><table class="sp-table" id="species-table"><caption class="sr-only">Species in MosquitoNet’s catalogue and their typical wingbeat</caption></table></div>
               <p>Wingbeat: the typical female wingbeat at 26&nbsp;°C, and below it the range of about two in three females. Measured on public lab recordings (<a href="https://zenodo.org/record/4904800" target="_blank" rel="noopener">HumBugDB</a>, the <a href="https://doi.org/10.7554/eLife.27854" target="_blank" rel="noopener">Abuzz dataset</a> and the BioDCASE 2026 mosquito set); * marks species with no public recordings yet, whose values come from the literature. <a href="https://github.com/uriiger-sketch/mosquito/blob/main/docs/CATALOGUE.md" target="_blank" rel="noopener">Method and results (docs/CATALOGUE.md)</a>.</p>
@@ -1493,7 +1494,7 @@ legend { padding: 0; }
               <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
             </summary>
             <div class="acc-body">
-              <p>Each circle is one documented site where the vector is present; ringed circles are invasive first detections, dashed circles are populations that are not established. Squares are community hotspots: places with many acoustic detections from MosquitoNet users. Their species is only what the sound was consistent with — unconfirmed.</p>
+              <p>Each circle is one documented site where the vector is present; ringed circles are invasive first detections, dashed circles are populations that are not established. Light squares show where MosquitoNet users heard mosquitoes — any mosquito, no species claimed — darker where more were heard; each is about 5 km across, placed by the shifted, rounded locations shared with the detections. Coloured squares are species hotspots, from versions that name species: places with many detections consistent with one species — unconfirmed.</p>
               <p>Sources: WHO World Malaria Report 2025, Sinka et al. 2012, PAHO, CDC ArboNET, ECDC and Kraemer et al. 2015 — checked against a land mask and de-duplicated.</p>
             </div>
           </details>
@@ -1507,8 +1508,8 @@ legend { padding: 0; }
             <div class="acc-body">
               <ul>
                 <li><strong>No audio is stored or sent.</strong> Sound is analysed in real time and discarded.</li>
-                <li><strong>Shared:</strong> confident detections identified to species (this version names no species, so it shares no detections), with the location rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km; small noise-added updates to the detector's model (20 numbers, never audio); and, while the app is open, a heartbeat (no location).</li>
-                <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never changes what a shared detection says on the public map. Only detections identified to species are shared, and the map's identification leaves your reading out, so a reading can decide whether a detection is shared. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
+                <li><strong>Shared:</strong> confident detections (70% or more), at most one per minute, only with a location: “a mosquito was heard here”, with its wingbeat frequency, confidence, signal strength and near/far estimate, and the app version — no species, genus or disease, as this version names none (a version that names a species shares it too). The location is rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km. Whether a detection is shared, and everything it says, depends only on the sound, that coarse location and your own settings (sensitivity, species) — never your exact position or a temperature you enter. Also shared: while the app is open, a heartbeat (no location). Model updates are paused: the shared model would learn from the genus the app names, and this version names none.</li>
+                <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never decides whether a detection is shared or changes what it says on the public map. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
                 <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash. The public map and log never show it; the service's operator can see the stored detections and the locations shared with them.</li>
                 <li><strong>Your history stays in this browser.</strong></li>
               </ul>
@@ -1641,7 +1642,7 @@ legend { padding: 0; }
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
-        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. Only confident detections identified to species would be shared — this version names no species, so it shares none — anonymously, with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
+        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. A confident detection is shared anonymously as “a mosquito was heard here” — no species, as this version names none — with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
@@ -1861,10 +1862,10 @@ legend { padding: 0; }
 <!-- ?v= pins the app code to THIS page version, so no HTTP/memory/SW cache can
      ever pair a new index.html with an old engine. The deploy workflow rewrites
      it to the commit SHA; keep them in step when editing by hand. -->
-<script src="js/species.js?v=3.2.0"></script>
-<script src="js/audio-engine.js?v=3.2.0"></script>
-<script src="js/detector.js?v=3.2.0"></script>
-<script src="js/climate.js?v=3.2.0"></script>
+<script src="js/species.js?v=3.3.0"></script>
+<script src="js/audio-engine.js?v=3.3.0"></script>
+<script src="js/detector.js?v=3.3.0"></script>
+<script src="js/climate.js?v=3.3.0"></script>
 <script>
 (() => {
 'use strict';
@@ -1882,7 +1883,7 @@ const SERVER_URLS = ['https://mosquito.charity', 'https://web-production-de7b5.u
 // Set by every Pages deploy (tools/stamp-version.js): the last part of
 // APP_VERSION becomes the deploy's run number, APP_BUILD its commit and date.
 // Bump only major.minor by hand.
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.3.0';
 const APP_BUILD = '';
 
 /* ════════════════════════════════════════════════════════════
@@ -2540,14 +2541,62 @@ class FederatedLearningClient {
   // Whether an identification (a Detection, or MosquitoClassifier.identify's
   // result) names a species: the engine's taxonomic level is 'species'
   // (MosquitoClassifier.claimLevel, js/detector.js — the claims rule). The one
-  // rule for both the device's result (App.handleDetections: History, the
-  // upload gate) and the public one (reportDetection): a genus- or
-  // presence-level result is never sent as a species. Exactly 'species': a
-  // missing or unknown level is not a species claim. With this build's
-  // thresholds (none met the held-out target, docs/CATALOGUE.md) no result is
-  // species-level, so nothing is uploaded.
+  // rule for both the device's result (App.handleDetections: History) and the
+  // public one (publicRow): a genus- or presence-level result is never sent as
+  // a species. Exactly 'species': a missing or unknown level is not a species
+  // claim. With this build's thresholds (none met the held-out target,
+  // docs/CATALOGUE.md) no result is species-level.
   static speciesLevel(id) {
     return !!(id && id.species) && id.taxonLevel === 'species';
+  }
+
+  // The level a row is published at: the level of the PUBLIC identification
+  // (_publicIdentification), never the device's. 'species' when it names a
+  // species; otherwise 'presence' — "a mosquito was heard here", with no taxon
+  // at all. (A genus-level public identification is published as presence:
+  // there are no genus rows, and no build claims a genus yet.)
+  static publicLevel(pub) {
+    return FederatedLearningClient.speciesLevel(pub) ? 'species' : 'presence';
+  }
+
+  // The row a confident detection would be published as, decided from shared
+  // data only — the shared point (a look: nothing is stored), the wingbeat f0
+  // and the user's own species toggles; never the precise fix, the native list
+  // at the fix, or a manual temperature — or null when nothing is published:
+  //  • no f0 (the server keys every row on it);
+  //  • a presence row without a shared location: it says only where a
+  //    mosquito was heard, so without a location it says nothing, and the
+  //    species the engine is enabled for — which decide what it reports at
+  //    all — would come from the precise fix (App.priorLocation).
+  // A species row goes with or without a location, as before.
+  // { level, key, pub, shared, f0 }: key is the per-device upload cooldown the
+  // row counts against (App.handleDetections): 'presence' for every presence
+  // row, else the published species.
+  publicRow(det) {
+    if (!det) return null;
+    const app = window._app;
+    const at = app ? [app.deviceLat, app.deviceLng] : [null, null];
+    const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
+    if (!Number.isFinite(f0)) return null;
+    const shared = this.sharedPoint(...at);
+    const pub = this._publicIdentification(det, shared, f0);
+    const level = FederatedLearningClient.publicLevel(pub);
+    if (level === 'presence' && !shared) return null;
+    return { level, key: level === 'species' ? pub.species.id : 'presence', pub, shared, f0 };
+  }
+
+  // The model class a confident detection may train the shared model on, or
+  // -1 for none. The classes are genera (FED_CLASS) and the only label a phone
+  // has is its own best acoustic match, so it is a label only where the claims
+  // rule names at least the genus (taxonLevel 'genus' or 'species':
+  // MosquitoClassifier.claimLevel). This build names neither — on held-out
+  // sites the best match's genus was right no more often than chance
+  // (docs/CATALOGUE.md §5) — so it trains nothing and sends no model update
+  // until a validated label exists; training on chance labels would only
+  // teach the shared model noise.
+  trainingLabel(det) {
+    if (!det || !det.species || (det.taxonLevel !== 'species' && det.taxonLevel !== 'genus')) return -1;
+    return this.classIndex(det.species.id);
   }
 
   // The identification a detection is published with (species, genus,
@@ -2583,7 +2632,7 @@ class FederatedLearningClient {
     if (id) return { species: id.species, genus: id.genus, posterior: id.posterior, taxonLevel: id.taxonLevel };
     // No engine to ask (never the case for a real detection): the detection's
     // own fields, but no posterior that a manual reading shaped.
-    return { species: det.species, genus: det.genus || det.species.genus,
+    return { species: det.species || null, genus: det.genus || (det.species && det.species.genus),
              posterior: manual ? undefined : det.posterior, taxonLevel: det.taxonLevel };
   }
 
@@ -2594,25 +2643,26 @@ class FederatedLearningClient {
   // reloads and app restarts — and is retried until the server acknowledges it.
   // Each find carries a client-generated eventId so retries can never double-count.
   // Returns true when the find was queued.
+  //
+  // The row is published at the level of its PUBLIC identification
+  // (publicRow), whatever the device's own result or temperature source:
+  //  • 'species' (a build that claims species): the species, its name,
+  //    disease and risk, genus and top-3 probabilities, as before;
+  //  • 'presence' (every detection in this build): a mosquito heard here —
+  //    no species, name, disease, risk, asymptomatic flag, genus or posterior.
+  // Both carry the same acoustic fields — confidence, f0, snr, range — which
+  // the engine computes from the sound, the sensitivity and the enabled species
+  // only (js/detector.js: never the posterior, the priors or the temperature),
+  // and the shared point plus a small fresh jitter.
   reportDetection(det) {
-    if (!det || !det.species) return false;     // genus-only results are not uploaded (server keys on species)
-    const app = window._app;
-    const at = app ? [app.deviceLat, app.deviceLng] : [null, null];
-    const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
-    // What the public map shows: identified from the shared data only (a look
-    // at the shared point: it is the one this report would store).
-    const pub = this._publicIdentification(det, this.sharedPoint(...at), f0);
-    // Only a species-level identification is shared: the device's rule for its
-    // own result (App.handleDetections), applied to the PUBLIC one, whatever
-    // the temperature source. With a shared point and Auto or the default the
-    // two are the same. Without the manual reading, or without a shared
-    // location, the public one can be genus-level: the find then stays on the
-    // device (History, exports) and is not sent, and the grid cell stays.
-    if (!FederatedLearningClient.speciesLevel(pub)) return false;
+    const row = this.publicRow(det);
+    if (!row || !Number.isFinite(det.confidence)) return false;
+    const { level, pub, f0 } = row;
     let lat = null, lng = null;
     // The shared point (kept: a report is what moves the grid cell) plus a
     // small fresh jitter, ± ≈ 110 m.
-    const shared = this.sharedPoint(...at, { keep: true });
+    const app = window._app;
+    const shared = app ? this.sharedPoint(app.deviceLat, app.deviceLng, { keep: true }) : null;
     if (shared) {
       const JIT = 0.002;
       lat = Math.max(-90, Math.min(90, shared.lat + (Math.random() - 0.5) * JIT));
@@ -2629,32 +2679,50 @@ class FederatedLearningClient {
          (det.tempSource === 'climate' && shared)) && Number.isFinite(det.tempC)) {
       tempC = det.tempC; tempSource = det.tempSource;
     }
-    const sp = pub.species;
-    const payload = {
+    const head = {
       eventId:      this._makeEventId(),
       deviceId:     this.getAnonymousId(),
-      species:      sp.id,
-      speciesName:  sp.name,
-      disease:      sp.disease,
+    };
+    const acoustic = {
       confidence:   parseFloat(det.confidence.toFixed(3)),
       frequency:    round(Number.isFinite(det.frequency) ? det.frequency : f0, 1),
-      risk:         sp.risk || 'UNKNOWN',
-      asymptomatic: !!sp.asymptomatic,
-      ts:           new Date().toISOString(),
-      lat, lng,
+    };
+    const tail = {
       // ── Optional fields (v3). Omitted (undefined → dropped by JSON) when unknown.
       f0:           round(f0, 1),
-      genus:        (typeof (pub.genus || sp.genus) === 'string') ? (pub.genus || sp.genus) : undefined,
-      posterior:    Array.isArray(pub.posterior)
-                      ? pub.posterior.filter(p => p && typeof p.id === 'string' && Number.isFinite(p.p))
-                                     .slice(0, 3).map(p => ({ id: p.id, p: parseFloat(p.p.toFixed(3)) }))
-                      : undefined,
       range:        (det.range === 'near' || det.range === 'far') ? det.range : undefined,
       snr:          round(det.snr, 1),
       appVersion:   APP_VERSION,
+      level,
       tempC:        Number.isFinite(tempC) ? Math.round(tempC * 2) / 2 : undefined,
       tempSource,
     };
+    let payload;
+    if (level === 'species') {
+      const sp = pub.species;
+      payload = {
+        ...head,
+        species:      sp.id,
+        speciesName:  sp.name,
+        disease:      sp.disease,
+        ...acoustic,
+        risk:         sp.risk || 'UNKNOWN',
+        asymptomatic: !!sp.asymptomatic,
+        ts:           new Date().toISOString(),
+        lat, lng,
+        f0:           tail.f0,
+        genus:        (typeof (pub.genus || sp.genus) === 'string') ? (pub.genus || sp.genus) : undefined,
+        posterior:    Array.isArray(pub.posterior)
+                        ? pub.posterior.filter(p => p && typeof p.id === 'string' && Number.isFinite(p.p))
+                                       .slice(0, 3).map(p => ({ id: p.id, p: parseFloat(p.p.toFixed(3)) }))
+                        : undefined,
+        ...tail,
+      };
+    } else {
+      // Presence: nothing about which mosquito — not even what it is
+      // "consistent with".
+      payload = { ...head, ...acoustic, ts: new Date().toISOString(), lat, lng, ...tail };
+    }
     this._enqueueDetection(payload);
     this.flushDetectionQueue();
     return true;
@@ -2735,7 +2803,7 @@ class FederatedLearningClient {
         if (idx >= 0) rest.splice(idx, 1);
         this._saveQueue(rest);
         this._applyServerCounters(data);
-        console.log(`[Det→Server] ${payload.species} ${data.duplicate ? 'already stored' : 'stored'}. ` +
+        console.log(`[Det→Server] ${payload.species || payload.level} ${data.duplicate ? 'already stored' : 'stored'}. ` +
                     `Total ever: ${data.total_detections}. Queue: ${rest.length}`);
         this._flushBackoff = 0;
         this._flushing = false;
@@ -2836,6 +2904,9 @@ class FederatedLearningClient {
    server, this device's own detections, and the user's position.
 ════════════════════════════════════════════════════════════ */
 
+// The "mosquitoes heard" layer's single colour: neutral, unlike any species colour.
+const PRESENCE_COLOR = '#f1f5f9';
+
 class MapController {
   constructor() {
     this.map          = null;
@@ -2850,10 +2921,17 @@ class MapController {
     this.totalDetections = 0;
     this.DENSITY_THRESHOLD = 100; // detections before permanent square appears
 
+    // Community layers from the server (/hotspots), redrawn in place on refresh.
+    this.hotspotLayer  = null;   // species squares (≥ 50 rows consistent with one species)
+    this.presenceLayer = null;   // "mosquitoes heard" squares: presence rows, no taxon
+    this.presenceCells = [];     // [{lat, lng, total}] as drawn
+    this._hotspotsAt   = 0;
+
     // Hooks set by the App (UI feedback without coupling this class to the DOM)
     this.onTileError = null;
     this.onTileOk    = null;
     this.onRecords   = null;
+    this.onPresence  = null;     // (squares, detections) after the presence layer is drawn
   }
 
   init() {
@@ -2894,7 +2972,7 @@ class MapController {
       this.addSimpleHeatmap(this.allPoints, this._yearFilter ?? null);
     });
 
-    // Load server hotspots (cells with ≥100 user detections)
+    // Community layers from the server: species hotspots and "mosquitoes heard"
     this.loadServerHotspots();
 
     // Apply GPS location if it arrived before map was ready
@@ -2924,36 +3002,79 @@ class MapController {
 
   async loadServerHotspots() {
     const _url = window.SERVER_URL;
-    if (!_url) return;
+    if (!_url || !this.map) return;
+    this._hotspotsAt = Date.now();
     try {
       const resp = await fetchWithTimeout(`${_url}/hotspots`, {}, 8000);
       if (!resp.ok) return;
       const data = await resp.json();
-      if (!this.map) return;
+      if (!this.map || !data || typeof data !== 'object') return;
       const colorOf = (id) => (SPECIES_BY_ID[id] && SPECIES_BY_ID[id].color) || '#5cd6c2';
       const nameOf  = (id) => (SPECIES_BY_ID[id] && SPECIES_BY_ID[id].name) || id;
+      if (this.hotspotLayer) this.hotspotLayer.clearLayers();
+      else this.hotspotLayer = L.layerGroup().addTo(this.map);
 
-      // Confirmed hotspots (≥100 detections) as solid squares
-      for (const cell of (data.hotspots || [])) {
-        if (!Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
+      // Species hotspots (≥100 detections consistent with one species) as solid squares
+      for (const cell of (Array.isArray(data.hotspots) ? data.hotspots : [])) {
+        if (!cell || !Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
         const color = colorOf(cell.species);
         L.rectangle([[cell.lat - 0.025, cell.lng - 0.025], [cell.lat + 0.025, cell.lng + 0.025]],
           { color, fillColor: color, fillOpacity: 0.55, weight: 2, opacity: 0.9 })
-          .addTo(this.map)
+          .addTo(this.hotspotLayer)
           .bindPopup(`<b>Community hotspot</b><br>${esc(cell.total)} confident mosquito detections in this 5 km zone<br>` +
                      `<small>Consistent with <span class="sci">${esc(nameOf(cell.species))}</span> · acoustic, unconfirmed</small>`);
       }
       // Emerging cells (50–99) as faint outlines
-      for (const cell of (data.approaching || [])) {
-        if (!Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
+      for (const cell of (Array.isArray(data.approaching) ? data.approaching : [])) {
+        if (!cell || !Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
         const color = colorOf(cell.species);
         L.rectangle([[cell.lat - 0.025, cell.lng - 0.025], [cell.lat + 0.025, cell.lng + 0.025]],
           { color, fillColor: color, fillOpacity: 0.15, weight: 1, opacity: 0.5, dashArray: '4,4' })
-          .addTo(this.map)
+          .addTo(this.hotspotLayer)
           .bindPopup(`<b>Emerging zone</b><br>${esc(cell.total)} of 100 detections needed for a hotspot<br>` +
                      `<small>Consistent with <span class="sci">${esc(nameOf(cell.species))}</span> · acoustic, unconfirmed</small>`);
       }
+      this.drawPresence(data.presence, data.presence_step, data.presence_total);
     } catch (e) { console.warn('hotspots:', e); }
+  }
+
+  // Re-read the community layers when the map is shown again, at most every 30 s.
+  refreshServerLayers() {
+    if (this.map && Date.now() - this._hotspotsAt >= 30000) this.loadServerHotspots();
+  }
+
+  // "Mosquitoes heard": presence rows — a confident detection that names no
+  // species — counted per public grid square (the server's /hotspots
+  // 'presence' bucket: each row at the shifted, rounded point /log already
+  // shows for it, so this layer is no more precise than the log). One neutral
+  // colour, shade by count; no species colour, name or disease: nothing here
+  // says which mosquito. Server values are checked and escaped like any other.
+  drawPresence(cells, step, total) {
+    if (!this.map) return;
+    if (this.presenceLayer) this.presenceLayer.clearLayers();
+    else this.presenceLayer = L.layerGroup().addTo(this.map);
+    const s = Number.isFinite(step) && step > 0 && step <= 1 ? step : 0.05;
+    const km = Math.max(1, Math.round(s * 111));
+    const list = (Array.isArray(cells) ? cells : [])
+      .filter(c => c && Number.isFinite(c.lat) && Number.isFinite(c.lng) && Math.abs(c.lat) <= 90 &&
+                   Math.abs(c.lng) <= 180 && Number.isFinite(c.total) && c.total >= 1)
+      .map(c => ({ lat: c.lat, lng: c.lng, total: Math.floor(c.total) }));
+    const max = list.reduce((m, c) => Math.max(m, c.total), 1);
+    for (const c of list) {
+      const k = Math.log1p(c.total) / Math.log1p(Math.max(max, 10));
+      L.rectangle([[c.lat - s / 2, c.lng - s / 2], [c.lat + s / 2, c.lng + s / 2]], {
+        color: PRESENCE_COLOR, fillColor: PRESENCE_COLOR, fillOpacity: 0.12 + 0.38 * k,
+        weight: 1, opacity: 0.75, className: 'presence-cell',
+      }).addTo(this.presenceLayer)
+        .bindPopup(`<b>Mosquitoes heard</b><br>${esc(c.total.toLocaleString())} confident acoustic ` +
+                   `detection${c.total === 1 ? '' : 's'} in this ~${esc(km)} km square<br>` +
+                   `<small>Any mosquito: no species is claimed · location shifted and rounded for privacy</small>`);
+    }
+    this.presenceCells = list;
+    if (this.onPresence) {
+      const n = Number.isFinite(total) && total >= 0 ? Math.floor(total) : list.reduce((a, c) => a + c.total, 0);
+      this.onPresence(list.length, n);
+    }
   }
 
   filterByYear(yr) {
@@ -3120,7 +3241,10 @@ class MapController {
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot" style="--c:var(--text-2)"></span></span><span>Established population</span></div>` +
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot ring"></span></span><span>Invasive — first detection</span></div>` +
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot dash"></span></span><span>Detected, not established</span></div>` +
-      `<div class="lg-row"><span class="lg-dots"><span class="lg-sq"></span></span><span>Community hotspot (≥ 100 acoustic detections)</span></div>`;
+      `<h3>Community detections</h3>` +
+      `<div class="lg-row"><span class="lg-dots"><span class="lg-sq presence"></span></span><span>Mosquitoes heard — any mosquito, no species claimed; darker = more ` +
+      `<span class="faint" id="lg-presence">· none yet</span></span></div>` +
+      `<div class="lg-row"><span class="lg-dots"><span class="lg-sq"></span></span><span>Species hotspot (≥ 100 detections consistent with one species)</span></div>`;
   }
 }
 
@@ -3385,8 +3509,9 @@ class HistoryStore {
    (see the header of js/detector.js).
 ════════════════════════════════════════════════════════════ */
 const HOLD_MS     = 60000;    // a detection stays on the dial this long after it was last heard
-const LOCAL_CD    = 60000;    // one "event" per species per minute (counts, history, map)
-const SERVER_CD   = 60000;    // independent upload cooldown
+const LOCAL_CD    = 60000;    // a track re-acquired within this window joins its insect's event (counts, history, map)
+const SERVER_CD   = 60000;    // independent upload cooldown: per published species, or per device for presence rows
+const REACQUIRE_TOL = 0.10;   // a new track within ±10 % of a recent insect's wingbeat is that insect (the engine's own "same insect" tolerance)
 // The engine reports every candidate it tracks, with a calibrated P(real
 // mosquito) — a weak burst can arrive at 1 %. Below CONF_MIN it is not a
 // detection at all: no alert, no History entry, no count (the dial shows it as
@@ -4204,7 +4329,8 @@ class App {
       ['Writable', h.writable ? 'Yes' : 'No'], ['Disk free', Number.isFinite(h.disk_free_mb) ? `${num(h.disk_free_mb)} MB` : null],
       ['Single instance', h.single_instance === null ? null : h.single_instance ? 'Yes' : 'NO — another process holds DATA_DIR'],
       ['Connected now', num(h.active_now)], ['Devices ever', num(h.unique_devices)], ['Sessions', num(h.total_sessions)],
-      ['Detections', `${num(h.total_detections)} total · ${num(h.log_size)} in memory (cap ${num(h.log_cap)})`],
+      ['Detections', `${num(h.total_detections)} total (${num(h.presence_detections)} presence-only) · ` +
+                     `${num(h.log_size)} in memory (cap ${num(h.log_cap)})`],
       ['Model', `round ${num(h.total_rounds)} · ${num(h.total_uploads)} uploads`],
       ['Last state save', h.last_state_save ? fmtStamp(h.last_state_save) : null],
       ['Counters', Object.entries(h.counters || {}).map(([k, v]) => `${k} ${v}`).join(' · ')],
@@ -4219,11 +4345,12 @@ class App {
     $('#adm-log').innerHTML = lv.join('') || '<p class="adm-note">No log records at this level.</p>';
 
     const rows = (dets.detections || []).map((e) => `<tr><td>${esc(e.id)}</td><td>${esc(fmtStamp(e.ts))}</td>` +
-      `<td>${esc(String(e.device || '').slice(0, 8))}</td><td>${esc(e.name || e.species)}</td>` +
+      `<td>${esc(String(e.device || '').slice(0, 8))}</td>` +
+      `<td>${e.level === 'presence' ? '<span class="faint">presence (no species)</span>' : esc(e.name || e.species || '—')}</td>` +
       `<td>${esc(Number.isFinite(e.conf) ? e.conf.toFixed(2) : '—')}</td><td>${esc(Number.isFinite(e.freq) ? e.freq.toFixed(1) : '—')}</td>` +
       `<td>${esc(Number.isFinite(e.lat) ? `${e.lat.toFixed(4)}, ${e.lng.toFixed(4)}` : '—')}</td><td>${esc(e.appVersion || '—')}</td></tr>`);
     $('#adm-det').innerHTML = `<caption class="sr-only">Detections stored on the server</caption>` +
-      `<thead><tr><th scope="col">#</th><th scope="col">Time</th><th scope="col">Device</th><th scope="col">Species</th>` +
+      `<thead><tr><th scope="col">#</th><th scope="col">Time</th><th scope="col">Device</th><th scope="col">Species / level</th>` +
       `<th scope="col">Conf</th><th scope="col">Hz</th><th scope="col">Shared location</th><th scope="col">App</th></tr></thead>` +
       `<tbody>${rows.join('') || '<tr><td colspan="8">None</td></tr>'}</tbody>`;
     setText($('#adm-det-sub'), `Newest ${num(dets.returned)} of ` +
@@ -4260,6 +4387,10 @@ class App {
     this.mapCtrl.onTileError = () => setHidden($('#map-tiles-banner'), false);
     this.mapCtrl.onTileOk    = () => setHidden($('#map-tiles-banner'), true);
     this.mapCtrl.onRecords   = (n) => setText($('#map-records'), n.toLocaleString());
+    this.mapCtrl.onPresence  = (squares, n) => {
+      const el = $('#lg-presence');
+      if (el) setText(el, squares ? `· ${n.toLocaleString()} in ${squares.toLocaleString()} square${squares === 1 ? '' : 's'}` : '· none yet');
+    };
     this.wireYearSlider();
   }
 
@@ -4288,6 +4419,7 @@ class App {
     if (this.mapInited) {
       if (this.mapCtrl.map) {
         try { this.mapCtrl.applyPendingUserLocation(); } catch (e) {}
+        try { this.mapCtrl.refreshServerLayers(); } catch (e) {}
         setTimeout(() => { try { this.mapCtrl.map.invalidateSize(); } catch (e) {} }, 60);
       }
       return;
@@ -4939,7 +5071,7 @@ class App {
     this._bestConf = {};
     // Track ids restart with the next session's classifier: forget the
     // track → event mapping so a new insect can never join an old event.
-    this._trackEvents = null; this._genusEvents = null;
+    this._trackEvents = null; this._recentEvents = null;
 
     if (wasRunning && this.session) {
       const end = Date.now();
@@ -5034,17 +5166,23 @@ class App {
   // One physical insect = one event. Events are keyed by the engine's trackId
   // (the species label of a single track can flip as its mean f0 wanders near a
   // posterior boundary — keying on species turned one mosquito into several
-  // events and uploads). A track re-acquired as the same genus within LOCAL_CD
-  // is treated as the same insect. The event's identification is refined in
-  // place as evidence accumulates. Only species-level identifications reaching
-  // CONF_UPLOAD are published, once per event: a genus-level ("Aedes sp.")
-  // result is kept in History as genus-level and never sent as a species. The
-  // same rule (FederatedLearningClient.speciesLevel) then applies to the
-  // identification the row would PUBLISH (reportDetection): it is sent only if
-  // that is species-level too.
+  // events and uploads). A new track within REACQUIRE_TOL of the wingbeat of an
+  // insect heard within LOCAL_CD is that insect, re-acquired. (Until 3.3 this
+  // matched on the best genus, which depends on the room temperature and the
+  // native species and is right no more often than chance; the wingbeat is the
+  // sound itself, so which detections make one event — and so one row — never
+  // depends on them.) The event's identification is refined in place as
+  // evidence accumulates.
+  // Publishing: once per event, when its peak confidence reaches CONF_UPLOAD,
+  // as the row its PUBLIC identification makes (FederatedLearningClient.publicRow:
+  // a species row only where that names a species, else a presence row), and
+  // at most one row per SERVER_CD per published species, or per device for
+  // presence rows. Nothing here reads the device's own identification: what is
+  // sent, and whether, depends on the sound and the shared data only.
   handleDetections(dets, now) {
-    if (!this._trackEvents) { this._trackEvents = new Map(); this._genusEvents = {}; this._evSeq = 0; }
+    if (!this._trackEvents) { this._trackEvents = new Map(); this._recentEvents = []; this._evSeq = 0; }
     for (const [tid, ev] of this._trackEvents) if (now - ev.last > 10 * 60000) this._trackEvents.delete(tid);
+    this._recentEvents = this._recentEvents.filter(ev => now - ev.last < LOCAL_CD);
 
     dets.forEach((det, i) => {
       const sp = det.species || null;
@@ -5054,21 +5192,24 @@ class App {
       const conf = Number.isFinite(det.confidence) ? det.confidence : 0;
       const pSp = sp && Array.isArray(det.posterior) ? ((det.posterior.find(p => p.id === sp.id) || {}).p || 0) : 0;
       const tid = det.trackId != null ? det.trackId : null;
+      const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
 
       let ev = tid !== null ? this._trackEvents.get(tid) : null;
-      if (!ev) {
-        const g = this._genusEvents[genus];
-        if (g && now - g.last < LOCAL_CD) ev = g;                 // same insect, track re-acquired
+      if (!ev && Number.isFinite(f0)) {                          // same insect, track re-acquired
+        for (const e of this._recentEvents) {
+          if (now - e.last < LOCAL_CD && Number.isFinite(e.f0) && Math.abs(e.f0 - f0) <= REACQUIRE_TOL * f0 &&
+              (!ev || e.last > ev.last)) ev = e;
+        }
       }
       // Not (yet) sure enough to be a detection. An insect already counted
       // keeps updating its record when its confidence dips.
       if (!ev && conf < CONF_MIN) return;
-      const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
       const r1 = (v, d) => (Number.isFinite(v) ? parseFloat(v.toFixed(d)) : null);
 
       if (!ev) {
         // ── New local event ──
-        ev = { id: ++this._evSeq, first: now, last: now, peak: conf, uploaded: false, trained: false, rec: null };
+        ev = { id: ++this._evSeq, first: now, last: now, peak: conf, f0: null, uploaded: false, trained: false, rec: null };
+        this._recentEvents.push(ev);
         if (sp) this.sessionCounts[sp.id]++;
         if (this.session) this.session.detections++;
 
@@ -5118,24 +5259,31 @@ class App {
       }
       ev.last = now;
       ev.peak = Math.max(ev.peak, conf);
+      if (Number.isFinite(f0)) ev.f0 = f0;
       if (tid !== null) this._trackEvents.set(tid, ev);
-      this._genusEvents[genus] = ev;
 
       if (i === 0) this.touchLock(det, 'ev:' + ev.id, ev.peak, now);
 
       // Confident: one training step for the shared model, once per insect —
       // genus-level model class (0 An / 1 Ae / 2 Cx / 3 other). Training on
-      // every candidate taught the model the false alarms too.
+      // every candidate taught the model the false alarms too. Only with a
+      // claimed genus or species as the label (FederatedLearningClient.trainingLabel):
+      // none in this build, so no step is taken and no update is sent.
       if (!ev.trained && ev.peak >= CONF_UPLOAD) {
         ev.trained = true;
-        const labelIdx = sp ? this.fedClient.classIndex(sp.id) : -1;
+        const labelIdx = this.fedClient.trainingLabel(det);
         if (labelIdx >= 0) { try { this.fedClient.update(det, labelIdx); } catch (e) { console.warn('[fed]', e); } }
       }
 
-      if (speciesLevel && !ev.uploaded && ev.peak >= CONF_UPLOAD &&
-          now - (this._serverCooldown[sp.id] || 0) >= SERVER_CD) {
-        ev.uploaded = true;                    // one decision per insect, sent or not
-        if (this.fedClient.reportDetection({ ...det, confidence: ev.peak })) this._serverCooldown[sp.id] = now;   // upload the peak
+      if (!ev.uploaded && ev.peak >= CONF_UPLOAD) {
+        // null: nothing may be published (no f0, or a presence row without a
+        // shared location); the insect stays undecided, so a location that
+        // arrives while it is still heard is used.
+        const row = this.fedClient.publicRow(det);
+        if (row && now - (this._serverCooldown[row.key] || 0) >= SERVER_CD) {
+          ev.uploaded = true;                  // one decision per insect, sent or not
+          if (this.fedClient.reportDetection({ ...det, confidence: ev.peak })) this._serverCooldown[row.key] = now;   // upload the peak
+        }
       }
     });
   }
@@ -5580,7 +5728,12 @@ class App {
       const failedLast = s.lastFailed && (!s.lastUpload || s.lastFailed > s.lastUpload);
       setText($('#fed-upload'), failedLast ? `upload failed ${fmtAgo(now - s.lastFailed)}`
                               : s.lastUpload ? `uploaded ${fmtAgo(now - s.lastUpload)}` : 'no upload yet');
-      setText($('#fed-steps'), `Trained on ${plural(s.localSteps, 'confident detection', 'confident detections')} · an update is sent after each`);
+      // Training needs a genus- or species-level label (fedClient.trainingLabel);
+      // a build whose claims rule names neither trains nothing and sends nothing.
+      const labels = typeof MN_PL === 'object' && MN_PL && (MN_PL.SPECIES_P != null || MN_PL.GENUS_P != null);
+      setText($('#fed-steps'), labels || s.localSteps
+        ? `Trained on ${plural(s.localSteps, 'confident detection', 'confident detections')} · an update is sent after each`
+        : 'Training paused: this version names no genus or species, so a detection has no label to learn from · no updates are sent');
 
       // Connection: the latest heartbeat/stats answer versus the latest failure.
       const ok = srv ? srv.at : 0, bad = this._srvFailAt || 0;

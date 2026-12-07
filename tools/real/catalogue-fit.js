@@ -574,8 +574,9 @@ async function main() {
   summary.decision = decision;
   say(`\nDecision: species level ${decision.species === null ? 'NEVER claimed' : `claimed at posterior ≥ ${decision.species}`}; genus level ${decision.genus === null ? 'NEVER claimed' : `claimed at posterior ≥ ${decision.genus}`}.`);
 
-  // Upload effect: only species-level identifications are uploaded
-  // (FederatedLearningClient.speciesLevel). Fraction of clips with an f0 that
+  // Upload effect: before 3.3 only species-level identifications were
+  // uploaded (FederatedLearningClient.speciesLevel); since then the rest go as
+  // presence rows (docs/CATALOGUE.md §6). Fraction of clips with an f0 that
   // would be species-level (and reportable), before and after.
   say('\n## 7. Upload effect on the real benchmark (no location)\n');
   say('| body | clips with f0 | reportable | species-level before (shipped, posterior ≥ 0.6) | species-level after |');

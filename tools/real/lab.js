@@ -21,8 +21,9 @@
  *     8192-point frames every 4096 samples, AnalyserNode-equivalent spectra,
  *     the app's 2 s start-up calibration (realdata.analyse). Detection EVENTS
  *     are counted the way the app counts them (index.html handleDetections:
- *     one per tracked insect, a track re-acquired as the same genus within
- *     LOCAL_CD is the same insect, a new event needs confidence ≥ CONF_MIN;
+ *     one per tracked insect, a new track within REACQUIRE_TOL of the
+ *     wingbeat of an insect heard within LOCAL_CD is that insect, a new event
+ *     needs confidence ≥ CONF_MIN;
  *     the constants are read from index.html). Only the scoring window
  *     [score_from_s, score_to_s) counts.
  *   • An INDEPENDENT f0 from the project's detector-independent estimator
@@ -411,32 +412,43 @@ function tonalF0(sp, idx, ref, band = [250, 1100]) {
 
 // App constants read from index.html, so the counting cannot drift from the app.
 function appConstants(root = ROOT) {
-  const out = { CONF_MIN: 0.5, CONF_UPLOAD: 0.7, LOCAL_CD_S: 60, source: 'built-in defaults (index.html not readable)' };
+  const out = { CONF_MIN: 0.5, CONF_UPLOAD: 0.7, LOCAL_CD_S: 60, REACQUIRE_TOL: 0.1, source: 'built-in defaults (index.html not readable)' };
   try {
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const num = (name) => { const m = html.match(new RegExp(`const\\s+${name}\\s*=\\s*([0-9.]+)`)); return m ? +m[1] : null; };
-    const a = num('CONF_MIN'), b = num('CONF_UPLOAD'), c = num('LOCAL_CD');
-    if (a !== null && b !== null && c !== null) Object.assign(out, { CONF_MIN: a, CONF_UPLOAD: b, LOCAL_CD_S: c / 1000, source: 'index.html' });
+    const a = num('CONF_MIN'), b = num('CONF_UPLOAD'), c = num('LOCAL_CD'), d = num('REACQUIRE_TOL');
+    if (a !== null && b !== null && c !== null && d !== null) {
+      Object.assign(out, { CONF_MIN: a, CONF_UPLOAD: b, LOCAL_CD_S: c / 1000, REACQUIRE_TOL: d, source: 'index.html' });
+    }
   } catch (e) { /* defaults */ }
   return out;
 }
 
-// App-equivalent event counting (index.html App.handleDetections).
+// App-equivalent event counting (index.html App.handleDetections): one event
+// per track; a new track within REACQUIRE_TOL of the wingbeat of an event heard
+// within LOCAL_CD_S is that insect, re-acquired (the latest such event). An
+// event is "shared" once its peak confidence reaches CONF_UPLOAD: the app then
+// queues one row for it (a species row where the public identification names a
+// species, else a presence row), given a shared location.
 function appEvents(frames, app) {
-  const evs = [], byTrack = new Map(), byGenus = {};
+  const evs = [], byTrack = new Map(), tol = Number.isFinite(app.REACQUIRE_TOL) ? app.REACQUIRE_TOL : 0.1;
   for (const f of frames) {
     if (f.excl || f.cal) continue;
     for (const d of f.dets) {
       const tk = d.track ?? null, conf = Number.isFinite(d.conf) ? d.conf : 0;
       let ev = tk !== null ? byTrack.get(tk) : null;
-      if (!ev) { const g = byGenus[d.genus]; if (g && f.t - g.last < app.LOCAL_CD_S) ev = g; }
+      if (!ev && Number.isFinite(d.f0)) {
+        for (const e of evs) {
+          if (f.t - e.last < app.LOCAL_CD_S && Number.isFinite(e.f0) && Math.abs(e.f0 - d.f0) <= tol * d.f0 &&
+              (!ev || e.last > ev.last)) ev = e;
+        }
+      }
       if (!ev && conf < app.CONF_MIN) continue;                 // a candidate, not a detection
-      if (!ev) { ev = { t: f.t, last: f.t, genus: d.genus, sp: d.sp, peak: conf, shared: false, f0s: [] }; evs.push(ev); }
+      if (!ev) { ev = { t: f.t, last: f.t, genus: d.genus, sp: d.sp, peak: conf, shared: false, f0: null, f0s: [] }; evs.push(ev); }
       ev.last = f.t; ev.peak = Math.max(ev.peak, conf);
-      if (Number.isFinite(d.f0)) ev.f0s.push(d.f0);
-      if (d.level === 'species' && ev.peak >= app.CONF_UPLOAD) ev.shared = true;
+      if (Number.isFinite(d.f0)) { ev.f0 = d.f0; ev.f0s.push(d.f0); }
+      if (ev.peak >= app.CONF_UPLOAD) ev.shared = true;
       if (tk !== null) byTrack.set(tk, ev);
-      byGenus[d.genus] = ev;
     }
   }
   return evs;
@@ -844,7 +856,7 @@ function runLab(opts) {
   const report = {
     tool: 'tools/real/lab.js', schemaColumns: COLUMNS.length,
     engine: { files: o.validateOnly ? null : Object.fromEntries(['js/species.js', 'js/detector.js'].map(f => [f, sha256(path.join(root, f))])),
-              confMin: app.CONF_MIN, confUpload: app.CONF_UPLOAD, sameInsectWindowS: app.LOCAL_CD_S, constantsFrom: app.source,
+              confMin: app.CONF_MIN, confUpload: app.CONF_UPLOAD, sameInsectWindowS: app.LOCAL_CD_S, reacquireTol: app.REACQUIRE_TOL, constantsFrom: app.source,
               tempCoefAssumed: tempCoefApp, tRefC: T_REF },
     settings: { levels: o.levels, f0BandHz: o.band, minTonalFrames: o.minTonal, minReferenceTonalFrames: o.minRefTonal,
                 bootstrap: o.boot, seed: o.seed, f0From: o.f0From, referenceColony: o.refColony, validateOnly: o.validateOnly },
@@ -934,7 +946,7 @@ function renderMarkdown(rep) {
   if (rep.engine.files) {
     L.push(`Engine: the unmodified \`js/species.js\` + \`js/detector.js\` (sha256 ${Object.values(rep.engine.files).map(h => h.slice(0, 12)).join(' / ')}), ` +
            `driven as \`tools/real/realdata.js\` drives it (44.1 kHz, 8192-point frames, hop 4096, 2 s calibration). A detection EVENT is counted as the app counts it ` +
-           `(new event at confidence ≥ ${rep.engine.confMin}; same insect if re-acquired as the same genus within ${rep.engine.sameInsectWindowS} s; constants from ${rep.engine.constantsFrom}). ` +
+           `(new event at confidence ≥ ${rep.engine.confMin}; same insect if re-acquired within ±${rnd(100 * rep.engine.reacquireTol, 1)} % of its wingbeat within ${rep.engine.sameInsectWindowS} s; shared once its confidence reaches ${rep.engine.confUpload}; constants from ${rep.engine.constantsFrom}). ` +
            `Sensitivity level(s): ${rep.settings.levels.join(', ')}.`, '');
   }
   L.push('Phones: ' + rep.input.phones.join(', ') + '.', '');

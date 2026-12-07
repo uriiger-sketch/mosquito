@@ -7,7 +7,10 @@
  * page loads them) over published, real recordings and reports what a user of
  * the app would have seen: time locked, detection EVENTS (counted like the app:
  * one per tracked insect, a re-acquired track of the same genus within 60 s is
- * the same insect), genus/species of each event, and the measured wingbeat f0.
+ * the same insect — the app's rule before 3.3, kept so the published numbers in
+ * docs/REAL_DATA.md stay reproducible; since 3.3 the app and tools/real/lab.js
+ * re-acquire by wingbeat, ±10 %), genus/species of each event, and the measured
+ * wingbeat f0.
  *
  * Sources (see tools/real/SOURCES.md; audio is NOT committed — run
  * tools/real/fetch.sh to clone it):
@@ -137,7 +140,8 @@ function analyse(x, { level = 3, lat = null, lng = null, exclude = [], eng, plau
   return frames;
 }
 
-// App-equivalent event counting (see App.handleDetections in index.html).
+// Event counting as App.handleDetections counted before 3.3 (genus re-acquisition;
+// see the header). tools/real/lab.js appEvents mirrors the current app.
 function events(frames) {
   const evs = [], byTrack = new Map(), byGenus = {};
   for (const f of frames) {

@@ -367,9 +367,9 @@ passes, republishes the static site to that same URL.
 
 **Every deployment shows its own version.** The workflow stamps `index.html`
 (`tools/stamp-version.js`): `APP_VERSION` keeps its hand-set major.minor and
-takes the deploy's run number as the last part (`3.2.0` in the repo → `3.2.10`
+takes the deploy's run number as the last part (`3.3.0` in the repo → `3.3.10`
 for deploy run #10), and `APP_BUILD` becomes the commit and date. About shows
-`MosquitoNet v3.2.10`; About → Advanced shows `3.2.10 · <commit> · <date>`.
+`MosquitoNet v3.3.10`; About → Advanced shows `3.3.10 · <commit> · <date>`.
 Bump only major.minor by hand, for releases worth naming.
 
 **One-time setup to activate it:**

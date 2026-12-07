@@ -287,11 +287,11 @@ best out-of-fold point of each curve (class-balanced precision / coverage):
 - A future build may switch a level on only by re-running the rule of §1.2 on
   new held-out data and setting the threshold it returns.
 
-## 6. Effect on uploads, and a design for presence-level public rows
+## 6. Uploads: species rows and presence rows
 
-Only species-level detections are uploaded (`FederatedLearningClient.speciesLevel`,
-applied to the device's result and to the public one). With no species level,
-**this build uploads no detections.**
+Before 3.3 only species-level detections were uploaded
+(`FederatedLearningClient.speciesLevel`, applied to the device's result and to
+the public one). With no species level, that build uploaded no detections:
 
 | data | detections (true mosquitoes) | species-level, before | after |
 |---|---:|---:|---:|
@@ -300,40 +300,107 @@ applied to the device's result and to the public one). With no species level,
 | Synthetic eval corpus, `eval:quick` (detected mosquito trials; species-level and peak ≥ 0.70) | 71 (69 after) | 8 (11.3 %) | 0 |
 | Synthetic false-alarm events | 4 / 5 | 1 | 0 |
 
-The upload rate falls by 100 %, more than half, so (as briefed) **no new
-upload path is built here.** What it would take to publish presence-level rows
-instead:
+**Since 3.3 (implemented)** a confident detection is uploaded at the level of
+its PUBLIC identification: a species row where that names a species (no build
+does yet), and otherwise a **presence row** — "a mosquito was heard here",
+with no taxon at all. So every confident event with a shared location is
+uploaded once again; the table's last column counts species rows only.
 
-- **Schema.** A new optional field `level: 'presence' | 'genus' | 'species'`.
-  A presence row carries `eventId`, `deviceId`, `confidence`, `frequency`
-  (= `f0`, 0.1 Hz), `ts`, `lat`/`lng` (the shared point plus jitter, as now),
-  `range`, `snr`, `appVersion` — and **no** `species`, `speciesName`,
-  `disease`, `risk`, `asymptomatic`, `genus` or `posterior`. A genus row adds
-  `genus` only. Room temperature stays as now (private, admin only).
-- **Server allowlist.** `_parse_detection` accepts `species` absent iff
-  `level` is `'presence'` (or `'genus'` with `genus` in `GENERA`), rejects a
-  presence row that carries any taxon field (400: a client bug, not data),
-  stores `level`, and adds `level` to `_PUBLIC_KEYS`. `KNOWN_SPECIES`, the
-  confidence floor, the f0 bounds and the idempotency map are unchanged. Counts
-  and cell aggregates gain a `presence` bucket; the per-species ones ignore it.
-- **Map.** Presence rows feed a separate, taxon-free "mosquitoes heard" layer
-  (cell counts, no colour by species, no disease text); species-level squares
-  stay as they are for rows that carry one.
-- **Privacy invariants** (to be tested like tests/temperature-privacy.test.js
-  and tests/location-privacy.test.js):
-  1. Whether a row is sent, and every field it carries, is computed from shared
-     data only: the shared point, the f0, the confidence and the user's own
-     toggles — never the precise fix, the native list at the fix or a manual
-     temperature. A presence row has no identification at all, so a manual
-     reading can neither shape it nor decide whether it is sent: the gate is
-     confidence ≥ `CONF_UPLOAD` alone, **uniform across temperature sources**
-     (manual, climate, default).
-  2. The level sent is the level of the PUBLIC identification
-     (`_publicIdentification`), never the device's, and a row never carries a
-     taxon below that level.
-  3. The grid cell moves only when a row is actually queued (as now).
-  4. One event, one row: the per-event and per-device cooldowns apply to
-     presence rows as to species rows.
+- **Schema.** Every row now carries `level`. A presence row (`level:
+  'presence'`) carries `eventId`, `deviceId`, `confidence` (3 dp),
+  `frequency` and `f0` (0.1 Hz), `ts`, `lat`/`lng` (the shared point plus a
+  fresh ± 0.001° jitter, as before), `range`, `snr`, `appVersion` and the
+  private `tempC`/`tempSource` — and **no** `species`, `speciesName`,
+  `disease`, `risk`, `asymptomatic`, `genus` or `posterior`. A species row is
+  unchanged apart from `level: 'species'`. There are no genus rows: a
+  genus-level public identification (none in any build yet) is published as
+  presence. (index.html `FederatedLearningClient.publicRow`, `reportDetection`.)
+- **When a row is sent** (`App.handleDetections`): once per event, when its
+  peak confidence reaches `CONF_UPLOAD` (0.70), at most one row per
+  `SERVER_CD` (60 s) per published species, or per device for presence rows
+  (key `'presence'`). A presence row needs a shared location: without one it
+  says nothing, and the species the engine is enabled for — which decide what
+  it reports at all — would come from the precise fix. A lost track
+  re-acquired within ± 10 % of the wingbeat of an insect heard in the last
+  minute joins that insect's event (until 3.3 it joined on the best genus,
+  which depends on the room temperature and the native list and is right no
+  more often than chance).
+- **Server** (federated_server.py, tests/server/test_presence.py).
+  `_parse_detection` accepts a missing `species` iff `level == 'presence'`;
+  a presence row carrying any taxon field (non-null) is a 400; an unknown
+  `level` is a 400; rows without `level` (every client before 3.3) are
+  species rows, exactly as before. `level` is stored and public
+  (`_PUBLIC_KEYS`); `KNOWN_SPECIES`, the confidence floor, the f0 bounds,
+  idempotency, rate limits and CORS are unchanged.
+  **Merge key:** a second row within `RECENT_WINDOW` (60 s) updates the first;
+  species rows merge per device and species (`<device>:<species>`), presence
+  rows per device (`<device>:presence`) — the client's own cooldown, so a
+  modified client cannot multiply presence rows by varying f0.
+  **Aggregates:** `presence_detections` in every stats body (persisted, and
+  recounted from the append-only log at boot); `/hotspots` gains `presence`
+  (cells), `presence_total` and `presence_step`. A presence cell is the row's
+  PUBLIC point — the per-device secret offset, then the public grid — the
+  very point `/log` already shows for that row, so the cell layer adds no
+  precision and needs no count threshold (species hotspots, on the
+  un-offset point, keep theirs). Species cells and `?species=` filters never
+  see presence rows; `/log` and `/log.txt` take `?level=presence|species`;
+  `/log.txt` labels a presence row "mosquito heard (no species)" with no
+  risk; the admin view labels it "presence (no species)".
+- **Map.** A separate, taxon-free "mosquitoes heard" layer: one neutral
+  colour shaded by count, a popup with the count and "no species is claimed",
+  every server value checked and escaped; species squares stay as they are
+  for rows that carry one. The legend and the About text describe both
+  (tests/e2e/presence.e2e.js runs the whole path: fake microphone → presence
+  row → real server → `/log` → map).
+- **Federated learning.** A training step used the device's best acoustic
+  match as its label, and the model's classes are genera, which on held-out
+  sites were right no more often than chance (§5). Training now needs a
+  genus- or species-level label (`FederatedLearningClient.trainingLabel`,
+  `MosquitoClassifier.claimLevel`); this build has neither, so it trains
+  nothing and sends no model updates until a validated label exists.
+
+**Privacy invariants**, each tested in tests/presence-privacy.test.js
+(engine: the real detector; client: the real `FederatedLearningClient` and
+`App.handleDetections` extracted from index.html), with
+tests/temperature-privacy.test.js and tests/location-privacy.test.js:
+
+1. **Shared data only.** Whether a row is sent, and every field it carries,
+   depends on the sound, the shared point, the user's own settings
+   (sensitivity, species toggles) and the native list at the shared point —
+   never the precise fix, the native list at the fix, or a manual
+   temperature. Tested: a session's rows are identical across room
+   temperatures (Auto/climate, default, manual 16, 22.5 and 34 °C) and across
+   two precise fixes in one shared cell, while the device's own
+   identifications differ; with storage blocked (no shared point) nothing is
+   sent.
+2. **Acoustic fields.** `confidence`, `range`, `snr` and `f0` come from the
+   engine's track statistics (js/detector.js): the confidence logistic reads
+   the vote margin and the busyness (how many plausible tracks compete), and
+   both were found to depend on the room temperature through the
+   species-range gate (a track whose f0 is outside every enabled species' band
+   at the assumed temperature was dropped, changing busyness and votes). The
+   range gate now uses the default temperature (commit "Engine: the
+   species-range gate leaves the room temperature out"): `confidence`,
+   `range`, `snr` and `f0` are bit-identical across temperature sources and
+   readings, and do not depend on the posterior, the location priors or the
+   time of day. They still depend on the enabled species (shared data).
+   `eval:quick` is unchanged by this.
+3. **Uniform gate.** Confidence ≥ `CONF_UPLOAD` alone (with the cooldowns and
+   the shared location) decides, for every temperature source.
+4. **Grid cell.** It moves only when a row is actually queued.
+5. **One event, one row.** Per-event and per-device cooldowns apply to
+   presence rows; re-acquisition is by wingbeat, not by identification.
+6. **No new linkability.** A presence row carries a strict subset of the
+   fields a species row carried; the f0 is a property of the insect heard
+   (it varies with the individual, its size and the air temperature; two
+   installs hearing the same mosquito send the same fields apart from ids,
+   time and location), not of the phone; `level` is constant in a build.
+
+What remains: the native-species list is set at the shared point of the
+first fix and kept if the user moves; which detections exist at all depends
+on the enabled species (shared data); in a build that names species, Auto
+(climate) and the default temperature can change a row's level (both shared
+data); `appVersion`, `snr` and `confidence` were already published.
 
 ## 7. Detector band: F_HI
 

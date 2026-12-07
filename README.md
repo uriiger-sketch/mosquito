@@ -7,9 +7,10 @@ catalogued species the measured wingbeat is *consistent with*, labelled
 unconfirmed: tested on recordings from other labs, the wingbeat could not tell
 the species, or even the genus, better than chance, so the app names neither
 (see [What sound can and cannot tell you](#what-sound-can-and-cannot-tell-you)).
-Detections identified to species are added anonymously to a global map (with a
-coarsened location, if the user allows location); this version identifies
-none, so it adds none.
+Confident detections are added anonymously to a global map (with a coarsened
+location, if the user allows location): as species where the app names one,
+otherwise as "a mosquito was heard here" with no species at all — which, in
+this version, is every detection.
 
 - Installable PWA, no app store, no account. Works offline once loaded.
 - All audio analysis runs on the device. **No audio is ever recorded or uploaded.**
@@ -85,8 +86,10 @@ Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosqui
    synthetic test split). It sets the headline: from 50 % "Possible mosquito",
    from 70 % "Mosquito detected" (below 50 % it is a candidate, shown as
    "checking", and not counted). Finds ≥ 70 % are confident — shared with the
-   map if identified to species (none in this version), and one training step
-   for the shared model, whose update is sent after each one.
+   map, as a species row where the public identification names a species and
+   as a presence row otherwise (every find, in this version), and one training
+   step for the shared model where the find names at least a genus (none in
+   this version, so no model update is sent).
 
 The engine ⇄ UI contract is documented at the top of `js/detector.js`.
 
@@ -158,12 +161,14 @@ the HumBug group pointed out is optimistic; the old figures are kept in
 ## Privacy
 
 - No audio leaves the device; there is no account.
-- **This version uploads no detections**: only detections identified to
-  species are uploaded, and it identifies none (docs/CATALOGUE.md §6 has the
-  numbers, and a design for publishing presence-level rows instead). What
-  follows describes an uploaded detection.
-- A confident species-level detection carries the species and genus
-  (acoustic, unconfirmed), confidence, wingbeat frequency and a location **snapped to a
+- A confident detection (≥ 70 %, once per detected insect) is uploaded at the
+  level of its **public** identification (docs/CATALOGUE.md §6): a **presence
+  row** — "a mosquito was heard here", with no species, name, disease, risk,
+  genus or probabilities — unless that identification names a species, which
+  this version never does. A presence row is sent only with a shared location,
+  at most one per minute per device. Both kinds carry the confidence, wingbeat
+  frequency, signal-to-noise ratio, near/far estimate, app version and a
+  location **snapped to a
   fixed ~2 km grid and moved by a secret per-device offset of up to ~1.5 km**,
   so many reports from home never average back to the
   home — not even across wiped browser storage, except that a home within a few
@@ -173,8 +178,11 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   makes many phones share it.
 - It also carries the room temperature the identifier assumed and its source
   (manual, climate or default), to 0.5 °C. The server stores it for the
-  operator's admin view but never publishes it. The species probabilities a
-  detection publishes depend on shared data only:
+  operator's admin view but never publishes it. Whether a detection is
+  uploaded, and everything it says, depend on shared data only — the sound,
+  the shared point, the user's own settings (sensitivity, species toggles) —
+  never on the precise fix, the native-species list at the fix or a manual
+  reading (tests/presence-privacy.test.js):
   - a **manual** reading is kept and shared rounded to 0.5 °C, and never
     changes what an uploaded detection says: the published species, genus
     and probabilities are computed without it (the device keeps its sharper
@@ -186,16 +194,19 @@ the HumBug group pointed out is optimistic; the old figures are kept in
     bundled with the app and looked up on the device. With no shared location
     the published identification uses no location, no time of day and no
     native list;
-  - only species-level identifications are uploaded, by the device's result
-    and by the published one alike; a detection whose published
-    identification is only genus-level stays on the device (History,
-    exports). So whether a detection is uploaded can depend weakly on a
-    manual reading, but never what it says;
-  - what remains: the probabilities can reveal which 0.5° climate cell the
-    already-offset shared point lies in, about what the public coarse location
+  - the row's level is the published identification's, never the device's:
+    a detection is a species row only where the published identification
+    names a species, and a presence row otherwise, so a manual reading
+    decides neither whether a detection is uploaded nor what it says. The
+    confidence, too, is computed without it (the engine's range gate uses the
+    default temperature);
+  - what remains: a species row's probabilities can reveal which 0.5°
+    climate cell the already-offset shared point lies in, about what the public coarse location
     shows anyway. See `docs/TEMPERATURE.md` §6.
-- While the app is open it sends a heartbeat (no location: just that it is open),
-  and it shares small noise-added updates to the detector's model.
+- While the app is open it sends a heartbeat (no location: just that it is open).
+  Small noise-added updates to the detector's model are shared only after
+  training on a find whose genus or species the app names; this version names
+  neither, so it trains nothing and sends no updates.
 - Detection history is stored only on the device and can be exported (CSV or
   JSON, with the species marked `acoustic_unconfirmed`) or cleared.
 - The operator's admin view (server `ADMIN_PASSWORD`, see `DEPLOY.md` → *Admin
