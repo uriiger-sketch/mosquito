@@ -112,11 +112,13 @@ This design uses what the server already receives; the app is not changed.
 
 **What the server has:**
 
-* Uploads only of confident, species-level identifications (confidence
-  ≥ 0.7), at most one per species per minute per device. Since the claims
-  policy of docs/CATALOGUE.md no level is claimed and the app uploads
-  nothing, so Design B needs the presence-level rows designed in
-  docs/CATALOGUE.md §6 before it can run on new data.
+* Uploads of confident detections (confidence ≥ 0.7), once per detected
+  insect: species rows (at most one per species per minute per device) where
+  the app names a species, and otherwise presence rows — "a mosquito was
+  heard here", no taxon, at most one per minute per device, only with a
+  location (docs/CATALOGUE.md §6). Since the claims policy of
+  docs/CATALOGUE.md no level is claimed, so every upload from 3.3 on is a
+  presence row; Design B then compares presence counts, not genera.
 * Each upload is placed at the device's 0.02° grid cell (≈ 2.2 km), shifted
   by a fixed per-install offset of up to about 1.5 km.
 * Heartbeats carry **no location**, so there is no listening-effort
@@ -251,7 +253,7 @@ bounded. Each row:
 |---|---|
 | `cell` | 0.05° cell identifier (or the trap-buffer identifier agreed for Design A sites) |
 | `iso_week` | ISO year-week |
-| `genus`, `species` | as uploaded (species-level uploads only) |
+| `level`, `genus`, `species` | as uploaded: `presence` rows carry no genus or species |
 | `detections` | count of confident detections |
 | `devices` | number of distinct contributing devices |
 | `app_versions` | versions contributing |

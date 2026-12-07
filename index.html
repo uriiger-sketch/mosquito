@@ -1464,7 +1464,7 @@ legend { padding: 0; }
               <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
             </summary>
             <div class="acc-body">
-              <p>Mosquitoes beat their wings at about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for tones with exactly that pattern that drift like a flying insect, and rejects voices, fans and motors. From 50% confidence a tone is shown as a <strong>possible mosquito</strong>; from 70% as <strong>mosquito detected</strong>. Only confident finds identified to species are shared with the map — and as this version names no species, it shares none.</p>
+              <p>Mosquitoes beat their wings at about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for tones with exactly that pattern that drift like a flying insect, and rejects voices, fans and motors. From 50% confidence a tone is shown as a <strong>possible mosquito</strong>; from 70% as <strong>mosquito detected</strong>. Confident finds are shared with the map as “a mosquito was heard here”, with its wingbeat — and, as this version names no species, without any species.</p>
               <p>It then compares the measured wingbeat with the typical wingbeat of each species below and shows which ones it is consistent with. These ranges overlap and shift with temperature, so that comparison is a hint, never an identification. Tested on recordings from labs it had not seen, the best match was right no more often than chance — for the genus as well as the species — so the app names neither.</p>
               <div class="sp-table-wrap"><table class="sp-table" id="species-table"><caption class="sr-only">Species in MosquitoNet’s catalogue and their typical wingbeat</caption></table></div>
               <p>Wingbeat: the typical female wingbeat at 26&nbsp;°C, and below it the range of about two in three females. Measured on public lab recordings (<a href="https://zenodo.org/record/4904800" target="_blank" rel="noopener">HumBugDB</a>, the <a href="https://doi.org/10.7554/eLife.27854" target="_blank" rel="noopener">Abuzz dataset</a> and the BioDCASE 2026 mosquito set); * marks species with no public recordings yet, whose values come from the literature. <a href="https://github.com/uriiger-sketch/mosquito/blob/main/docs/CATALOGUE.md" target="_blank" rel="noopener">Method and results (docs/CATALOGUE.md)</a>.</p>
@@ -1494,7 +1494,7 @@ legend { padding: 0; }
               <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
             </summary>
             <div class="acc-body">
-              <p>Each circle is one documented site where the vector is present; ringed circles are invasive first detections, dashed circles are populations that are not established. Squares are community hotspots: places with many acoustic detections from MosquitoNet users. Their species is only what the sound was consistent with — unconfirmed.</p>
+              <p>Each circle is one documented site where the vector is present; ringed circles are invasive first detections, dashed circles are populations that are not established. Light squares show where MosquitoNet users heard mosquitoes — any mosquito, no species claimed — darker where more were heard; each is about 5 km across, placed by the shifted, rounded locations shared with the detections. Coloured squares are species hotspots, from versions that name species: places with many detections consistent with one species — unconfirmed.</p>
               <p>Sources: WHO World Malaria Report 2025, Sinka et al. 2012, PAHO, CDC ArboNET, ECDC and Kraemer et al. 2015 — checked against a land mask and de-duplicated.</p>
             </div>
           </details>
@@ -1508,8 +1508,8 @@ legend { padding: 0; }
             <div class="acc-body">
               <ul>
                 <li><strong>No audio is stored or sent.</strong> Sound is analysed in real time and discarded.</li>
-                <li><strong>Shared:</strong> confident detections identified to species (this version names no species, so it shares no detections), with the location rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km; small noise-added updates to the detector's model (20 numbers, never audio); and, while the app is open, a heartbeat (no location).</li>
-                <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never changes what a shared detection says on the public map. Only detections identified to species are shared, and the map's identification leaves your reading out, so a reading can decide whether a detection is shared. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
+                <li><strong>Shared:</strong> confident detections (70% or more), at most one per minute, only with a location: “a mosquito was heard here”, with its wingbeat frequency, confidence, signal strength and near/far estimate, and the app version — no species, genus or disease, as this version names none (a version that names a species shares it too). The location is rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km. Whether a detection is shared, and everything it says, depends only on the sound, that coarse location and your own settings (sensitivity, species) — never your exact position or a temperature you enter. Also shared: while the app is open, a heartbeat (no location). Model updates are paused: the shared model would learn from the genus the app names, and this version names none.</li>
+                <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never decides whether a detection is shared or changes what it says on the public map. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
                 <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash. The public map and log never show it; the service's operator can see the stored detections and the locations shared with them.</li>
                 <li><strong>Your history stays in this browser.</strong></li>
               </ul>
@@ -1642,7 +1642,7 @@ legend { padding: 0; }
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
-        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. Only confident detections identified to species would be shared — this version names no species, so it shares none — anonymously, with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
+        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. A confident detection is shared anonymously as “a mosquito was heard here” — no species, as this version names none — with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
@@ -5728,7 +5728,12 @@ class App {
       const failedLast = s.lastFailed && (!s.lastUpload || s.lastFailed > s.lastUpload);
       setText($('#fed-upload'), failedLast ? `upload failed ${fmtAgo(now - s.lastFailed)}`
                               : s.lastUpload ? `uploaded ${fmtAgo(now - s.lastUpload)}` : 'no upload yet');
-      setText($('#fed-steps'), `Trained on ${plural(s.localSteps, 'confident detection', 'confident detections')} · an update is sent after each`);
+      // Training needs a genus- or species-level label (fedClient.trainingLabel);
+      // a build whose claims rule names neither trains nothing and sends nothing.
+      const labels = typeof MN_PL === 'object' && MN_PL && (MN_PL.SPECIES_P != null || MN_PL.GENUS_P != null);
+      setText($('#fed-steps'), labels || s.localSteps
+        ? `Trained on ${plural(s.localSteps, 'confident detection', 'confident detections')} · an update is sent after each`
+        : 'Training paused: this version names no genus or species, so a detection has no label to learn from · no updates are sent');
 
       // Connection: the latest heartbeat/stats answer versus the latest failure.
       const ok = srv ? srv.at : 0, bad = this._srvFailAt || 0;

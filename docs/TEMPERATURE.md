@@ -276,10 +276,10 @@ lower, warmer ground than the city, which is about 9.5 °C in January.
     reveal which side of the edge the home is on.
   - A detection without a shared location sends no climate temperature at all.
 
-**The published identification.** The public row carries the species, genus
+**The published identification.** A species row carries the species, genus
 and top-3 species probabilities (`posterior`, to 3 decimals), and the model is
 open source: whatever the probabilities were conditioned on can be read back
-from them. So they are computed from shared data only
+from them. (A presence row, below, carries none of them.) So they are computed from shared data only
 (`FederatedLearningClient._publicIdentification`, with the engine's
 `identify()`, so species, genus and probabilities agree):
 
@@ -304,64 +304,89 @@ from them. So they are computed from shared data only
   result for its own display, History and exports. The reading itself is kept
   and shared to 0.5 °C, and only the operator sees it.
 
-**Only species-level rows.** A detection is uploaded only if its device
-identification names a species (`App.handleDetections`) **and** so does its
-published identification (`FederatedLearningClient.reportDetection`): the same
-rule, `FederatedLearningClient.speciesLevel`, the engine's `taxonLevel`
-(`MosquitoClassifier.claimLevel`: top species probability ≥ `SPECIES_P`). A
-genus- or presence-level result is never sent as a species.
+**Species rows and presence rows** (docs/CATALOGUE.md §6). A detection is
+uploaded at the level of its **published** identification, never the
+device's (`FederatedLearningClient.publicRow`): a species row where that
+names a species (`FederatedLearningClient.speciesLevel`: the engine's
+`taxonLevel`, `MosquitoClassifier.claimLevel`, top species probability
+≥ `SPECIES_P`), and otherwise a presence row — no species, name, disease,
+risk, genus or probabilities. The gate is the same for every temperature
+source: peak confidence ≥ `CONF_UPLOAD` (0.70), once per event, with the
+upload cooldowns, and, for a presence row, a shared location.
 
 **This build claims no species** (`SPECIES_P` and `GENUS_P` are off: no level
-met its held-out target, docs/CATALOGUE.md §5), so every detection is
-presence-level and **nothing is uploaded**, whatever the temperature source.
-The rest of this section describes the rule for a build that claims species;
-the tests run it with the earlier threshold (0.6) and the refit catalogue.
+met its held-out target, docs/CATALOGUE.md §5), so every confident detection
+with a shared location is uploaded as a presence row, whatever the
+temperature source, and nothing it says depends on the temperature:
+
+- A presence row has no identification for a reading to shape.
+- Its acoustic fields — `confidence`, `range`, `snr`, `f0` — come from the
+  engine's track statistics. The confidence used to depend on the assumed
+  temperature: the engine's species-range gate, which drops a track whose f0
+  is outside every enabled species' band, ran at that temperature, and the
+  tracks it dropped changed the busyness and votes that the confidence is
+  computed from (and whether a detection existed at all). The range gate now
+  runs at the default temperature (js/detector.js `analyze`), so these fields
+  are identical for manual, climate and default temperatures and any reading;
+  the identification itself still uses the temperature.
+- A lost track rejoins its insect's event by wingbeat (± 10 %), no longer by
+  the best genus, which depended on the temperature.
+
+**A build that claims species.** The tests run the rule with the earlier
+threshold (0.6) and the refit catalogue:
 
 - With a shared location and Auto or the default the two identifications are
-  the same, so this changes nothing: those uploads are what they were.
+  the same, so a detection is a species row exactly when the device names a
+  species.
 - With a manual reading the published identification lacks the reading's
   sharper evidence and is sometimes only genus-level (with the earlier
   catalogue 23–33 % of the device's species-level identifications, by place,
   for wingbeats from 250 to 800 Hz at 22–30 °C; with the refit, 37 % in
   Bangkok and 6–7 % in Rome and Miami, at threshold 0.6 and no time-of-day
-  prior). Such a detection stays on the device (History, CSV and JSON
-  exports) and is not uploaded. Uploading it would name a species the public
-  data does not support and, since Auto and default rows are never below 0.6,
-  would mark the row as coming from a phone with a manual reading.
+  prior). Such a detection is uploaded as a presence row: naming the species
+  would name one the public data does not support, and would mark the row as
+  coming from a phone with a manual reading. Conversely, a detection the
+  device leaves below species level is still a species row if the published
+  identification names one. Until 3.3 the first case was not uploaded at all,
+  so whether a row existed carried one weak bit about the reading; that bit
+  is gone.
 - With no shared location the published identification uses no location, so
-  it is more often genus-level, and fewer of these detections are uploaded,
-  whatever the temperature source.
+  it is more often genus-level; such a detection is a species row only where
+  it still names a species, and otherwise not uploaded (a presence row needs
+  a location).
 
 **What can still be inferred (accepted).**
 
-- The probabilities can reveal which 0.5° climate cell (about 55 km) the
-  already-offset shared point lies in, and which side of a native-range
-  boundary it is on. The public coarse location (the server's own offset and
-  ~5 km grid on top of the shared point) nearly gives that anyway.
-- A manual reading never changes the content of an uploaded row: for one
-  wingbeat, every reading that uploads it uploads the same species, genus and
-  probabilities. Every uploaded row is species-level, whatever the
-  temperature source, so a row does not show which source its phone used
-  (only the operator sees `tempSource`).
-- Whether a row is uploaded can depend weakly on the reading: the device's
-  identification, which decides the first step, is conditioned on it. That is
-  at most one weak bit per detection about the reading, and it is visible only
-  as rows that are missing.
+- The probabilities of a species row can reveal which 0.5° climate cell
+  (about 55 km) the already-offset shared point lies in, and which side of a
+  native-range boundary it is on. The public coarse location (the server's
+  own offset and ~5 km grid on top of the shared point) nearly gives that
+  anyway. A presence row has no probabilities.
+- A manual reading changes neither whether a detection is uploaded nor any
+  field of the row, so a row does not show which source its phone used (only
+  the operator sees `tempSource`). In a build that claims species, Auto
+  (climate) and the default can give different levels for one wingbeat; both
+  are computed from shared data.
 - The enabled species (the user's own species toggles, and the native list
-  from the shared point) limit which species can appear, as they limit what
-  the device can detect.
+  from the shared point) limit which tones count as mosquitoes at all, as
+  they limit what the device can detect.
 
-**Tests.** `tests/temperature-privacy.test.js` (this build's claims policy
-uploads nothing, for any pitch, room, place and time of day; the climate is
-looked up only at the shared point, even 30 m from a climate-cell edge; the published
-identification with a manual, climate or default temperature and without a
-shared location; with manual readings from 22 to 30 °C every uploaded row is
-species-level and the reading never changes its content; with Auto and the
-default every species-level detection is uploaded as the device identified
-it; with no shared location two fixes either side of a native range's edge
+**Tests.** `tests/presence-privacy.test.js` (the engine's acoustic fields are
+identical across temperature sources, readings and places; a session's rows
+are identical across Auto, default and manual 16–34 °C and across two precise
+fixes in one shared cell; the grid cell moves only with a queued row; one
+event, one row; no federated update without a label),
+`tests/temperature-privacy.test.js` (this build's claims policy uploads every
+confident detection as the same presence row, for any pitch, room, place and
+time of day; the climate is looked up only at the shared point, even 30 m
+from a climate-cell edge; the published identification with a manual, climate
+or default temperature and without a shared location; with manual readings
+from 22 to 30 °C the reading never decides whether a row is sent or what it
+says; with no shared location two fixes either side of a native range's edge
 publish the same rows; the 0.5 °C step) and `tests/location-privacy.test.js`
 (`sharedPoint` is the report's location without its jitter, null when storage
-throws, and moves the grid cell only on a report).
+throws, and moves the grid cell only on a report; a presence row's exact
+fields).
 
 **Data file.** The climate data is fetched from the app's own origin and
 looked up on the device. No third party, and no request carries the location.
