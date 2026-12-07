@@ -141,7 +141,7 @@ function page() {
     console: { log() {}, warn() {} }, setTimeout() {}, clearTimeout() {},
     fetchWithTimeout: (url) => { ctx.fetches.push(url); return Promise.reject(new Error('offline')); },
     XMLHttpRequest: function () { this.open = (m, u) => ctx.xhrs.push(u); this.setRequestHeader = () => {}; this.send = () => {}; },
-    window: { _app: null, SERVER_URL: '' }, APP_VERSION: '3.2.0',
+    window: { _app: null, SERVER_URL: '' }, APP_VERSION: '3.3.0',
     $: () => el(), setHidden() {}, setText() {},
     WINGBEAT_MODEL: eng.WINGBEAT_MODEL, SPECIES_DB: eng.SPECIES_DB, getNativeSpecies: eng.getNativeSpecies, getLocalTaxon: eng.getLocalTaxon,
     SPECIES_BY_ID: Object.fromEntries(eng.SPECIES_DB.map(s => [s.id, s])), candsOf: () => [],
