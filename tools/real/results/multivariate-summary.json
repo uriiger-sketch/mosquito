@@ -1,0 +1,5379 @@
+{
+ "tableVersion": "3cce79e736",
+ "coverage": {
+  "A": {
+   "clips": 7960,
+   "withF0": 6203,
+   "withBoth": 6089,
+   "recordings": 2114,
+   "sites": [
+    "Abuzz phone-comparison lab (unnamed)",
+    "Auburn University",
+    "CDC insect cultures, Atlanta",
+    "Ifakara",
+    "LSTMH Culture cages, London",
+    "Oxford Zoology",
+    "San Mateo County MVCD",
+    "UC Davis",
+    "USAMRU-K",
+    "field site near Pu Teuy Village",
+    "unknown (HumBug)"
+   ],
+   "f0Reasons": {
+    "no tonal frame": 659,
+    "too few confident frames": 1092,
+    "too short": 1,
+    "stationary line": 5
+   },
+   "mvReasons": {
+    "too few voiced frames": 114
+   }
+  },
+  "B": {
+   "clips": 10908,
+   "withF0": 9057,
+   "withBoth": 8894,
+   "recordings": 5,
+   "sites": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5"
+   ],
+   "f0Reasons": {
+    "too few confident frames": 1263,
+    "no tonal frame": 574,
+    "stationary line": 13,
+    "too short": 1
+   },
+   "mvReasons": {
+    "too few voiced frames": 163
+   }
+  }
+ },
+ "notes": [
+  "humbugdb: 6008 species-labelled mosquito clips with audio, 0 without audio",
+  "humbugdb-github (MozzBNN copies of 4 HumBugDB recordings): 165 segments",
+  "classification-platform: An. arabiensis, 7 pieces of \u2264 5 s",
+  "abuzz: 3517 windows of 5 s from 300 recordings (4.89 h)",
+  "biodcase: 271380 labelled clips",
+  "nine species: 279340 clips; BioDCASE capped at 1000 per species \u00d7 domain \u2192 18868"
+ ],
+ "endpoints": {
+  "a-site/species": {
+   "nCovered": 6089,
+   "nEvaluable": 5854,
+   "k": 8,
+   "recordings": 1788,
+   "groups": 11,
+   "chance": 0.125,
+   "mv": 0.08475,
+   "cmp": 0.21693,
+   "mvAll": 0.07534,
+   "cmpAll": 0.19282,
+   "chanceAll": 0.11111,
+   "gain": -0.13217,
+   "ci1": [
+    0.07522,
+    0.09436
+   ],
+   "ci2": [
+    0.19885,
+    0.23588
+   ],
+   "ciDiff": [
+    -0.14982,
+    -0.11452
+   ],
+   "clusters": 1788,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "Abuzz phone-comparison lab (unnamed)",
+     "n": 1057,
+     "k": 4,
+     "mv": 0.11595,
+     "cmp": 0.07235
+    },
+    {
+     "group": "Auburn University",
+     "n": 58,
+     "k": 1,
+     "mv": 0.08621,
+     "cmp": 0.0
+    },
+    {
+     "group": "CDC insect cultures, Atlanta",
+     "n": 1024,
+     "k": 7,
+     "mv": 0.09708,
+     "cmp": 0.15757
+    },
+    {
+     "group": "Ifakara",
+     "n": 2486,
+     "k": 4,
+     "mv": 0.06687,
+     "cmp": 0.15489
+    },
+    {
+     "group": "LSTMH Culture cages, London",
+     "n": 16,
+     "k": 2,
+     "mv": 0.0,
+     "cmp": 0.09091
+    },
+    {
+     "group": "Oxford Zoology",
+     "n": 592,
+     "k": 1,
+     "mv": 0.1402,
+     "cmp": 0.41385
+    },
+    {
+     "group": "San Mateo County MVCD",
+     "n": 213,
+     "k": 2,
+     "mv": 0.1664,
+     "cmp": 0.41853
+    },
+    {
+     "group": "UC Davis",
+     "n": 73,
+     "k": 1,
+     "mv": 0.0274,
+     "cmp": 0.0
+    },
+    {
+     "group": "USAMRU-K",
+     "n": 215,
+     "k": 1,
+     "mv": 0.07442,
+     "cmp": 0.57209
+    },
+    {
+     "group": "field site near Pu Teuy Village",
+     "n": 115,
+     "k": 2,
+     "mv": 0.0,
+     "cmp": 0.0
+    },
+    {
+     "group": "unknown (HumBug)",
+     "n": 5,
+     "k": 1,
+     "mv": 0.2,
+     "cmp": 0.0
+    }
+   ]
+  },
+  "a-site/genus": {
+   "nCovered": 6089,
+   "nEvaluable": 6089,
+   "k": 3,
+   "recordings": 1796,
+   "groups": 11,
+   "chance": 0.33333,
+   "mv": 0.29972,
+   "cmp": 0.33762,
+   "mvAll": 0.29972,
+   "cmpAll": 0.33762,
+   "chanceAll": 0.33333,
+   "gain": -0.0379,
+   "ci1": [
+    0.27563,
+    0.32217
+   ],
+   "ci2": [
+    0.31555,
+    0.3596
+   ],
+   "ciDiff": [
+    -0.0636,
+    -0.01157
+   ],
+   "clusters": 1796,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "Abuzz phone-comparison lab (unnamed)",
+     "n": 1057,
+     "k": 1,
+     "mv": 0.22706,
+     "cmp": 0.30842
+    },
+    {
+     "group": "Auburn University",
+     "n": 58,
+     "k": 1,
+     "mv": 0.34483,
+     "cmp": 0.03448
+    },
+    {
+     "group": "CDC insect cultures, Atlanta",
+     "n": 1259,
+     "k": 3,
+     "mv": 0.31462,
+     "cmp": 0.30256
+    },
+    {
+     "group": "Ifakara",
+     "n": 2486,
+     "k": 3,
+     "mv": 0.2969,
+     "cmp": 0.2987
+    },
+    {
+     "group": "LSTMH Culture cages, London",
+     "n": 16,
+     "k": 1,
+     "mv": 0.5,
+     "cmp": 0.4375
+    },
+    {
+     "group": "Oxford Zoology",
+     "n": 592,
+     "k": 1,
+     "mv": 0.42736,
+     "cmp": 0.54392
+    },
+    {
+     "group": "San Mateo County MVCD",
+     "n": 213,
+     "k": 1,
+     "mv": 0.1784,
+     "cmp": 0.53991
+    },
+    {
+     "group": "UC Davis",
+     "n": 73,
+     "k": 1,
+     "mv": 0.08219,
+     "cmp": 0.0274
+    },
+    {
+     "group": "USAMRU-K",
+     "n": 215,
+     "k": 1,
+     "mv": 0.25581,
+     "cmp": 0.88372
+    },
+    {
+     "group": "field site near Pu Teuy Village",
+     "n": 115,
+     "k": 1,
+     "mv": 0.4087,
+     "cmp": 0.27826
+    },
+    {
+     "group": "unknown (HumBug)",
+     "n": 5,
+     "k": 1,
+     "mv": 0.2,
+     "cmp": 0.0
+    }
+   ]
+  },
+  "b-domain/species": {
+   "nCovered": 8894,
+   "nEvaluable": 8894,
+   "k": 9,
+   "recordings": 5,
+   "groups": 5,
+   "chance": 0.11111,
+   "mv": 0.24651,
+   "cmp": 0.21199,
+   "mvAll": 0.24651,
+   "cmpAll": 0.21199,
+   "chanceAll": 0.11111,
+   "gain": 0.03452,
+   "ci1": [
+    0.22179,
+    0.32558
+   ],
+   "ci2": [
+    0.16996,
+    0.39797
+   ],
+   "ciDiff": [
+    -0.08852,
+    0.10304
+   ],
+   "clusters": 5,
+   "B": 2000,
+   "clipBootCiDiff": [
+    0.02176,
+    0.04694
+   ],
+   "perFold": [
+    {
+     "group": "D1",
+     "n": 2250,
+     "k": 9,
+     "mv": 0.29078,
+     "cmp": 0.14878
+    },
+    {
+     "group": "D2",
+     "n": 543,
+     "k": 4,
+     "mv": 0.58277,
+     "cmp": 0.31544
+    },
+    {
+     "group": "D3",
+     "n": 494,
+     "k": 5,
+     "mv": 0.38044,
+     "cmp": 0.22369
+    },
+    {
+     "group": "D4",
+     "n": 168,
+     "k": 5,
+     "mv": 0.23336,
+     "cmp": 0.31982
+    },
+    {
+     "group": "D5",
+     "n": 5439,
+     "k": 6,
+     "mv": 0.14553,
+     "cmp": 0.30265
+    }
+   ]
+  },
+  "b-domain/genus": {
+   "nCovered": 8894,
+   "nEvaluable": 8894,
+   "k": 3,
+   "recordings": 5,
+   "groups": 5,
+   "chance": 0.33333,
+   "mv": 0.34133,
+   "cmp": 0.398,
+   "mvAll": 0.34133,
+   "cmpAll": 0.398,
+   "chanceAll": 0.33333,
+   "gain": -0.05667,
+   "ci1": [
+    0.29269,
+    0.57966
+   ],
+   "ci2": [
+    0.26618,
+    0.41753
+   ],
+   "ciDiff": [
+    -0.09777,
+    0.30902
+   ],
+   "clusters": 5,
+   "B": 2000,
+   "clipBootCiDiff": [
+    -0.07058,
+    -0.04215
+   ],
+   "perFold": [
+    {
+     "group": "D1",
+     "n": 2250,
+     "k": 3,
+     "mv": 0.31714,
+     "cmp": 0.28507
+    },
+    {
+     "group": "D2",
+     "n": 543,
+     "k": 3,
+     "mv": 0.58887,
+     "cmp": 0.22758
+    },
+    {
+     "group": "D3",
+     "n": 494,
+     "k": 3,
+     "mv": 0.57537,
+     "cmp": 0.24215
+    },
+    {
+     "group": "D4",
+     "n": 168,
+     "k": 3,
+     "mv": 0.33535,
+     "cmp": 0.42222
+    },
+    {
+     "group": "D5",
+     "n": 5439,
+     "k": 3,
+     "mv": 0.35956,
+     "cmp": 0.42224
+    }
+   ]
+  },
+  "c-device/species": {
+   "nCovered": 6084,
+   "nEvaluable": 6084,
+   "k": 9,
+   "recordings": 1795,
+   "groups": 16,
+   "chance": 0.11111,
+   "mv": 0.23171,
+   "cmp": 0.25422,
+   "mvAll": 0.23171,
+   "cmpAll": 0.25422,
+   "chanceAll": 0.11111,
+   "gain": -0.02251,
+   "ci1": [
+    0.19998,
+    0.25531
+   ],
+   "ci2": [
+    0.21894,
+    0.28153
+   ],
+   "ciDiff": [
+    -0.04604,
+    -0.00345
+   ],
+   "clusters": 1795,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "Alcatel",
+     "n": 47,
+     "k": 1,
+     "mv": 0.3617,
+     "cmp": 0.59574
+    },
+    {
+     "group": "Alcatel 4009X",
+     "n": 76,
+     "k": 6,
+     "mv": 0.08,
+     "cmp": 0.05667
+    },
+    {
+     "group": "Alcatel 4015X",
+     "n": 215,
+     "k": 1,
+     "mv": 0.23256,
+     "cmp": 0.57209
+    },
+    {
+     "group": "Huawei866C",
+     "n": 69,
+     "k": 4,
+     "mv": 0.29466,
+     "cmp": 0.02873
+    },
+    {
+     "group": "Nexus",
+     "n": 575,
+     "k": 7,
+     "mv": 0.27595,
+     "cmp": 0.26044
+    },
+    {
+     "group": "Nokia5235",
+     "n": 98,
+     "k": 2,
+     "mv": 0.42802,
+     "cmp": 0.23664
+    },
+    {
+     "group": "Nokia6555B",
+     "n": 176,
+     "k": 4,
+     "mv": 0.38028,
+     "cmp": 0.17156
+    },
+    {
+     "group": "T209",
+     "n": 524,
+     "k": 7,
+     "mv": 0.25513,
+     "cmp": 0.29638
+    },
+    {
+     "group": "Telinga",
+     "n": 545,
+     "k": 1,
+     "mv": 0.08624,
+     "cmp": 0.36514
+    },
+    {
+     "group": "Xperia",
+     "n": 761,
+     "k": 9,
+     "mv": 0.32918,
+     "cmp": 0.29385
+    },
+    {
+     "group": "iPhone4C",
+     "n": 48,
+     "k": 1,
+     "mv": 0.27083,
+     "cmp": 0.22917
+    },
+    {
+     "group": "iPhone4S",
+     "n": 244,
+     "k": 5,
+     "mv": 0.26473,
+     "cmp": 0.17467
+    },
+    {
+     "group": "iPhone6",
+     "n": 89,
+     "k": 2,
+     "mv": 0.45071,
+     "cmp": 0.19641
+    },
+    {
+     "group": "itel A16",
+     "n": 1116,
+     "k": 1,
+     "mv": 0.1586,
+     "cmp": 0.05197
+    },
+    {
+     "group": "olympus",
+     "n": 131,
+     "k": 4,
+     "mv": 0.0257,
+     "cmp": 0.04545
+    },
+    {
+     "group": "tascam",
+     "n": 1370,
+     "k": 4,
+     "mv": 0.09779,
+     "cmp": 0.1116
+    }
+   ]
+  },
+  "c-device/genus": {
+   "nCovered": 6084,
+   "nEvaluable": 6084,
+   "k": 3,
+   "recordings": 1795,
+   "groups": 16,
+   "chance": 0.33333,
+   "mv": 0.35126,
+   "cmp": 0.419,
+   "mvAll": 0.35126,
+   "cmpAll": 0.419,
+   "chanceAll": 0.33333,
+   "gain": -0.06774,
+   "ci1": [
+    0.31485,
+    0.38659
+   ],
+   "ci2": [
+    0.37862,
+    0.46949
+   ],
+   "ciDiff": [
+    -0.12999,
+    -0.0141
+   ],
+   "clusters": 1795,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "Alcatel",
+     "n": 47,
+     "k": 1,
+     "mv": 0.31915,
+     "cmp": 0.61702
+    },
+    {
+     "group": "Alcatel 4009X",
+     "n": 76,
+     "k": 3,
+     "mv": 0.41585,
+     "cmp": 0.32678
+    },
+    {
+     "group": "Alcatel 4015X",
+     "n": 215,
+     "k": 1,
+     "mv": 0.39535,
+     "cmp": 0.88372
+    },
+    {
+     "group": "Huawei866C",
+     "n": 69,
+     "k": 1,
+     "mv": 0.53623,
+     "cmp": 0.68116
+    },
+    {
+     "group": "Nexus",
+     "n": 575,
+     "k": 2,
+     "mv": 0.57465,
+     "cmp": 0.41242
+    },
+    {
+     "group": "Nokia5235",
+     "n": 98,
+     "k": 1,
+     "mv": 0.80612,
+     "cmp": 0.60204
+    },
+    {
+     "group": "Nokia6555B",
+     "n": 176,
+     "k": 1,
+     "mv": 0.60227,
+     "cmp": 0.60227
+    },
+    {
+     "group": "T209",
+     "n": 524,
+     "k": 2,
+     "mv": 0.43633,
+     "cmp": 0.40746
+    },
+    {
+     "group": "Telinga",
+     "n": 545,
+     "k": 1,
+     "mv": 0.33394,
+     "cmp": 0.51743
+    },
+    {
+     "group": "Xperia",
+     "n": 761,
+     "k": 3,
+     "mv": 0.30915,
+     "cmp": 0.46895
+    },
+    {
+     "group": "iPhone4C",
+     "n": 48,
+     "k": 1,
+     "mv": 0.72917,
+     "cmp": 0.75
+    },
+    {
+     "group": "iPhone4S",
+     "n": 244,
+     "k": 2,
+     "mv": 0.559,
+     "cmp": 0.54674
+    },
+    {
+     "group": "iPhone6",
+     "n": 89,
+     "k": 1,
+     "mv": 0.68539,
+     "cmp": 0.41573
+    },
+    {
+     "group": "itel A16",
+     "n": 1116,
+     "k": 1,
+     "mv": 0.20251,
+     "cmp": 0.58781
+    },
+    {
+     "group": "olympus",
+     "n": 131,
+     "k": 1,
+     "mv": 0.48092,
+     "cmp": 0.29771
+    },
+    {
+     "group": "tascam",
+     "n": 1370,
+     "k": 3,
+     "mv": 0.26178,
+     "cmp": 0.24853
+    }
+   ]
+  }
+ },
+ "pipelines": {
+  "a-site/species": {
+   "I/LR": {
+    "nCovered": 6089,
+    "nEvaluable": 5854,
+    "k": 8,
+    "recordings": 1788,
+    "groups": 11,
+    "chance": 0.125,
+    "mv": 0.0862,
+    "cmp": 0.21693,
+    "mvAll": 0.07662,
+    "cmpAll": 0.19282,
+    "chanceAll": 0.11111,
+    "gain": -0.13073,
+    "ci1": [
+     0.07767,
+     0.09493
+    ],
+    "ci2": [
+     0.19885,
+     0.23588
+    ],
+    "ciDiff": [
+     -0.14861,
+     -0.11175
+    ],
+    "clusters": 1788,
+    "B": 2000
+   },
+   "I/HGB": {
+    "nCovered": 6089,
+    "nEvaluable": 5854,
+    "k": 8,
+    "recordings": 1788,
+    "groups": 11,
+    "chance": 0.125,
+    "mv": 0.10144,
+    "cmp": 0.21693,
+    "mvAll": 0.09017,
+    "cmpAll": 0.19282,
+    "chanceAll": 0.11111,
+    "gain": -0.11549,
+    "ci1": [
+     0.09211,
+     0.1122
+    ],
+    "ci2": [
+     0.19885,
+     0.23588
+    ],
+    "ciDiff": [
+     -0.13278,
+     -0.09679
+    ],
+    "clusters": 1788,
+    "B": 2000
+   },
+   "I/MLP": {
+    "nCovered": 6089,
+    "nEvaluable": 5854,
+    "k": 8,
+    "recordings": 1788,
+    "groups": 11,
+    "chance": 0.125,
+    "mv": 0.09775,
+    "cmp": 0.21693,
+    "mvAll": 0.08689,
+    "cmpAll": 0.19282,
+    "chanceAll": 0.11111,
+    "gain": -0.11918,
+    "ci1": [
+     0.08904,
+     0.10907
+    ],
+    "ci2": [
+     0.19885,
+     0.23588
+    ],
+    "ciDiff": [
+     -0.13873,
+     -0.09892
+    ],
+    "clusters": 1788,
+    "B": 2000
+   },
+   "W/LR": {
+    "nCovered": 6089,
+    "nEvaluable": 5854,
+    "k": 8,
+    "recordings": 1788,
+    "groups": 11,
+    "chance": 0.125,
+    "mv": 0.09822,
+    "cmp": 0.21693,
+    "mvAll": 0.08731,
+    "cmpAll": 0.19282,
+    "chanceAll": 0.11111,
+    "gain": -0.1187,
+    "ci1": [
+     0.08774,
+     0.10833
+    ],
+    "ci2": [
+     0.19885,
+     0.23588
+    ],
+    "ciDiff": [
+     -0.13944,
+     -0.09923
+    ],
+    "clusters": 1788,
+    "B": 2000
+   },
+   "W/HGB": {
+    "nCovered": 6089,
+    "nEvaluable": 5854,
+    "k": 8,
+    "recordings": 1788,
+    "groups": 11,
+    "chance": 0.125,
+    "mv": 0.08459,
+    "cmp": 0.21693,
+    "mvAll": 0.07519,
+    "cmpAll": 0.19282,
+    "chanceAll": 0.11111,
+    "gain": -0.13233,
+    "ci1": [
+     0.07334,
+     0.09772
+    ],
+    "ci2": [
+     0.19885,
+     0.23588
+    ],
+    "ciDiff": [
+     -0.15096,
+     -0.11306
+    ],
+    "clusters": 1788,
+    "B": 2000
+   },
+   "W/MLP": {
+    "nCovered": 6089,
+    "nEvaluable": 5854,
+    "k": 8,
+    "recordings": 1788,
+    "groups": 11,
+    "chance": 0.125,
+    "mv": 0.09088,
+    "cmp": 0.21693,
+    "mvAll": 0.08079,
+    "cmpAll": 0.19282,
+    "chanceAll": 0.11111,
+    "gain": -0.12604,
+    "ci1": [
+     0.07952,
+     0.10471
+    ],
+    "ci2": [
+     0.19885,
+     0.23588
+    ],
+    "ciDiff": [
+     -0.14452,
+     -0.10623
+    ],
+    "clusters": 1788,
+    "B": 2000
+   },
+   "R/LR": {
+    "nCovered": 6089,
+    "nEvaluable": 5854,
+    "k": 8,
+    "recordings": 1788,
+    "groups": 11,
+    "chance": 0.125,
+    "mv": 0.06705,
+    "cmp": 0.21693,
+    "mvAll": 0.0596,
+    "cmpAll": 0.19282,
+    "chanceAll": 0.11111,
+    "gain": -0.14988,
+    "ci1": [
+     0.05735,
+     0.07832
+    ],
+    "ci2": [
+     0.19885,
+     0.23588
+    ],
+    "ciDiff": [
+     -0.16866,
+     -0.1296
+    ],
+    "clusters": 1788,
+    "B": 2000
+   },
+   "R/HGB": {
+    "nCovered": 6089,
+    "nEvaluable": 5854,
+    "k": 8,
+    "recordings": 1788,
+    "groups": 11,
+    "chance": 0.125,
+    "mv": 0.0918,
+    "cmp": 0.21693,
+    "mvAll": 0.0816,
+    "cmpAll": 0.19282,
+    "chanceAll": 0.11111,
+    "gain": -0.12513,
+    "ci1": [
+     0.08012,
+     0.10468
+    ],
+    "ci2": [
+     0.19885,
+     0.23588
+    ],
+    "ciDiff": [
+     -0.145,
+     -0.1046
+    ],
+    "clusters": 1788,
+    "B": 2000
+   },
+   "R/MLP": {
+    "nCovered": 6089,
+    "nEvaluable": 5854,
+    "k": 8,
+    "recordings": 1788,
+    "groups": 11,
+    "chance": 0.125,
+    "mv": 0.07971,
+    "cmp": 0.21693,
+    "mvAll": 0.07086,
+    "cmpAll": 0.19282,
+    "chanceAll": 0.11111,
+    "gain": -0.13721,
+    "ci1": [
+     0.06659,
+     0.09424
+    ],
+    "ci2": [
+     0.19885,
+     0.23588
+    ],
+    "ciDiff": [
+     -0.16016,
+     -0.11302
+    ],
+    "clusters": 1788,
+    "B": 2000
+   }
+  },
+  "a-site/genus": {
+   "I/LR": {
+    "nCovered": 6089,
+    "nEvaluable": 6089,
+    "k": 3,
+    "recordings": 1796,
+    "groups": 11,
+    "chance": 0.33333,
+    "mv": 0.27538,
+    "cmp": 0.33762,
+    "mvAll": 0.27538,
+    "cmpAll": 0.33762,
+    "chanceAll": 0.33333,
+    "gain": -0.06224,
+    "ci1": [
+     0.25252,
+     0.29979
+    ],
+    "ci2": [
+     0.31555,
+     0.3596
+    ],
+    "ciDiff": [
+     -0.08424,
+     -0.03978
+    ],
+    "clusters": 1796,
+    "B": 2000
+   },
+   "I/HGB": {
+    "nCovered": 6089,
+    "nEvaluable": 6089,
+    "k": 3,
+    "recordings": 1796,
+    "groups": 11,
+    "chance": 0.33333,
+    "mv": 0.28332,
+    "cmp": 0.33762,
+    "mvAll": 0.28332,
+    "cmpAll": 0.33762,
+    "chanceAll": 0.33333,
+    "gain": -0.0543,
+    "ci1": [
+     0.26505,
+     0.30527
+    ],
+    "ci2": [
+     0.31555,
+     0.3596
+    ],
+    "ciDiff": [
+     -0.07309,
+     -0.03235
+    ],
+    "clusters": 1796,
+    "B": 2000
+   },
+   "I/MLP": {
+    "nCovered": 6089,
+    "nEvaluable": 6089,
+    "k": 3,
+    "recordings": 1796,
+    "groups": 11,
+    "chance": 0.33333,
+    "mv": 0.27925,
+    "cmp": 0.33762,
+    "mvAll": 0.27925,
+    "cmpAll": 0.33762,
+    "chanceAll": 0.33333,
+    "gain": -0.05837,
+    "ci1": [
+     0.26013,
+     0.29866
+    ],
+    "ci2": [
+     0.31555,
+     0.3596
+    ],
+    "ciDiff": [
+     -0.07896,
+     -0.03706
+    ],
+    "clusters": 1796,
+    "B": 2000
+   },
+   "W/LR": {
+    "nCovered": 6089,
+    "nEvaluable": 6089,
+    "k": 3,
+    "recordings": 1796,
+    "groups": 11,
+    "chance": 0.33333,
+    "mv": 0.26775,
+    "cmp": 0.33762,
+    "mvAll": 0.26775,
+    "cmpAll": 0.33762,
+    "chanceAll": 0.33333,
+    "gain": -0.06987,
+    "ci1": [
+     0.24098,
+     0.29992
+    ],
+    "ci2": [
+     0.31555,
+     0.3596
+    ],
+    "ciDiff": [
+     -0.09559,
+     -0.03828
+    ],
+    "clusters": 1796,
+    "B": 2000
+   },
+   "W/HGB": {
+    "nCovered": 6089,
+    "nEvaluable": 6089,
+    "k": 3,
+    "recordings": 1796,
+    "groups": 11,
+    "chance": 0.33333,
+    "mv": 0.27412,
+    "cmp": 0.33762,
+    "mvAll": 0.27412,
+    "cmpAll": 0.33762,
+    "chanceAll": 0.33333,
+    "gain": -0.0635,
+    "ci1": [
+     0.25851,
+     0.29376
+    ],
+    "ci2": [
+     0.31555,
+     0.3596
+    ],
+    "ciDiff": [
+     -0.0829,
+     -0.04045
+    ],
+    "clusters": 1796,
+    "B": 2000
+   },
+   "W/MLP": {
+    "nCovered": 6089,
+    "nEvaluable": 6089,
+    "k": 3,
+    "recordings": 1796,
+    "groups": 11,
+    "chance": 0.33333,
+    "mv": 0.35414,
+    "cmp": 0.33762,
+    "mvAll": 0.35414,
+    "cmpAll": 0.33762,
+    "chanceAll": 0.33333,
+    "gain": 0.01652,
+    "ci1": [
+     0.32947,
+     0.37859
+    ],
+    "ci2": [
+     0.31555,
+     0.3596
+    ],
+    "ciDiff": [
+     -0.01193,
+     0.04409
+    ],
+    "clusters": 1796,
+    "B": 2000
+   },
+   "R/LR": {
+    "nCovered": 6089,
+    "nEvaluable": 6089,
+    "k": 3,
+    "recordings": 1796,
+    "groups": 11,
+    "chance": 0.33333,
+    "mv": 0.31907,
+    "cmp": 0.33762,
+    "mvAll": 0.31907,
+    "cmpAll": 0.33762,
+    "chanceAll": 0.33333,
+    "gain": -0.01855,
+    "ci1": [
+     0.28219,
+     0.35966
+    ],
+    "ci2": [
+     0.31555,
+     0.3596
+    ],
+    "ciDiff": [
+     -0.05332,
+     0.0175
+    ],
+    "clusters": 1796,
+    "B": 2000
+   },
+   "R/HGB": {
+    "nCovered": 6089,
+    "nEvaluable": 6089,
+    "k": 3,
+    "recordings": 1796,
+    "groups": 11,
+    "chance": 0.33333,
+    "mv": 0.34195,
+    "cmp": 0.33762,
+    "mvAll": 0.34195,
+    "cmpAll": 0.33762,
+    "chanceAll": 0.33333,
+    "gain": 0.00433,
+    "ci1": [
+     0.31908,
+     0.36231
+    ],
+    "ci2": [
+     0.31555,
+     0.3596
+    ],
+    "ciDiff": [
+     -0.02557,
+     0.03172
+    ],
+    "clusters": 1796,
+    "B": 2000
+   },
+   "R/MLP": {
+    "nCovered": 6089,
+    "nEvaluable": 6089,
+    "k": 3,
+    "recordings": 1796,
+    "groups": 11,
+    "chance": 0.33333,
+    "mv": 0.36062,
+    "cmp": 0.33762,
+    "mvAll": 0.36062,
+    "cmpAll": 0.33762,
+    "chanceAll": 0.33333,
+    "gain": 0.023,
+    "ci1": [
+     0.34204,
+     0.37826
+    ],
+    "ci2": [
+     0.31555,
+     0.3596
+    ],
+    "ciDiff": [
+     -0.00327,
+     0.04972
+    ],
+    "clusters": 1796,
+    "B": 2000
+   }
+  },
+  "b-domain/species": {
+   "I/LR": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 9,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.11111,
+    "mv": 0.23388,
+    "cmp": 0.21199,
+    "mvAll": 0.23388,
+    "cmpAll": 0.21199,
+    "chanceAll": 0.11111,
+    "gain": 0.02189,
+    "ci1": [
+     0.20892,
+     0.31148
+    ],
+    "ci2": [
+     0.16996,
+     0.39797
+    ],
+    "ciDiff": [
+     -0.08916,
+     0.04568
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "I/HGB": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 9,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.11111,
+    "mv": 0.22843,
+    "cmp": 0.21199,
+    "mvAll": 0.22843,
+    "cmpAll": 0.21199,
+    "chanceAll": 0.11111,
+    "gain": 0.01645,
+    "ci1": [
+     0.19583,
+     0.3668
+    ],
+    "ci2": [
+     0.16996,
+     0.39797
+    ],
+    "ciDiff": [
+     -0.05316,
+     0.0964
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "I/MLP": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 9,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.11111,
+    "mv": 0.25018,
+    "cmp": 0.21199,
+    "mvAll": 0.25018,
+    "cmpAll": 0.21199,
+    "chanceAll": 0.11111,
+    "gain": 0.0382,
+    "ci1": [
+     0.19579,
+     0.36351
+    ],
+    "ci2": [
+     0.16996,
+     0.39797
+    ],
+    "ciDiff": [
+     -0.06141,
+     0.08211
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "W/LR": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 9,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.11111,
+    "mv": 0.22893,
+    "cmp": 0.21199,
+    "mvAll": 0.22893,
+    "cmpAll": 0.21199,
+    "chanceAll": 0.11111,
+    "gain": 0.01694,
+    "ci1": [
+     0.20681,
+     0.41193
+    ],
+    "ci2": [
+     0.16996,
+     0.39797
+    ],
+    "ciDiff": [
+     -0.04109,
+     0.05875
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "W/HGB": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 9,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.11111,
+    "mv": 0.25979,
+    "cmp": 0.21199,
+    "mvAll": 0.25979,
+    "cmpAll": 0.21199,
+    "chanceAll": 0.11111,
+    "gain": 0.04781,
+    "ci1": [
+     0.22951,
+     0.356
+    ],
+    "ci2": [
+     0.16996,
+     0.39797
+    ],
+    "ciDiff": [
+     -0.05894,
+     0.12173
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "W/MLP": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 9,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.11111,
+    "mv": 0.22999,
+    "cmp": 0.21199,
+    "mvAll": 0.22999,
+    "cmpAll": 0.21199,
+    "chanceAll": 0.11111,
+    "gain": 0.018,
+    "ci1": [
+     0.17361,
+     0.3447
+    ],
+    "ci2": [
+     0.16996,
+     0.39797
+    ],
+    "ciDiff": [
+     -0.0884,
+     0.08912
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "R/LR": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 9,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.11111,
+    "mv": 0.20894,
+    "cmp": 0.21199,
+    "mvAll": 0.20894,
+    "cmpAll": 0.21199,
+    "chanceAll": 0.11111,
+    "gain": -0.00305,
+    "ci1": [
+     0.18832,
+     0.38252
+    ],
+    "ci2": [
+     0.16996,
+     0.39797
+    ],
+    "ciDiff": [
+     -0.06481,
+     0.05499
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "R/HGB": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 9,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.11111,
+    "mv": 0.23589,
+    "cmp": 0.21199,
+    "mvAll": 0.23589,
+    "cmpAll": 0.21199,
+    "chanceAll": 0.11111,
+    "gain": 0.02391,
+    "ci1": [
+     0.17595,
+     0.43673
+    ],
+    "ci2": [
+     0.16996,
+     0.39797
+    ],
+    "ciDiff": [
+     -0.0598,
+     0.10064
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "R/MLP": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 9,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.11111,
+    "mv": 0.21452,
+    "cmp": 0.21199,
+    "mvAll": 0.21452,
+    "cmpAll": 0.21199,
+    "chanceAll": 0.11111,
+    "gain": 0.00253,
+    "ci1": [
+     0.16772,
+     0.32467
+    ],
+    "ci2": [
+     0.16996,
+     0.39797
+    ],
+    "ciDiff": [
+     -0.11342,
+     0.08205
+    ],
+    "clusters": 5,
+    "B": 2000
+   }
+  },
+  "b-domain/genus": {
+   "I/LR": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 3,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.33333,
+    "mv": 0.30205,
+    "cmp": 0.398,
+    "mvAll": 0.30205,
+    "cmpAll": 0.398,
+    "chanceAll": 0.33333,
+    "gain": -0.09595,
+    "ci1": [
+     0.23944,
+     0.32992
+    ],
+    "ci2": [
+     0.26618,
+     0.41753
+    ],
+    "ciDiff": [
+     -0.14835,
+     -0.0171
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "I/HGB": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 3,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.33333,
+    "mv": 0.32149,
+    "cmp": 0.398,
+    "mvAll": 0.32149,
+    "cmpAll": 0.398,
+    "chanceAll": 0.33333,
+    "gain": -0.07652,
+    "ci1": [
+     0.29319,
+     0.5263
+    ],
+    "ci2": [
+     0.26618,
+     0.41753
+    ],
+    "ciDiff": [
+     -0.11502,
+     0.25565
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "I/MLP": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 3,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.33333,
+    "mv": 0.32655,
+    "cmp": 0.398,
+    "mvAll": 0.32655,
+    "cmpAll": 0.398,
+    "chanceAll": 0.33333,
+    "gain": -0.07145,
+    "ci1": [
+     0.30435,
+     0.53122
+    ],
+    "ci2": [
+     0.26618,
+     0.41753
+    ],
+    "ciDiff": [
+     -0.11216,
+     0.26246
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "W/LR": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 3,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.33333,
+    "mv": 0.30093,
+    "cmp": 0.398,
+    "mvAll": 0.30093,
+    "cmpAll": 0.398,
+    "chanceAll": 0.33333,
+    "gain": -0.09707,
+    "ci1": [
+     0.28509,
+     0.43551
+    ],
+    "ci2": [
+     0.26618,
+     0.41753
+    ],
+    "ciDiff": [
+     -0.1165,
+     0.1489
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "W/HGB": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 3,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.33333,
+    "mv": 0.38632,
+    "cmp": 0.398,
+    "mvAll": 0.38632,
+    "cmpAll": 0.398,
+    "chanceAll": 0.33333,
+    "gain": -0.01168,
+    "ci1": [
+     0.2931,
+     0.57966
+    ],
+    "ci2": [
+     0.26618,
+     0.41753
+    ],
+    "ciDiff": [
+     -0.09563,
+     0.30902
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "W/MLP": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 3,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.33333,
+    "mv": 0.34451,
+    "cmp": 0.398,
+    "mvAll": 0.34451,
+    "cmpAll": 0.398,
+    "chanceAll": 0.33333,
+    "gain": -0.05349,
+    "ci1": [
+     0.29312,
+     0.57046
+    ],
+    "ci2": [
+     0.26618,
+     0.41753
+    ],
+    "ciDiff": [
+     -0.09692,
+     0.29982
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "R/LR": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 3,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.33333,
+    "mv": 0.33478,
+    "cmp": 0.398,
+    "mvAll": 0.33478,
+    "cmpAll": 0.398,
+    "chanceAll": 0.33333,
+    "gain": -0.06322,
+    "ci1": [
+     0.31881,
+     0.41786
+    ],
+    "ci2": [
+     0.26618,
+     0.41753
+    ],
+    "ciDiff": [
+     -0.08777,
+     0.13209
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "R/HGB": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 3,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.33333,
+    "mv": 0.33868,
+    "cmp": 0.398,
+    "mvAll": 0.33868,
+    "cmpAll": 0.398,
+    "chanceAll": 0.33333,
+    "gain": -0.05933,
+    "ci1": [
+     0.32106,
+     0.52171
+    ],
+    "ci2": [
+     0.26618,
+     0.41753
+    ],
+    "ciDiff": [
+     -0.08287,
+     0.26717
+    ],
+    "clusters": 5,
+    "B": 2000
+   },
+   "R/MLP": {
+    "nCovered": 8894,
+    "nEvaluable": 8894,
+    "k": 3,
+    "recordings": 5,
+    "groups": 5,
+    "chance": 0.33333,
+    "mv": 0.35034,
+    "cmp": 0.398,
+    "mvAll": 0.35034,
+    "cmpAll": 0.398,
+    "chanceAll": 0.33333,
+    "gain": -0.04766,
+    "ci1": [
+     0.31815,
+     0.52311
+    ],
+    "ci2": [
+     0.26618,
+     0.41753
+    ],
+    "ciDiff": [
+     -0.08152,
+     0.25974
+    ],
+    "clusters": 5,
+    "B": 2000
+   }
+  },
+  "c-device/species": {
+   "I/LR": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 9,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.11111,
+    "mv": 0.19795,
+    "cmp": 0.25422,
+    "mvAll": 0.19795,
+    "cmpAll": 0.25422,
+    "chanceAll": 0.11111,
+    "gain": -0.05627,
+    "ci1": [
+     0.17518,
+     0.21699
+    ],
+    "ci2": [
+     0.21894,
+     0.28153
+    ],
+    "ciDiff": [
+     -0.08124,
+     -0.03428
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "I/HGB": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 9,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.11111,
+    "mv": 0.25249,
+    "cmp": 0.25422,
+    "mvAll": 0.25249,
+    "cmpAll": 0.25422,
+    "chanceAll": 0.11111,
+    "gain": -0.00173,
+    "ci1": [
+     0.21825,
+     0.27679
+    ],
+    "ci2": [
+     0.21894,
+     0.28153
+    ],
+    "ciDiff": [
+     -0.02937,
+     0.01843
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "I/MLP": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 9,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.11111,
+    "mv": 0.24567,
+    "cmp": 0.25422,
+    "mvAll": 0.24567,
+    "cmpAll": 0.25422,
+    "chanceAll": 0.11111,
+    "gain": -0.00854,
+    "ci1": [
+     0.21819,
+     0.26742
+    ],
+    "ci2": [
+     0.21894,
+     0.28153
+    ],
+    "ciDiff": [
+     -0.03195,
+     0.01134
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "W/LR": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 9,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.11111,
+    "mv": 0.20637,
+    "cmp": 0.25422,
+    "mvAll": 0.20637,
+    "cmpAll": 0.25422,
+    "chanceAll": 0.11111,
+    "gain": -0.04785,
+    "ci1": [
+     0.18624,
+     0.2241
+    ],
+    "ci2": [
+     0.21894,
+     0.28153
+    ],
+    "ciDiff": [
+     -0.07953,
+     -0.01504
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "W/HGB": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 9,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.11111,
+    "mv": 0.2344,
+    "cmp": 0.25422,
+    "mvAll": 0.2344,
+    "cmpAll": 0.25422,
+    "chanceAll": 0.11111,
+    "gain": -0.01981,
+    "ci1": [
+     0.21009,
+     0.262
+    ],
+    "ci2": [
+     0.21894,
+     0.28153
+    ],
+    "ciDiff": [
+     -0.04884,
+     0.00803
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "W/MLP": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 9,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.11111,
+    "mv": 0.22434,
+    "cmp": 0.25422,
+    "mvAll": 0.22434,
+    "cmpAll": 0.25422,
+    "chanceAll": 0.11111,
+    "gain": -0.02987,
+    "ci1": [
+     0.20226,
+     0.24306
+    ],
+    "ci2": [
+     0.21894,
+     0.28153
+    ],
+    "ciDiff": [
+     -0.06238,
+     0.00253
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "R/LR": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 9,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.11111,
+    "mv": 0.18745,
+    "cmp": 0.25422,
+    "mvAll": 0.18745,
+    "cmpAll": 0.25422,
+    "chanceAll": 0.11111,
+    "gain": -0.06677,
+    "ci1": [
+     0.16126,
+     0.2183
+    ],
+    "ci2": [
+     0.21894,
+     0.28153
+    ],
+    "ciDiff": [
+     -0.10431,
+     -0.03258
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "R/HGB": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 9,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.11111,
+    "mv": 0.21605,
+    "cmp": 0.25422,
+    "mvAll": 0.21605,
+    "cmpAll": 0.25422,
+    "chanceAll": 0.11111,
+    "gain": -0.03817,
+    "ci1": [
+     0.18831,
+     0.24577
+    ],
+    "ci2": [
+     0.21894,
+     0.28153
+    ],
+    "ciDiff": [
+     -0.074,
+     -0.00597
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "R/MLP": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 9,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.11111,
+    "mv": 0.20308,
+    "cmp": 0.25422,
+    "mvAll": 0.20308,
+    "cmpAll": 0.25422,
+    "chanceAll": 0.11111,
+    "gain": -0.05114,
+    "ci1": [
+     0.17431,
+     0.22967
+    ],
+    "ci2": [
+     0.21894,
+     0.28153
+    ],
+    "ciDiff": [
+     -0.08535,
+     -0.02084
+    ],
+    "clusters": 1795,
+    "B": 2000
+   }
+  },
+  "c-device/genus": {
+   "I/LR": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 3,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.33333,
+    "mv": 0.36552,
+    "cmp": 0.419,
+    "mvAll": 0.36552,
+    "cmpAll": 0.419,
+    "chanceAll": 0.33333,
+    "gain": -0.05348,
+    "ci1": [
+     0.33151,
+     0.39291
+    ],
+    "ci2": [
+     0.37862,
+     0.46949
+    ],
+    "ciDiff": [
+     -0.11737,
+     -0.00587
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "I/HGB": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 3,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.33333,
+    "mv": 0.36673,
+    "cmp": 0.419,
+    "mvAll": 0.36673,
+    "cmpAll": 0.419,
+    "chanceAll": 0.33333,
+    "gain": -0.05227,
+    "ci1": [
+     0.3199,
+     0.40949
+    ],
+    "ci2": [
+     0.37862,
+     0.46949
+    ],
+    "ciDiff": [
+     -0.13273,
+     0.01198
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "I/MLP": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 3,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.33333,
+    "mv": 0.38153,
+    "cmp": 0.419,
+    "mvAll": 0.38153,
+    "cmpAll": 0.419,
+    "chanceAll": 0.33333,
+    "gain": -0.03747,
+    "ci1": [
+     0.32891,
+     0.42191
+    ],
+    "ci2": [
+     0.37862,
+     0.46949
+    ],
+    "ciDiff": [
+     -0.1259,
+     0.02812
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "W/LR": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 3,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.33333,
+    "mv": 0.34578,
+    "cmp": 0.419,
+    "mvAll": 0.34578,
+    "cmpAll": 0.419,
+    "chanceAll": 0.33333,
+    "gain": -0.07322,
+    "ci1": [
+     0.31496,
+     0.37548
+    ],
+    "ci2": [
+     0.37862,
+     0.46949
+    ],
+    "ciDiff": [
+     -0.13415,
+     -0.02663
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "W/HGB": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 3,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.33333,
+    "mv": 0.38285,
+    "cmp": 0.419,
+    "mvAll": 0.38285,
+    "cmpAll": 0.419,
+    "chanceAll": 0.33333,
+    "gain": -0.03615,
+    "ci1": [
+     0.33192,
+     0.4287
+    ],
+    "ci2": [
+     0.37862,
+     0.46949
+    ],
+    "ciDiff": [
+     -0.11757,
+     0.0292
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "W/MLP": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 3,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.33333,
+    "mv": 0.41321,
+    "cmp": 0.419,
+    "mvAll": 0.41321,
+    "cmpAll": 0.419,
+    "chanceAll": 0.33333,
+    "gain": -0.00579,
+    "ci1": [
+     0.37064,
+     0.44629
+    ],
+    "ci2": [
+     0.37862,
+     0.46949
+    ],
+    "ciDiff": [
+     -0.08511,
+     0.05297
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "R/LR": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 3,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.33333,
+    "mv": 0.39956,
+    "cmp": 0.419,
+    "mvAll": 0.39956,
+    "cmpAll": 0.419,
+    "chanceAll": 0.33333,
+    "gain": -0.01944,
+    "ci1": [
+     0.34949,
+     0.44634
+    ],
+    "ci2": [
+     0.37862,
+     0.46949
+    ],
+    "ciDiff": [
+     -0.08217,
+     0.03683
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "R/HGB": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 3,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.33333,
+    "mv": 0.41373,
+    "cmp": 0.419,
+    "mvAll": 0.41373,
+    "cmpAll": 0.419,
+    "chanceAll": 0.33333,
+    "gain": -0.00527,
+    "ci1": [
+     0.35686,
+     0.46105
+    ],
+    "ci2": [
+     0.37862,
+     0.46949
+    ],
+    "ciDiff": [
+     -0.09618,
+     0.06765
+    ],
+    "clusters": 1795,
+    "B": 2000
+   },
+   "R/MLP": {
+    "nCovered": 6084,
+    "nEvaluable": 6084,
+    "k": 3,
+    "recordings": 1795,
+    "groups": 16,
+    "chance": 0.33333,
+    "mv": 0.44312,
+    "cmp": 0.419,
+    "mvAll": 0.44312,
+    "cmpAll": 0.419,
+    "chanceAll": 0.33333,
+    "gain": 0.02412,
+    "ci1": [
+     0.38827,
+     0.48497
+    ],
+    "ci2": [
+     0.37862,
+     0.46949
+    ],
+    "ciDiff": [
+     -0.07073,
+     0.09574
+    ],
+    "clusters": 1795,
+    "B": 2000
+   }
+  }
+ },
+ "selected": {
+  "a-site/species": [
+   {
+    "fold": 0,
+    "variant": "W",
+    "family": "LR",
+    "params": {
+     "C": 0.01
+    },
+    "inner": 0.12398
+   },
+   {
+    "fold": 1,
+    "variant": "W",
+    "family": "LR",
+    "params": {
+     "C": 0.01
+    },
+    "inner": 0.1242
+   },
+   {
+    "fold": 2,
+    "variant": "W",
+    "family": "LR",
+    "params": {
+     "C": 0.01
+    },
+    "inner": 0.11288
+   },
+   {
+    "fold": 3,
+    "variant": "I",
+    "family": "LR",
+    "params": {
+     "C": 10
+    },
+    "inner": 0.10794
+   },
+   {
+    "fold": 4,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.11067
+   },
+   {
+    "fold": 5,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.10629
+   },
+   {
+    "fold": 6,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.11804
+   },
+   {
+    "fold": 7,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 10
+    },
+    "inner": 0.13462
+   },
+   {
+    "fold": 8,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 10
+    },
+    "inner": 0.12678
+   },
+   {
+    "fold": 9,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 10
+    },
+    "inner": 0.11134
+   },
+   {
+    "fold": 10,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 10
+    },
+    "inner": 0.1149
+   }
+  ],
+  "a-site/genus": [
+   {
+    "fold": 0,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 1
+    },
+    "inner": 0.43804
+   },
+   {
+    "fold": 1,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 1
+    },
+    "inner": 0.40022
+   },
+   {
+    "fold": 2,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.29189
+   },
+   {
+    "fold": 3,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.34372
+   },
+   {
+    "fold": 4,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.40131
+   },
+   {
+    "fold": 5,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.36304
+   },
+   {
+    "fold": 6,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.42513
+   },
+   {
+    "fold": 7,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 10
+    },
+    "inner": 0.44337
+   },
+   {
+    "fold": 8,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 10
+    },
+    "inner": 0.40847
+   },
+   {
+    "fold": 9,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 1
+    },
+    "inner": 0.40592
+   },
+   {
+    "fold": 10,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 10
+    },
+    "inner": 0.41189
+   }
+  ],
+  "b-domain/species": [
+   {
+    "fold": 0,
+    "variant": "W",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.37256
+   },
+   {
+    "fold": 1,
+    "variant": "W",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.25297
+   },
+   {
+    "fold": 2,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.24237
+   },
+   {
+    "fold": 3,
+    "variant": "W",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.30342
+   },
+   {
+    "fold": 4,
+    "variant": "W",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 31
+    },
+    "inner": 0.37673
+   }
+  ],
+  "b-domain/genus": [
+   {
+    "fold": 0,
+    "variant": "W",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 31
+    },
+    "inner": 0.46178
+   },
+   {
+    "fold": 1,
+    "variant": "W",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.4001
+   },
+   {
+    "fold": 2,
+    "variant": "W",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.2,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.37907
+   },
+   {
+    "fold": 3,
+    "variant": "W",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.2,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.37832
+   },
+   {
+    "fold": 4,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.41112
+   }
+  ],
+  "c-device/species": [
+   {
+    "fold": 0,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.21636
+   },
+   {
+    "fold": 1,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.2403
+   },
+   {
+    "fold": 2,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.23045
+   },
+   {
+    "fold": 3,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.22557
+   },
+   {
+    "fold": 4,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.22047
+   },
+   {
+    "fold": 5,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.24271
+   },
+   {
+    "fold": 6,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.24713
+   },
+   {
+    "fold": 7,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.24789
+   },
+   {
+    "fold": 8,
+    "variant": "W",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.28102
+   },
+   {
+    "fold": 9,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.20224
+   },
+   {
+    "fold": 10,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.21824
+   },
+   {
+    "fold": 11,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.23368
+   },
+   {
+    "fold": 12,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.21693
+   },
+   {
+    "fold": 13,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.21876
+   },
+   {
+    "fold": 14,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.23195
+   },
+   {
+    "fold": 15,
+    "variant": "I",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.25737
+   }
+  ],
+  "c-device/genus": [
+   {
+    "fold": 0,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.42658
+   },
+   {
+    "fold": 1,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.41418
+   },
+   {
+    "fold": 2,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.40895
+   },
+   {
+    "fold": 3,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.40886
+   },
+   {
+    "fold": 4,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.3774
+   },
+   {
+    "fold": 5,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.45442
+   },
+   {
+    "fold": 6,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.44079
+   },
+   {
+    "fold": 7,
+    "variant": "R",
+    "family": "LR",
+    "params": {
+     "C": 1
+    },
+    "inner": 0.50153
+   },
+   {
+    "fold": 8,
+    "variant": "W",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.39527
+   },
+   {
+    "fold": 9,
+    "variant": "I",
+    "family": "LR",
+    "params": {
+     "C": 0.01
+    },
+    "inner": 0.38656
+   },
+   {
+    "fold": 10,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.001
+    },
+    "inner": 0.4012
+   },
+   {
+    "fold": 11,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.39938
+   },
+   {
+    "fold": 12,
+    "variant": "R",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.40115
+   },
+   {
+    "fold": 13,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.42663
+   },
+   {
+    "fold": 14,
+    "variant": "R",
+    "family": "HGB",
+    "params": {
+     "learning_rate": 0.05,
+     "max_leaf_nodes": 7
+    },
+    "inner": 0.40675
+   },
+   {
+    "fold": 15,
+    "variant": "I",
+    "family": "MLP",
+    "params": {
+     "hidden": [
+      64,
+      32
+     ],
+     "alpha": 0.1
+    },
+    "inner": 0.45726
+   }
+  ]
+ },
+ "comparatorCheck": {
+  "a-site/species": 1.0,
+  "a-site/genus": 1.0,
+  "b-domain/species": 1.0,
+  "b-domain/genus": 1.0,
+  "c-device/species": 1.0,
+  "c-device/genus": 1.0
+ },
+ "ablationF": {
+  "a-site/species": {
+   "nCovered": 6089,
+   "nEvaluable": 5854,
+   "k": 8,
+   "recordings": 1788,
+   "groups": 11,
+   "chance": 0.125,
+   "mv": 0.13325,
+   "cmp": 0.21693,
+   "mvAll": 0.11845,
+   "cmpAll": 0.19282,
+   "chanceAll": 0.11111,
+   "gain": -0.08367,
+   "ci1": [
+    0.11512,
+    0.15284
+   ],
+   "ci2": [
+    0.19885,
+    0.23588
+   ],
+   "ciDiff": [
+    -0.0983,
+    -0.06917
+   ],
+   "clusters": 1788,
+   "B": 2000,
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "F",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 31
+     },
+     "inner": 0.13481
+    },
+    {
+     "fold": 1,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.19057
+    },
+    {
+     "fold": 2,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.1
+     },
+     "inner": 0.27
+    },
+    {
+     "fold": 3,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 1
+     },
+     "inner": 0.16282
+    },
+    {
+     "fold": 4,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.18
+    },
+    {
+     "fold": 5,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       64,
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.14729
+    },
+    {
+     "fold": 6,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.15718
+    },
+    {
+     "fold": 7,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       64,
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.20209
+    },
+    {
+     "fold": 8,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.17876
+    },
+    {
+     "fold": 9,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.16982
+    },
+    {
+     "fold": 10,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.16965
+    }
+   ]
+  },
+  "a-site/genus": {
+   "nCovered": 6089,
+   "nEvaluable": 6089,
+   "k": 3,
+   "recordings": 1796,
+   "groups": 11,
+   "chance": 0.33333,
+   "mv": 0.30508,
+   "cmp": 0.33762,
+   "mvAll": 0.30508,
+   "cmpAll": 0.33762,
+   "chanceAll": 0.33333,
+   "gain": -0.03254,
+   "ci1": [
+    0.27661,
+    0.33879
+   ],
+   "ci2": [
+    0.31555,
+    0.3596
+   ],
+   "ciDiff": [
+    -0.057,
+    -0.0048
+   ],
+   "clusters": 1796,
+   "B": 2000,
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.52303
+    },
+    {
+     "fold": 1,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.51124
+    },
+    {
+     "fold": 2,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.33497
+    },
+    {
+     "fold": 3,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.44624
+    },
+    {
+     "fold": 4,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.37122
+    },
+    {
+     "fold": 5,
+     "variant": "F",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.2,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.36489
+    },
+    {
+     "fold": 6,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.3601
+    },
+    {
+     "fold": 7,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.1
+     },
+     "inner": 0.49777
+    },
+    {
+     "fold": 8,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.44486
+    },
+    {
+     "fold": 9,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.45077
+    },
+    {
+     "fold": 10,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.45056
+    }
+   ]
+  },
+  "b-domain/species": {
+   "nCovered": 8894,
+   "nEvaluable": 8894,
+   "k": 9,
+   "recordings": 5,
+   "groups": 5,
+   "chance": 0.11111,
+   "mv": 0.14604,
+   "cmp": 0.21199,
+   "mvAll": 0.14604,
+   "cmpAll": 0.21199,
+   "chanceAll": 0.11111,
+   "gain": -0.06595,
+   "ci1": [
+    0.11375,
+    0.2641
+   ],
+   "ci2": [
+    0.16996,
+    0.39797
+   ],
+   "ciDiff": [
+    -0.1587,
+    -0.0257
+   ],
+   "clusters": 5,
+   "B": 2000,
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.35834
+    },
+    {
+     "fold": 1,
+     "variant": "F",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.2,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.18025
+    },
+    {
+     "fold": 2,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.1
+     },
+     "inner": 0.24602
+    },
+    {
+     "fold": 3,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.23162
+    },
+    {
+     "fold": 4,
+     "variant": "F",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.28453
+    }
+   ]
+  },
+  "b-domain/genus": {
+   "nCovered": 8894,
+   "nEvaluable": 8894,
+   "k": 3,
+   "recordings": 5,
+   "groups": 5,
+   "chance": 0.33333,
+   "mv": 0.43529,
+   "cmp": 0.398,
+   "mvAll": 0.43529,
+   "cmpAll": 0.398,
+   "chanceAll": 0.33333,
+   "gain": 0.03729,
+   "ci1": [
+    0.3829,
+    0.45071
+   ],
+   "ci2": [
+    0.26618,
+    0.41753
+   ],
+   "ciDiff": [
+    0.00928,
+    0.1525
+   ],
+   "clusters": 5,
+   "B": 2000,
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.43844
+    },
+    {
+     "fold": 1,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.43883
+    },
+    {
+     "fold": 2,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       64,
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.46573
+    },
+    {
+     "fold": 3,
+     "variant": "F",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       64,
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.45365
+    },
+    {
+     "fold": 4,
+     "variant": "F",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.43926
+    }
+   ]
+  }
+ },
+ "calibration": {
+  "a-site/species": {
+   "mv": 0.23362,
+   "cmp": 0.16786
+  },
+  "a-site/genus": {
+   "mv": 0.31275,
+   "cmp": 0.10638
+  },
+  "b-domain/species": {
+   "mv": 0.47951,
+   "cmp": 0.04221
+  },
+  "b-domain/genus": {
+   "mv": 0.44565,
+   "cmp": 0.13667
+  }
+ },
+ "restricted": {
+  "a2-site-multi/species": {
+   "nCovered": 5146,
+   "nEvaluable": 4911,
+   "k": 8,
+   "recordings": 1581,
+   "groups": 6,
+   "chance": 0.125,
+   "mv": 0.12121,
+   "cmp": 0.1855,
+   "mvAll": 0.10774,
+   "cmpAll": 0.16489,
+   "chanceAll": 0.11111,
+   "gain": -0.06429,
+   "ci1": [
+    0.10446,
+    0.13552
+   ],
+   "ci2": [
+    0.14118,
+    0.20956
+   ],
+   "ciDiff": [
+    -0.09029,
+    -0.02576
+   ],
+   "clusters": 1581,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "Abuzz phone-comparison lab (unnamed)",
+     "n": 1057,
+     "k": 4,
+     "mv": 0.11318,
+     "cmp": 0.11795
+    },
+    {
+     "group": "CDC insect cultures, Atlanta",
+     "n": 1024,
+     "k": 7,
+     "mv": 0.10921,
+     "cmp": 0.20244
+    },
+    {
+     "group": "Ifakara",
+     "n": 2486,
+     "k": 4,
+     "mv": 0.15712,
+     "cmp": 0.17083
+    },
+    {
+     "group": "LSTMH Culture cages, London",
+     "n": 16,
+     "k": 2,
+     "mv": 0.0,
+     "cmp": 0.09091
+    },
+    {
+     "group": "San Mateo County MVCD",
+     "n": 213,
+     "k": 2,
+     "mv": 0.04825,
+     "cmp": 0.02193
+    },
+    {
+     "group": "field site near Pu Teuy Village",
+     "n": 115,
+     "k": 2,
+     "mv": 0.0,
+     "cmp": 0.0
+    }
+   ],
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "R",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       64,
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.10971
+    },
+    {
+     "fold": 1,
+     "variant": "W",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.13548
+    },
+    {
+     "fold": 2,
+     "variant": "I",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.10735
+    },
+    {
+     "fold": 3,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 10
+     },
+     "inner": 0.1315
+    },
+    {
+     "fold": 4,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 10
+     },
+     "inner": 0.19544
+    },
+    {
+     "fold": 5,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 1
+     },
+     "inner": 0.12901
+    }
+   ]
+  },
+  "a2-site-multi/genus": {
+   "nCovered": 5146,
+   "nEvaluable": 5146,
+   "k": 3,
+   "recordings": 1589,
+   "groups": 6,
+   "chance": 0.33333,
+   "mv": 0.25707,
+   "cmp": 0.46801,
+   "mvAll": 0.25707,
+   "cmpAll": 0.46801,
+   "chanceAll": 0.33333,
+   "gain": -0.21093,
+   "ci1": [
+    0.23546,
+    0.27784
+   ],
+   "ci2": [
+    0.43442,
+    0.49404
+   ],
+   "ciDiff": [
+    -0.24483,
+    -0.17218
+   ],
+   "clusters": 1589,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "Abuzz phone-comparison lab (unnamed)",
+     "n": 1057,
+     "k": 1,
+     "mv": 0.09839,
+     "cmp": 0.10785
+    },
+    {
+     "group": "CDC insect cultures, Atlanta",
+     "n": 1259,
+     "k": 3,
+     "mv": 0.24872,
+     "cmp": 0.30892
+    },
+    {
+     "group": "Ifakara",
+     "n": 2486,
+     "k": 3,
+     "mv": 0.33028,
+     "cmp": 0.37566
+    },
+    {
+     "group": "LSTMH Culture cages, London",
+     "n": 16,
+     "k": 1,
+     "mv": 0.5625,
+     "cmp": 0.3125
+    },
+    {
+     "group": "San Mateo County MVCD",
+     "n": 213,
+     "k": 1,
+     "mv": 0.32394,
+     "cmp": 0.55869
+    },
+    {
+     "group": "field site near Pu Teuy Village",
+     "n": 115,
+     "k": 1,
+     "mv": 0.07826,
+     "cmp": 0.01739
+    }
+   ],
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.42219
+    },
+    {
+     "fold": 1,
+     "variant": "I",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.2,
+      "max_leaf_nodes": 31
+     },
+     "inner": 0.43341
+    },
+    {
+     "fold": 2,
+     "variant": "R",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.2,
+      "max_leaf_nodes": 31
+     },
+     "inner": 0.40274
+    },
+    {
+     "fold": 3,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.37215
+    },
+    {
+     "fold": 4,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 10
+     },
+     "inner": 0.30173
+    },
+    {
+     "fold": 5,
+     "variant": "I",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.37262
+    }
+   ]
+  },
+  "c2-device-multi/species": {
+   "nCovered": 4113,
+   "nEvaluable": 4113,
+   "k": 9,
+   "recordings": 1182,
+   "groups": 11,
+   "chance": 0.11111,
+   "mv": 0.30574,
+   "cmp": 0.29425,
+   "mvAll": 0.30574,
+   "cmpAll": 0.29425,
+   "chanceAll": 0.11111,
+   "gain": 0.01149,
+   "ci1": [
+    0.27221,
+    0.3318
+   ],
+   "ci2": [
+    0.25734,
+    0.32476
+   ],
+   "ciDiff": [
+    -0.018,
+    0.03777
+   ],
+   "clusters": 1182,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "Alcatel 4009X",
+     "n": 76,
+     "k": 6,
+     "mv": 0.02667,
+     "cmp": 0.05667
+    },
+    {
+     "group": "Huawei866C",
+     "n": 69,
+     "k": 4,
+     "mv": 0.30165,
+     "cmp": 0.13975
+    },
+    {
+     "group": "Nexus",
+     "n": 575,
+     "k": 7,
+     "mv": 0.32688,
+     "cmp": 0.25214
+    },
+    {
+     "group": "Nokia5235",
+     "n": 98,
+     "k": 2,
+     "mv": 0.48017,
+     "cmp": 0.23664
+    },
+    {
+     "group": "Nokia6555B",
+     "n": 176,
+     "k": 4,
+     "mv": 0.39708,
+     "cmp": 0.19597
+    },
+    {
+     "group": "T209",
+     "n": 524,
+     "k": 7,
+     "mv": 0.2449,
+     "cmp": 0.20785
+    },
+    {
+     "group": "Xperia",
+     "n": 761,
+     "k": 9,
+     "mv": 0.33546,
+     "cmp": 0.297
+    },
+    {
+     "group": "iPhone4S",
+     "n": 244,
+     "k": 5,
+     "mv": 0.37445,
+     "cmp": 0.18921
+    },
+    {
+     "group": "iPhone6",
+     "n": 89,
+     "k": 2,
+     "mv": 0.44767,
+     "cmp": 0.20804
+    },
+    {
+     "group": "olympus",
+     "n": 131,
+     "k": 4,
+     "mv": 0.01168,
+     "cmp": 0.04545
+    },
+    {
+     "group": "tascam",
+     "n": 1370,
+     "k": 4,
+     "mv": 0.11668,
+     "cmp": 0.13944
+    }
+   ],
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "I",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.31642
+    },
+    {
+     "fold": 1,
+     "variant": "I",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.30804
+    },
+    {
+     "fold": 2,
+     "variant": "I",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.27131
+    },
+    {
+     "fold": 3,
+     "variant": "I",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.3049
+    },
+    {
+     "fold": 4,
+     "variant": "I",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.30979
+    },
+    {
+     "fold": 5,
+     "variant": "I",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.32998
+    },
+    {
+     "fold": 6,
+     "variant": "I",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.21445
+    },
+    {
+     "fold": 7,
+     "variant": "I",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.23329
+    },
+    {
+     "fold": 8,
+     "variant": "I",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.30763
+    },
+    {
+     "fold": 9,
+     "variant": "I",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.001
+     },
+     "inner": 0.34163
+    },
+    {
+     "fold": 10,
+     "variant": "I",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.36423
+    }
+   ]
+  },
+  "c2-device-multi/genus": {
+   "nCovered": 4113,
+   "nEvaluable": 4113,
+   "k": 3,
+   "recordings": 1182,
+   "groups": 11,
+   "chance": 0.33333,
+   "mv": 0.44172,
+   "cmp": 0.33579,
+   "mvAll": 0.44172,
+   "cmpAll": 0.33579,
+   "chanceAll": 0.33333,
+   "gain": 0.10593,
+   "ci1": [
+    0.38812,
+    0.48324
+   ],
+   "ci2": [
+    0.28905,
+    0.39413
+   ],
+   "ciDiff": [
+    0.01576,
+    0.17736
+   ],
+   "clusters": 1182,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "Alcatel 4009X",
+     "n": 76,
+     "k": 3,
+     "mv": 0.28197,
+     "cmp": 0.1
+    },
+    {
+     "group": "Huawei866C",
+     "n": 69,
+     "k": 1,
+     "mv": 0.30435,
+     "cmp": 0.69565
+    },
+    {
+     "group": "Nexus",
+     "n": 575,
+     "k": 2,
+     "mv": 0.57909,
+     "cmp": 0.35144
+    },
+    {
+     "group": "Nokia5235",
+     "n": 98,
+     "k": 1,
+     "mv": 0.65306,
+     "cmp": 0.64286
+    },
+    {
+     "group": "Nokia6555B",
+     "n": 176,
+     "k": 1,
+     "mv": 0.55114,
+     "cmp": 0.60227
+    },
+    {
+     "group": "T209",
+     "n": 524,
+     "k": 2,
+     "mv": 0.34246,
+     "cmp": 0.30078
+    },
+    {
+     "group": "Xperia",
+     "n": 761,
+     "k": 3,
+     "mv": 0.52935,
+     "cmp": 0.33856
+    },
+    {
+     "group": "iPhone4S",
+     "n": 244,
+     "k": 2,
+     "mv": 0.60964,
+     "cmp": 0.60008
+    },
+    {
+     "group": "iPhone6",
+     "n": 89,
+     "k": 1,
+     "mv": 0.67416,
+     "cmp": 0.40449
+    },
+    {
+     "group": "olympus",
+     "n": 131,
+     "k": 1,
+     "mv": 0.60305,
+     "cmp": 0.16794
+    },
+    {
+     "group": "tascam",
+     "n": 1370,
+     "k": 3,
+     "mv": 0.42558,
+     "cmp": 0.20835
+    }
+   ],
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 1
+     },
+     "inner": 0.49434
+    },
+    {
+     "fold": 1,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 1
+     },
+     "inner": 0.46674
+    },
+    {
+     "fold": 2,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 0.1
+     },
+     "inner": 0.44429
+    },
+    {
+     "fold": 3,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 0.1
+     },
+     "inner": 0.45772
+    },
+    {
+     "fold": 4,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 0.1
+     },
+     "inner": 0.45711
+    },
+    {
+     "fold": 5,
+     "variant": "W",
+     "family": "LR",
+     "params": {
+      "C": 10
+     },
+     "inner": 0.54598
+    },
+    {
+     "fold": 6,
+     "variant": "I",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.4488
+    },
+    {
+     "fold": 7,
+     "variant": "W",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.41604
+    },
+    {
+     "fold": 8,
+     "variant": "I",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.44076
+    },
+    {
+     "fold": 9,
+     "variant": "W",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.4603
+    },
+    {
+     "fold": 10,
+     "variant": "I",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 7
+     },
+     "inner": 0.53772
+    }
+   ]
+  }
+ },
+ "sex": {
+  "sex-ifakara": {
+   "nCovered": 1370,
+   "nEvaluable": 1370,
+   "k": 2,
+   "recordings": 880,
+   "groups": 880,
+   "chance": 0.5,
+   "mv": 0.83063,
+   "cmp": 0.84496,
+   "mvAll": 0.83063,
+   "cmpAll": 0.84496,
+   "chanceAll": 0.5,
+   "gain": -0.01433,
+   "ci1": [
+    0.71407,
+    0.93268
+   ],
+   "ci2": [
+    0.743,
+    0.92738
+   ],
+   "ciDiff": [
+    -0.07425,
+    0.02662
+   ],
+   "clusters": 880,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "0",
+     "n": 280,
+     "k": 2,
+     "mv": 0.79084,
+     "cmp": 0.81057
+    },
+    {
+     "group": "1",
+     "n": 283,
+     "k": 2,
+     "mv": 0.98754,
+     "cmp": 0.94484
+    },
+    {
+     "group": "2",
+     "n": 239,
+     "k": 2,
+     "mv": 0.8516,
+     "cmp": 0.81755
+    },
+    {
+     "group": "3",
+     "n": 293,
+     "k": 2,
+     "mv": 0.84732,
+     "cmp": 0.97232
+    },
+    {
+     "group": "4",
+     "n": 275,
+     "k": 2,
+     "mv": 0.84917,
+     "cmp": 0.82887
+    }
+   ],
+   "testable": true,
+   "recordingsBySex": {
+    "female": 862,
+    "male": 18
+   },
+   "clipsBySex": {
+    "female": 1343,
+    "male": 27
+   },
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "W",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.90813
+    },
+    {
+     "fold": 1,
+     "variant": "W",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.8407
+    },
+    {
+     "fold": 2,
+     "variant": "W",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.85287
+    },
+    {
+     "fold": 3,
+     "variant": "I",
+     "family": "MLP",
+     "params": {
+      "hidden": [
+       32
+      ],
+      "alpha": 0.1
+     },
+     "inner": 0.83873
+    },
+    {
+     "fold": 4,
+     "variant": "W",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.85371
+    }
+   ]
+  },
+  "sex-all": {
+   "nCovered": 1735,
+   "nEvaluable": 1735,
+   "k": 2,
+   "recordings": 1086,
+   "groups": 1086,
+   "chance": 0.5,
+   "mv": 0.83453,
+   "cmp": 0.85321,
+   "mvAll": 0.83453,
+   "cmpAll": 0.85321,
+   "chanceAll": 0.5,
+   "gain": -0.01868,
+   "ci1": [
+    0.76416,
+    0.90636
+   ],
+   "ci2": [
+    0.7721,
+    0.91328
+   ],
+   "ciDiff": [
+    -0.06501,
+    0.03806
+   ],
+   "clusters": 1086,
+   "B": 2000,
+   "perFold": [
+    {
+     "group": "0",
+     "n": 348,
+     "k": 2,
+     "mv": 0.79127,
+     "cmp": 0.80287
+    },
+    {
+     "group": "1",
+     "n": 344,
+     "k": 2,
+     "mv": 0.98684,
+     "cmp": 0.94298
+    },
+    {
+     "group": "2",
+     "n": 299,
+     "k": 2,
+     "mv": 0.84619,
+     "cmp": 0.8072
+    },
+    {
+     "group": "3",
+     "n": 389,
+     "k": 2,
+     "mv": 0.8422,
+     "cmp": 0.90619
+    },
+    {
+     "group": "4",
+     "n": 355,
+     "k": 2,
+     "mv": 0.85791,
+     "cmp": 0.80805
+    }
+   ],
+   "testable": true,
+   "recordingsBySex": {
+    "female": 1068,
+    "male": 20
+   },
+   "clipsBySex": {
+    "female": 1691,
+    "male": 44
+   },
+   "selected": [
+    {
+     "fold": 0,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.88295
+    },
+    {
+     "fold": 1,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.82671
+    },
+    {
+     "fold": 2,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.87174
+    },
+    {
+     "fold": 3,
+     "variant": "R",
+     "family": "LR",
+     "params": {
+      "C": 0.01
+     },
+     "inner": 0.82515
+    },
+    {
+     "fold": 4,
+     "variant": "R",
+     "family": "HGB",
+     "params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 31
+     },
+     "inner": 0.83769
+    }
+   ]
+  }
+ },
+ "shortcut": {
+  "A": {
+   "site": {
+    "R": {
+     "overall": {
+      "bacc": 0.48137,
+      "chance": 0.09091,
+      "k": 11,
+      "n": 6089
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.80788,
+       "chance": 0.25,
+       "k": 4,
+       "n": 409
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.48218,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 2237
+      },
+      "Anopheles dirus": {
+       "bacc": 0.60236,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 293
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.55343,
+       "chance": 0.2,
+       "k": 5,
+       "n": 782
+      },
+      "Anopheles minimus": {
+       "bacc": 0.57806,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 388
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.33173,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 425
+      },
+      "Culex pipiens": {
+       "bacc": 0.85562,
+       "chance": 0.5,
+       "k": 2,
+       "n": 624
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.60996,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 696
+      }
+     },
+     "withinMargin": 0.27557
+    },
+    "W": {
+     "overall": {
+      "bacc": 0.44638,
+      "chance": 0.09091,
+      "k": 11,
+      "n": 6089
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.76825,
+       "chance": 0.25,
+       "k": 4,
+       "n": 409
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.54991,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 2237
+      },
+      "Anopheles dirus": {
+       "bacc": 0.61482,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 293
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.49145,
+       "chance": 0.2,
+       "k": 5,
+       "n": 782
+      },
+      "Anopheles minimus": {
+       "bacc": 0.57982,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 388
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.33092,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 425
+      },
+      "Culex pipiens": {
+       "bacc": 0.81945,
+       "chance": 0.5,
+       "k": 2,
+       "n": 624
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.58358,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 696
+      }
+     },
+     "withinMargin": 0.26519
+    },
+    "I": {
+     "overall": {
+      "bacc": 0.37617,
+      "chance": 0.09091,
+      "k": 11,
+      "n": 6089
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.7532,
+       "chance": 0.25,
+       "k": 4,
+       "n": 409
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.50913,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 2237
+      },
+      "Anopheles dirus": {
+       "bacc": 0.5692,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 293
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.48352,
+       "chance": 0.2,
+       "k": 5,
+       "n": 782
+      },
+      "Anopheles minimus": {
+       "bacc": 0.49648,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 388
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.32851,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 425
+      },
+      "Culex pipiens": {
+       "bacc": 0.77848,
+       "chance": 0.5,
+       "k": 2,
+       "n": 624
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.57963,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 696
+      }
+     },
+     "withinMargin": 0.23519
+    },
+    "F": {
+     "overall": {
+      "bacc": 0.27054,
+      "chance": 0.09091,
+      "k": 11,
+      "n": 6089
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.60389,
+       "chance": 0.25,
+       "k": 4,
+       "n": 409
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.45635,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 2237
+      },
+      "Anopheles dirus": {
+       "bacc": 0.4875,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 293
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.33495,
+       "chance": 0.2,
+       "k": 5,
+       "n": 782
+      },
+      "Anopheles minimus": {
+       "bacc": 0.50649,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 388
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.31084,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 425
+      },
+      "Culex pipiens": {
+       "bacc": 0.68865,
+       "chance": 0.5,
+       "k": 2,
+       "n": 624
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.47161,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 696
+      }
+     },
+     "withinMargin": 0.15545
+    }
+   },
+   "device": {
+    "R": {
+     "overall": {
+      "bacc": 0.49329,
+      "chance": 0.0625,
+      "k": 16,
+      "n": 6084
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.52424,
+       "chance": 0.2,
+       "k": 5,
+       "n": 409
+      },
+      "Aedes albopictus": {
+       "bacc": 0.16981,
+       "chance": 0.25,
+       "k": 4,
+       "n": 235
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.49895,
+       "chance": 0.2,
+       "k": 5,
+       "n": 2232
+      },
+      "Anopheles dirus": {
+       "bacc": 0.4069,
+       "chance": 0.125,
+       "k": 8,
+       "n": 293
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.43105,
+       "chance": 0.11111,
+       "k": 9,
+       "n": 782
+      },
+      "Anopheles minimus": {
+       "bacc": 0.32898,
+       "chance": 0.1,
+       "k": 10,
+       "n": 388
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.3618,
+       "chance": 0.1,
+       "k": 10,
+       "n": 425
+      },
+      "Culex pipiens": {
+       "bacc": 0.83635,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 624
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.6526,
+       "chance": 0.2,
+       "k": 5,
+       "n": 696
+      }
+     },
+     "withinMargin": 0.28792
+    },
+    "W": {
+     "overall": {
+      "bacc": 0.39179,
+      "chance": 0.0625,
+      "k": 16,
+      "n": 6084
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.45956,
+       "chance": 0.2,
+       "k": 5,
+       "n": 409
+      },
+      "Aedes albopictus": {
+       "bacc": 0.16509,
+       "chance": 0.25,
+       "k": 4,
+       "n": 235
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.44516,
+       "chance": 0.2,
+       "k": 5,
+       "n": 2232
+      },
+      "Anopheles dirus": {
+       "bacc": 0.33013,
+       "chance": 0.125,
+       "k": 8,
+       "n": 293
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.3388,
+       "chance": 0.11111,
+       "k": 9,
+       "n": 782
+      },
+      "Anopheles minimus": {
+       "bacc": 0.25943,
+       "chance": 0.1,
+       "k": 10,
+       "n": 388
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.22511,
+       "chance": 0.1,
+       "k": 10,
+       "n": 425
+      },
+      "Culex pipiens": {
+       "bacc": 0.61221,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 624
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.50595,
+       "chance": 0.2,
+       "k": 5,
+       "n": 696
+      }
+     },
+     "withinMargin": 0.19133
+    },
+    "I": {
+     "overall": {
+      "bacc": 0.30758,
+      "chance": 0.0625,
+      "k": 16,
+      "n": 6084
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.41113,
+       "chance": 0.2,
+       "k": 5,
+       "n": 409
+      },
+      "Aedes albopictus": {
+       "bacc": 0.10377,
+       "chance": 0.25,
+       "k": 4,
+       "n": 235
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.39791,
+       "chance": 0.2,
+       "k": 5,
+       "n": 2232
+      },
+      "Anopheles dirus": {
+       "bacc": 0.24079,
+       "chance": 0.125,
+       "k": 8,
+       "n": 293
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.27,
+       "chance": 0.11111,
+       "k": 9,
+       "n": 782
+      },
+      "Anopheles minimus": {
+       "bacc": 0.16771,
+       "chance": 0.1,
+       "k": 10,
+       "n": 388
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.15372,
+       "chance": 0.1,
+       "k": 10,
+       "n": 425
+      },
+      "Culex pipiens": {
+       "bacc": 0.58916,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 624
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.43369,
+       "chance": 0.2,
+       "k": 5,
+       "n": 696
+      }
+     },
+     "withinMargin": 0.1276
+    },
+    "F": {
+     "overall": {
+      "bacc": 0.19291,
+      "chance": 0.0625,
+      "k": 16,
+      "n": 6084
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.25948,
+       "chance": 0.2,
+       "k": 5,
+       "n": 409
+      },
+      "Aedes albopictus": {
+       "bacc": 0.07547,
+       "chance": 0.25,
+       "k": 4,
+       "n": 235
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.26443,
+       "chance": 0.2,
+       "k": 5,
+       "n": 2232
+      },
+      "Anopheles dirus": {
+       "bacc": 0.16979,
+       "chance": 0.125,
+       "k": 8,
+       "n": 293
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.21958,
+       "chance": 0.11111,
+       "k": 9,
+       "n": 782
+      },
+      "Anopheles minimus": {
+       "bacc": 0.14223,
+       "chance": 0.1,
+       "k": 10,
+       "n": 388
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.0911,
+       "chance": 0.1,
+       "k": 10,
+       "n": 425
+      },
+      "Culex pipiens": {
+       "bacc": 0.50894,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 624
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.36331,
+       "chance": 0.2,
+       "k": 5,
+       "n": 696
+      }
+     },
+     "withinMargin": 0.05277
+    }
+   }
+  },
+  "B": {
+   "domain": {
+    "R": {
+     "overall": {
+      "bacc": 0.76656,
+      "chance": 0.2,
+      "k": 5,
+      "n": 8894
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.81025,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1216
+      },
+      "Aedes albopictus": {
+       "bacc": 0.67888,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1177
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.98809,
+       "chance": 0.5,
+       "k": 2,
+       "n": 1847
+      },
+      "Anopheles dirus": {
+       "bacc": 0.96863,
+       "chance": 0.5,
+       "k": 2,
+       "n": 121
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.98011,
+       "chance": 0.5,
+       "k": 2,
+       "n": 1210
+      },
+      "Anopheles minimus": {
+       "bacc": 0.4658,
+       "chance": 0.25,
+       "k": 4,
+       "n": 336
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.49713,
+       "chance": 0.25,
+       "k": 4,
+       "n": 324
+      },
+      "Culex pipiens": {
+       "bacc": 0.57964,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1103
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.8641,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 1560
+      }
+     },
+     "withinMargin": 0.41659
+    },
+    "W": {
+     "overall": {
+      "bacc": 0.73453,
+      "chance": 0.2,
+      "k": 5,
+      "n": 8894
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.81517,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1216
+      },
+      "Aedes albopictus": {
+       "bacc": 0.7011,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1177
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.99188,
+       "chance": 0.5,
+       "k": 2,
+       "n": 1847
+      },
+      "Anopheles dirus": {
+       "bacc": 0.96268,
+       "chance": 0.5,
+       "k": 2,
+       "n": 121
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.99111,
+       "chance": 0.5,
+       "k": 2,
+       "n": 1210
+      },
+      "Anopheles minimus": {
+       "bacc": 0.39537,
+       "chance": 0.25,
+       "k": 4,
+       "n": 336
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.3944,
+       "chance": 0.25,
+       "k": 4,
+       "n": 324
+      },
+      "Culex pipiens": {
+       "bacc": 0.47816,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1103
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.90196,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 1560
+      }
+     },
+     "withinMargin": 0.39428
+    },
+    "I": {
+     "overall": {
+      "bacc": 0.65338,
+      "chance": 0.2,
+      "k": 5,
+      "n": 8894
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.74103,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1216
+      },
+      "Aedes albopictus": {
+       "bacc": 0.65951,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1177
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.96969,
+       "chance": 0.5,
+       "k": 2,
+       "n": 1847
+      },
+      "Anopheles dirus": {
+       "bacc": 0.89672,
+       "chance": 0.5,
+       "k": 2,
+       "n": 121
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.95648,
+       "chance": 0.5,
+       "k": 2,
+       "n": 1210
+      },
+      "Anopheles minimus": {
+       "bacc": 0.36205,
+       "chance": 0.25,
+       "k": 4,
+       "n": 336
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.34987,
+       "chance": 0.25,
+       "k": 4,
+       "n": 324
+      },
+      "Culex pipiens": {
+       "bacc": 0.49401,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1103
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.85984,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 1560
+      }
+     },
+     "withinMargin": 0.35621
+    },
+    "F": {
+     "overall": {
+      "bacc": 0.36387,
+      "chance": 0.2,
+      "k": 5,
+      "n": 8894
+     },
+     "within": {
+      "Aedes aegypti": {
+       "bacc": 0.45072,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1216
+      },
+      "Aedes albopictus": {
+       "bacc": 0.61924,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1177
+      },
+      "Anopheles arabiensis": {
+       "bacc": 0.73628,
+       "chance": 0.5,
+       "k": 2,
+       "n": 1847
+      },
+      "Anopheles dirus": {
+       "bacc": 0.71123,
+       "chance": 0.5,
+       "k": 2,
+       "n": 121
+      },
+      "Anopheles gambiae": {
+       "bacc": 0.79281,
+       "chance": 0.5,
+       "k": 2,
+       "n": 1210
+      },
+      "Anopheles minimus": {
+       "bacc": 0.28969,
+       "chance": 0.25,
+       "k": 4,
+       "n": 336
+      },
+      "Anopheles stephensi": {
+       "bacc": 0.27349,
+       "chance": 0.25,
+       "k": 4,
+       "n": 324
+      },
+      "Culex pipiens": {
+       "bacc": 0.32953,
+       "chance": 0.25,
+       "k": 4,
+       "n": 1103
+      },
+      "Culex quinquefasciatus": {
+       "bacc": 0.73481,
+       "chance": 0.33333,
+       "k": 3,
+       "n": 1560
+      }
+     },
+     "withinMargin": 0.20605
+    }
+   }
+  }
+ },
+ "null": {
+  "a-site": {
+   "species": {
+    "N": 40,
+    "mv": {
+     "mean": 0.11307,
+     "q95": 0.14651,
+     "observed": 0.08475,
+     "p": 0.92683
+    },
+    "cmp": {
+     "mean": 0.17318,
+     "q95": 0.23645,
+     "observed": 0.21693,
+     "p": 0.09756
+    },
+    "gain": {
+     "mean": -0.06011,
+     "q95": -0.02763,
+     "observed": -0.13217,
+     "p": 1.0
+    }
+   },
+   "genus": {
+    "N": 40,
+    "mv": {
+     "mean": 0.3261,
+     "q95": 0.3613,
+     "observed": 0.29972,
+     "p": 0.90244
+    },
+    "cmp": {
+     "mean": 0.33478,
+     "q95": 0.369,
+     "observed": 0.33762,
+     "p": 0.46341
+    },
+    "gain": {
+     "mean": -0.00867,
+     "q95": 0.02594,
+     "observed": -0.0379,
+     "p": 0.95122
+    }
+   }
+  },
+  "b-domain": {
+   "species": {
+    "N": 40,
+    "mv": {
+     "mean": 0.14354,
+     "q95": 0.16049,
+     "observed": 0.24651,
+     "p": 0.02439
+    },
+    "cmp": {
+     "mean": 0.15677,
+     "q95": 0.17238,
+     "observed": 0.21199,
+     "p": 0.02439
+    },
+    "gain": {
+     "mean": -0.01323,
+     "q95": 0.01159,
+     "observed": 0.03452,
+     "p": 0.02439
+    }
+   },
+   "genus": {
+    "N": 40,
+    "mv": {
+     "mean": 0.31855,
+     "q95": 0.33312,
+     "observed": 0.34133,
+     "p": 0.02439
+    },
+    "cmp": {
+     "mean": 0.37905,
+     "q95": 0.40113,
+     "observed": 0.398,
+     "p": 0.09756
+    },
+    "gain": {
+     "mean": -0.0605,
+     "q95": -0.03923,
+     "observed": -0.05667,
+     "p": 0.43902
+    }
+   }
+  }
+ },
+ "schemes": {
+  "a-site": {
+   "rows": 6089,
+   "groups": [
+    "Abuzz phone-comparison lab (unnamed)",
+    "Auburn University",
+    "CDC insect cultures, Atlanta",
+    "Ifakara",
+    "LSTMH Culture cages, London",
+    "Oxford Zoology",
+    "San Mateo County MVCD",
+    "UC Davis",
+    "USAMRU-K",
+    "field site near Pu Teuy Village",
+    "unknown (HumBug)"
+   ],
+   "recordings": 1796
+  },
+  "b-domain": {
+   "rows": 8894,
+   "groups": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5"
+   ],
+   "recordings": 5
+  },
+  "c-device": {
+   "rows": 6084,
+   "groups": [
+    "Alcatel",
+    "Alcatel 4009X",
+    "Alcatel 4015X",
+    "Huawei866C",
+    "Nexus",
+    "Nokia5235",
+    "Nokia6555B",
+    "T209",
+    "Telinga",
+    "Xperia",
+    "iPhone4C",
+    "iPhone4S",
+    "iPhone6",
+    "itel A16",
+    "olympus",
+    "tascam"
+   ],
+   "recordings": 1795
+  },
+  "a2-site-multi": {
+   "rows": 5146,
+   "groups": [
+    "Abuzz phone-comparison lab (unnamed)",
+    "CDC insect cultures, Atlanta",
+    "Ifakara",
+    "LSTMH Culture cages, London",
+    "San Mateo County MVCD",
+    "field site near Pu Teuy Village"
+   ],
+   "recordings": 1589
+  },
+  "c2-device-multi": {
+   "rows": 4113,
+   "groups": [
+    "Alcatel 4009X",
+    "Huawei866C",
+    "Nexus",
+    "Nokia5235",
+    "Nokia6555B",
+    "T209",
+    "Xperia",
+    "iPhone4S",
+    "iPhone6",
+    "olympus",
+    "tascam"
+   ],
+   "recordings": 1182
+  },
+  "sex-ifakara": {
+   "rows": 1370,
+   "groups": 880,
+   "recordings": 880
+  },
+  "sex-all": {
+   "rows": 1735,
+   "groups": 1086,
+   "recordings": 1086
+  },
+  "shortcut-a": {
+   "rows": 6089,
+   "groups": 1796,
+   "recordings": 1796
+  },
+  "shortcut-b": {
+   "rows": 8894,
+   "groups": 8894,
+   "recordings": 5
+  }
+ },
+ "criterion": {
+  "levels": {
+   "species": {
+    "perScheme": {
+     "a-site": false,
+     "b-domain": false
+    },
+    "both": false
+   },
+   "genus": {
+    "perScheme": {
+     "a-site": false,
+     "b-domain": false
+    },
+    "both": false
+   }
+  },
+  "beatsF0Only": false
+ },
+ "seconds": 6375,
+ "command": "python -I tools/real/mv_eval.py --table <table> --json tools/real/results/multivariate-summary.json"
+}
