@@ -46,7 +46,7 @@ phone instead of the mosquito.
 ## 2. Data
 
 All audio is read locally from `/home/user/mosquito-real-data` and never
-committed; nothing under `farmsense/` is used. Items, labels and group keys
+committed; nothing from the privately shared test data is used. Items, labels and group keys
 come from `tools/real/benchmark-data.js` (Part C) through
 `tools/real/mv-benchmark.js`.
 
