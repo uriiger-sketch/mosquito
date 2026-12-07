@@ -277,7 +277,9 @@ jobs:
             --data '{"species":"culex","confidence":0.9,"frequency":450,"deviceId":"ci","eventId":"ci-1"}' \
             http://127.0.0.1:8080/detection)
           echo "$resp"
-          echo "$resp" | python3 -c "import json, sys; r = json.load(sys.stdin); assert r['received'] and r['detection_id'] == 2, r"
+          # Acknowledged now; its public id exists only once its hour is released
+          # (PUBLIC_TIME_STEP), so the answer carries none yet.
+          echo "$resp" | python3 -c "import json, sys; r = json.load(sys.stdin); assert r['received'] and r['detection_id'] is None, r"
 
       - name: Docker HEALTHCHECK reports healthy
         run: |
