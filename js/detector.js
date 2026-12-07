@@ -117,9 +117,10 @@ const MN_DSP = {
   F_LO: 262,              // f0 search band: Toxorhynchites (290 Hz) −0.8σ with its widened spread
                           // (docs/CATALOGUE.md §4; was −1.4σ; not re-examined) …
   F_HI: 900,              // … Ae. japonicus (730 Hz) +1.6σ with its widened spread (was +2.6σ).
-                          // 1100 Hz met its pre-stated rule but makes a constant-level 500 Hz
-                          // tone a detection (tests/detector-p1.test.js): not adopted
-                          // (docs/CATALOGUE.md §7).
+                          // 1100 Hz met its pre-stated rule but made a constant-level 500 Hz
+                          // tone a detection: not adopted. The cause, an onset frame read as
+                          // modulation, affected 900 Hz too and is fixed (STEADY_EDGE); 1100 Hz
+                          // keeps a second-harmonic burst route (docs/CATALOGUE.md §7.1).
   TRACK_MEMORY_S: 1.28,   // CUSUM forgetting time (λ = 0.93 per 92.9 ms frame at 44.1 kHz)
   NOISE_TAU_S: 9.3,       // per-bin noise floor time constant for noise-like bins
   STRONG_RISE_PER_S: 0.04,// max fractional floor rise per second under a strong line (absorbs a
@@ -191,6 +192,8 @@ const MN_PL = {
   Z_MOD: 2.0,                // modulation significance needed (pitch OR level) before voting
   STEADY_MIN_SNR: 8,         // in-bin SNR a frame needs to enter the modulation/steadiness test
   STEADY_MIN_N: 8,           // … and how many such frames the test needs
+  STEADY_EDGE: 2,            // "too steady" is also judged without this many frames at each end of
+                             // a run (windows straddling a sound's start or end read low: _steadiness)
   // ── Burst accumulation (real recordings: flight is audible in short bursts) ──
   // Real phone recordings of mosquitoes (HumBug/MozzBNN: CDC cultures, Ifakara,
   // DRC) show audible flight in EPISODES of median 0.1–0.4 s (90th pct ≈ 0.4–1.5 s),
@@ -871,21 +874,32 @@ class MosquitoClassifier {
     //   pitch  σ_f ≈ 0.47·binHz/√SNR  (measured, parabolic interpolation)
     //   level  σ_L ≈ 4.34·√(2/SNR) dB
     // o.minSnr/o.minN: steadiness gating for the burst path's model features;
+    // o.edge: run-edge frames (see _steadiness) — 0 on the burst path, whose
+    // learned model was fitted on features that keep them (tools/real/collect.js);
     // o.dry: evaluate only — no sticky machine flag, no notch (side effects).
     const st = this._steadiness(t.hist, o.minSnr, o.minN);
     if (st) Object.assign(f, st);
+    // "Steadier than any flying insect" is also judged on the frames clear of
+    // the ends of each run, so a partly filled onset window cannot hide a held
+    // tone; the evidence FOR flight modulation (below) keeps every frame, so
+    // this can only add rejections (docs/CATALOGUE.md §7).
+    const edge = o.edge ?? P.STEADY_EDGE;
+    const sts = [st, edge > 0 && st ? this._steadiness(t.hist, o.minSnr, o.minN, edge) : null].filter(Boolean);
     if (t.machine) fails.push('machine:sticky');
-    else if (st) {
-      const steadyPitch = st.ubf < P.STEADY_PITCH;
-      if (steadyPitch && st.ubl < P.STEADY_LEVEL_MACHINE) {
+    else if (sts.length) {
+      const steadyPitch = (s) => s.ubf < P.STEADY_PITCH;
+      const mach = sts.find(s => steadyPitch(s) && s.ubl < P.STEADY_LEVEL_MACHINE);
+      if (mach) {
         if (!o.dry) {
           t.machine = true;                       // confidently steady: a machine for good
           this.ff.notch(t.k, 10);
         }
-        fails.push(`machine:${(st.ubf * 1e4).toFixed(1)}bp,${st.ubl.toFixed(2)}dB`);
+        fails.push(`machine:${(mach.ubf * 1e4).toFixed(1)}bp,${mach.ubl.toFixed(2)}dB`);
       }
-      if (steadyPitch && st.slope < P.DECAY_DB_S) fails.push(`machine-decay:${st.slope.toFixed(0)}dB/s`);
-      if (st.ubl < P.STEADY_LEVEL) fails.push(`machine-level:${st.ubl.toFixed(2)}dB`);
+      const dec = sts.find(s => steadyPitch(s) && s.slope < P.DECAY_DB_S);
+      if (dec) fails.push(`machine-decay:${dec.slope.toFixed(0)}dB/s`);
+      const lev = sts.find(s => s.ubl < P.STEADY_LEVEL);
+      if (lev) fails.push(`machine-level:${lev.ubl.toFixed(2)}dB`);
     }
     // Positive evidence of flight modulation is required before voting.
     if (!st || (st.zf < P.Z_MOD && st.zl < P.Z_MOD)) fails.push(`steady:${st ? Math.max(st.zf, st.zl).toFixed(1) : 'n/a'}`);
@@ -900,13 +914,28 @@ class MosquitoClassifier {
   //   var(f)  ≈ binHz²·(0.5/snr + 3/snr²)        var(level) ≈ 62/(snr + 3) dB²
   // z  = (Σr² − E₀[Σr²]) / √(2Σσ⁴): significance of modulation (H0: steady)
   // ub = one-sided upper bound (≈97.5 %) on the modulation s.d.
-  _steadiness(hist, minSnr = this.cfg.STEADY_MIN_SNR, minN = this.cfg.STEADY_MIN_N) {
+  // edge: frames left out at each end of every run of frames that enter the
+  // test (live, in-bin SNR ≥ minSnr). A window of N samples moved by N/2 holds
+  // a sound that starts (or stops) inside it for only part of its length, so
+  // up to two frames where a sound rises out of (or sinks into) the noise read
+  // up to tens of dB low: a ramp, not flight modulation. Kept in, one such
+  // onset frame made a constant-level tone look level-modulated (ub above
+  // STEADY_LEVEL, z far above Z_MOD) for the 4 s it stayed in the history:
+  // long enough to lock (docs/CATALOGUE.md §7).
+  _steadiness(hist, minSnr = this.cfg.STEADY_MIN_SNR, minN = this.cfg.STEADY_MIN_N, edge = 0) {
     const xs = [], lf = [], lv = [], vf = [], vl = [];
+    const snrOf = (h) => (h ? h.s1 / (h.n1 + 1e-30) : 0);
+    let runStart = -1;
     for (let i = 0; i < hist.length; i++) {
-      const h = hist[i];
-      if (!h) continue;
-      const snr = h.s1 / (h.n1 + 1e-30);
-      if (snr < minSnr) continue;                  // below ≈ 8 the f0 estimate has outliers (not Gaussian)
+      const h = hist[i], snr = snrOf(h);
+      if (!h || snr < minSnr) { runStart = -1; continue; }   // below ≈ 8 the f0 estimate has outliers (not Gaussian)
+      if (runStart < 0) runStart = i;
+      if (edge > 0) {
+        if (i - runStart < edge) continue;                   // a run's first frames
+        let j = i + 1;
+        while (j < hist.length && j - i <= edge && hist[j] && snrOf(hist[j]) >= minSnr) j++;
+        if (j < hist.length && j - i <= edge) continue;      // last frames of a run that ended
+      }
       xs.push(i); lf.push(Math.log(h.f)); lv.push(h.lv);
       vf.push((this.binHz / h.f) ** 2 * (0.5 / snr + 3 / (snr * snr))); vl.push(62 / (snr + 3));
     }
@@ -981,7 +1010,7 @@ class MosquitoClassifier {
       // Burst path: score each sufficiently strong short track once.
       if (this.cfg.BURST_K > 0 && !calibrating && !gated && !t.burst && res.reason !== 'harmonic' &&
           t.age >= this.BURST_MIN_AGE && t.T >= this.ff.TAU) {
-        const pb = this._plausibility(t, { minSnr: this.cfg.BURST_MIN_SNR, minN: this.cfg.BURST_MIN_N, dry: true });
+        const pb = this._plausibility(t, { minSnr: this.cfg.BURST_MIN_SNR, minN: this.cfg.BURST_MIN_N, edge: 0, dry: true });
         const h = t.hist[t.hist.length - 1], fNow = h ? h.f : f0;
         // Intermittency (decided once, when the track first becomes eligible): a
         // burst is a NEW episode only if no other strong track held this pitch in

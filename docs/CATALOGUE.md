@@ -361,13 +361,68 @@ only if"), and the repository's own tests are a standing gate: at 1100 Hz,
 `tests/detector-p1.test.js` fails — a constant-level, non-flying 500 Hz tone
 with slow pitch wander, which the detector must reject, becomes a detection
 (32 frames, confidence 0.98; at 900 Hz none). None of the four criteria
-contains such a tone. **F_HI stays 900 Hz.** Why the upper edge changes the
-handling of a 500 Hz tone was not investigated (a plausible route: its second
-harmonic, 1000 Hz, now lies inside the search band); that, not the band, is
-what a future attempt has to fix first. With the refit spreads, 900 Hz sits
-at +1.6σ of *Ae. japonicus* (was +2.6σ) and below most male centres of the
-*Aedes* entries (806–922 Hz; *Ae. japonicus* 1,168 Hz), so some females and
-many males of the fastest species are outside the band.
+contains such a tone. **F_HI stays 900 Hz.** With the refit spreads, 900 Hz
+sits at +1.6σ of *Ae. japonicus* (was +2.6σ) and below most male centres of
+the *Aedes* entries (806–922 Hz; *Ae. japonicus* 1,168 Hz), so some females
+and many males of the fastest species are outside the band.
+
+### 7.1 Why 1100 Hz made the 500 Hz tone a detection: an onset frame, not the band
+
+Investigated afterwards, with the engine of this section. The test tone has
+a constant level and a pitch that wanders ±4 Hz at 0.6 Hz, so its pitch is
+not "steady"; the one rule that rejects it is level steadiness (the level's
+modulation bound `ubl` below `STEADY_LEVEL` = 0.3 dB: "steadier than any
+flying insect").
+
+- **The detection was the 500 Hz track itself** (f0 501 Hz, lock path), not
+  its second harmonic and not a frequency near the band edge.
+- **At 1100 Hz** that track was born on the tone's first analysis frame
+  (5.11 s), whose 8192-sample window held the tone for only 58 % of its
+  length and read 2.1 dB low. With that frame in the track's 4-s history the
+  level bound was 0.38–0.57 dB and the level-modulation significance 22–30
+  (`Z_MOD` = 2): the onset ramp read as flight modulation. The track voted,
+  locked at 7.5 s, and was rejected (`machine-level`) at 9.1 s, the frame at
+  which the onset frame left the 4-s history.
+- **At 900 Hz** noise peaks held all four track slots when the tone began;
+  its track was born 0.6 s later, never held the onset frame, and its first
+  eight frames marked it a machine (pitch bound 5.7 × 10⁻⁴ < 6 × 10⁻⁴, level
+  0.10 dB).
+- So the band edge mattered only by changing which noise peaks occupied the
+  track slots, hence when the tone's track was born. **The same failure
+  happens at 900 Hz**: the same tone with 12 noise seeds × 4 onsets (5, 5.3,
+  6.2, 7.1 s) was detected in 8 of 48 runs at 900 Hz (10 of 48 at 1100 Hz).
+  The regression test had passed by luck.
+
+**Fix** (`MosquitoClassifier._steadiness`, `STEADY_EDGE` = 2). A window of N
+samples moved by N/2 holds a sound that starts or stops inside it in at most
+two frames, which read low by up to tens of dB (2–20 dB here). The rejections
+"steadier than any flying insect" (`machine`, `machine-decay`,
+`machine-level`) are now also judged with the first and last two frames of
+every run of test frames (in-bin SNR ≥ 8) left out. The evidence *for*
+modulation still uses every frame, so the change can only add rejections; the
+burst path's model features are unchanged (the model was fitted on them).
+Leaving the edge frames out of the whole test instead was tried first and
+rejected: weak tones cross the SNR-8 gate often, so their runs are short and
+almost nothing was left (synthetic SNR50 −19.7 → −14.7 dB).
+
+| | before the fix | after |
+|---|---|---|
+| constant 500 Hz tone, 48 runs, F_HI 900 Hz | 8 detected | **0** |
+| the same, F_HI 1100 Hz | 10 detected | 2 (below) |
+| `eval:quick` (test seeds) | SNR50 −19.7 dB, pDetectLoud 1, 5 FA events | identical (all detection metrics and locked frames) |
+| synthetic dev seeds (`eval.js --quick --split dev`) | SNR50 −20.1 dB | identical |
+| `bench:quick` | — | identical output |
+
+`tests/detector-p1.test.js` now runs the eight failing (seed, onset) cases
+and checks the steadiness statistic on a constructed history.
+
+**What remains at 1100 Hz** is a second, separate route: in 2 of the 48 runs a
+*burst* detection at ≈ 1036 Hz, 30 s after the onset, from short tracks in the
+neighbourhood of the tone's second harmonic (1000 Hz, inside an 1100 Hz band)
+that the harmonic test (a simultaneous track at 2.00 ± 0.05 × f) does not
+catch. At 900 Hz no constant tone at 380, 400 or 430 Hz (second harmonic in
+the band) produced it in 96 runs. A future attempt to raise F_HI has to deal
+with this first.
 
 ## 8. The synthetic regression gate (`npm run eval:quick`)
 

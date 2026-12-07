@@ -39,7 +39,9 @@ const SR = 44100, N = H.N, HOP = H.HOP, BIN = SR / N, BINS = 1120;
 const eng = H.loadEngine();
 // Modulation measurable on quiet insects; tracks eligible from MIN_TRACK_S
 // (override with --min-age) so sub-second flight bursts are represented.
-let COLLECT_CFG = { STEADY_MIN_SNR: 4, STEADY_MIN_N: 5 };
+// The steadiness gating is the burst path's (js/detector.js: BURST_MIN_SNR,
+// BURST_MIN_N, run-edge frames kept), whose features the model scores.
+let COLLECT_CFG = { STEADY_MIN_SNR: 4, STEADY_MIN_N: 5, STEADY_EDGE: 0 };
 
 function makeClf(loc) {
   const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
