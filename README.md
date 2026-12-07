@@ -174,6 +174,12 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   do that; `npm run eval:quick` now checks it.
 - The synthetic figures above are an upper bound; real-world performance must be
   re-measured on phone recordings of free-flying mosquitoes in bedrooms.
+- Not yet measured on phones: battery use overnight, how often a normal
+  bedroom reads "Noisy", and the distance at which a real mosquito is heard.
+  Station mode's end-of-night summary measures the first two on the phone
+  (battery where the browser can tell; Chromium, not Safari or Firefox), and
+  its **Copy summary** text (counts per hour, no detection times, no place)
+  is meant to be collected from field tests.
 - Known weak spots: hummed notes, pop-music pads, AC units, traffic and small
   fans still produce false alarms (church bells and snoring occasionally, in
   ESC-50); at the default level a run of syllables near one pitch can add up
