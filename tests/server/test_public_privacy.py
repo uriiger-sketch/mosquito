@@ -5,8 +5,9 @@ the rest.
   P1 (a) time to the UTC hour, no conf_updated; (b) a row is public only once
      the hour it arrived in has ended (one watermark for /log, /log.txt and
      /hotspots); (c) a presence square is public only once
-     PRESENCE_MIN_INSTALLS installs were heard there within
-     PRESENCE_WINDOW_DAYS, and its rows show no point below that.
+     PRESENCE_MIN_INSTALLS installs and as many networks were heard there
+     within PRESENCE_WINDOW_DAYS, and a row shows its point only if its
+     square was public when the row was released (never later).
   P2 (a) a per-row pseudonym for presence rows; (b) appVersion as major.minor.
   P3 RETENTION_DAYS: old rows lose their device hash and eventId, keep their
      public form.
@@ -199,99 +200,161 @@ def test_a_state_file_without_a_watermark_publishes_what_the_log_holds(harness):
     assert srv2.public_watermark[0] == 1 and len(rows(srv2.app.test_client())) == 1
 
 
-# ── P1 (c): k installs per presence square ────────────────────────────────────
+# ── P1 (c): k installs and k networks per presence square ─────────────────────
+def net(i):
+    """Headers that put a request on network i (its own /24)."""
+    return {'X-Forwarded-For': f'203.0.{i}.7'}
+
+
 def test_a_presence_square_needs_k_installs_and_its_rows_their_point(harness):
     srv, c, clock = boot(harness, PRESENCE_MIN_INSTALLS=None)       # the default: 3
     assert srv.PRESENCE_MIN_INSTALLS == 3
-    for dev in ('a', 'a', 'b'):                                     # one install twice: still 2
+    for dev, n in (('a', 1), ('a', 2), ('b', 3)):                    # one install twice: still 2
         clock.t += 120
-        ok(post(c, '/detection', presence(dev, clock.t)))
+        ok(post(c, '/detection', presence(dev, clock.t), **net(n)))
     hs = c.get('/hotspots').get_json()
     assert hs['presence'] == [] and hs['presence_total'] == 3 and hs['presence_min_installs'] == 3
     r = rows(c)
     assert len(r) == 3 and all(x['lat'] is None and x['lng'] is None for x in r)   # counted, not placed
     assert '#1  |  device: ' in log_txt_body(c) and 'n/a, n/a' in log_txt_body(c)
     clock.t += 120
-    ok(post(c, '/detection', presence('c', clock.t)))
+    ok(post(c, '/detection', presence('c', clock.t), **net(4)))
     hs = c.get('/hotspots').get_json()
-    assert [(p['lat'], p['lng'], p['total']) for p in hs['presence']] == [(7.37, 2.61, 4)]
-    assert all((x['lat'], x['lng']) == (7.37, 2.61) for x in rows(c))              # the map fills in
+    # Public now — with the row that made it so, the only one shown at it and
+    # counted on the map: the rows released below k never get their point.
+    assert [(p['lat'], p['lng'], p['total']) for p in hs['presence']] == [(7.37, 2.61, 1)]
+    assert [(x['lat'], x['lng']) for x in rows(c)] == [(7.37, 2.61)] + [(None, None)] * 3
     assert set(hs['presence'][0]) == {'key', 'lat', 'lng', 'total'}               # no installs listed
+    clock.t += 120
+    ok(post(c, '/detection', presence('a', clock.t), **net(1)))      # rows from now on: placed
+    assert mapped(c) == 2 and sum(x['lat'] is not None for x in rows(c)) == 2
     # Species rows are not subject to it.
     ok(post(c, '/detection', detection(deviceId='s')))
     assert rows(c, 'level=species')[0]['lat'] is not None
 
 
+def test_installs_on_one_network_open_no_square(harness):
+    """Device ids are free; networks are not. k installs from one /24 (IPv6:
+    one /48) are one network: the square stays hidden however many ids."""
+    srv, c, clock = boot(harness, PRESENCE_MIN_INSTALLS='3')
+    for i in range(6):
+        clock.t += 120
+        ok(post(c, '/detection', presence(f'v4-{i}', clock.t), **{'X-Forwarded-For': f'198.51.100.{i + 1}'}))
+        ok(post(c, '/detection', presence(f'v6-{i}', clock.t, lat=40.0, lng=40.0),
+                **{'X-Forwarded-For': f'2001:db8:7:{i:x}00::1'}))       # a new /64 each time
+    assert c.get('/hotspots').get_json()['presence'] == []
+    assert all(x['lat'] is None for x in rows(c, 'level=presence&limit=100'))
+    assert {len(cell['nets']) for cell in srv.presence_cells.values()} == {1}
+    assert {len(cell['devs']) for cell in srv.presence_cells.values()} == {3}
+    # Two more networks: public, and only from then on are rows placed.
+    ok(post(c, '/detection', presence('x', clock.t + 120), **net(1)))
+    assert c.get('/hotspots').get_json()['presence'] == []
+    ok(post(c, '/detection', presence('y', clock.t + 240), **net(2)))
+    assert [(p['lat'], p['total']) for p in c.get('/hotspots').get_json()['presence']] == [(7.37, 1)]
+    # A row from an address the network cannot be read from counts for no network.
+    assert srv._net_tag('unknown') is None and srv._net_tag('2001:db8::/64') == srv._net_tag('2001:db8::1/64')
+    # The network tags are private: never in a public answer, never an address in the state.
+    srv._flush_once()
+    state = open(harness.state_path).read()
+    assert '198.51.100' not in state and '203.0.' not in state and '2001:db8' not in state
+    tags = {t for cell in srv.presence_cells.values() for t in cell['nets']}
+    public = (c.get('/log?limit=100').get_data(as_text=True) + c.get('/hotspots').get_data(as_text=True)
+              + log_txt_body(c, 'limit=100') + c.get('/health').get_data(as_text=True))
+    assert tags and not any(t in public for t in tags)
+    assert all('net' not in x for x in rows(c, 'limit=100'))
+
+
 def test_a_square_falls_below_k_when_its_installs_age_out_of_the_window(harness):
     srv, c, clock = boot(harness, PRESENCE_MIN_INSTALLS='3', PRESENCE_WINDOW_DAYS='30')
-    for dev in 'abc':
+    for i, dev in enumerate('abc'):
         clock.t += 120
-        ok(post(c, '/detection', presence(dev, clock.t)))
-    assert mapped(c) == 3
+        ok(post(c, '/detection', presence(dev, clock.t), **net(i)))
+    assert mapped(c) == 1
     clock.t += 29 * 86400
-    assert mapped(c) == 3
-    ok(post(c, '/detection', presence('a', clock.t)))              # a and b … c is the oldest now
-    ok(post(c, '/detection', presence('b', clock.t + 70)))
+    assert mapped(c) == 1
+    ok(post(c, '/detection', presence('a', clock.t), **net(0)))    # a and b … c is the oldest now
+    ok(post(c, '/detection', presence('b', clock.t + 70), **net(1)))
+    assert mapped(c) == 3                                          # released while public: placed
     clock.t += 2 * 86400                                           # c heard 31 days ago
     assert c.get('/hotspots').get_json()['presence'] == []
     assert all(x['lat'] is None for x in rows(c))
-    ok(post(c, '/detection', presence('d', clock.t)))              # a new install: 3 within 30 days
-    assert mapped(c) == 6 and all(x['lat'] == 7.37 for x in rows(c))
+    ok(post(c, '/detection', presence('d', clock.t), **net(3)))   # a new install: 3 within 30 days
+    assert mapped(c) == 4
+    assert [x['lat'] for x in rows(c)] == [7.37] * 4 + [None] * 2  # the first two: never
 
 
 def test_the_installs_of_a_square_survive_a_restart_and_a_change_of_k(harness):
     srv, c, clock = boot(harness, PRESENCE_MIN_INSTALLS='3')
     clock.t = _time.time()
-    for dev in 'abcd':
-        ok(post(c, '/detection', presence(dev, clock.t)))
+    for i, dev in enumerate('abcd'):
+        ok(post(c, '/detection', presence(dev, clock.t), **net(i)))
     srv._shutdown()
     st = json.load(open(harness.state_path))
-    assert st['presence_cells_v'] == 2
+    assert st['presence_cells_v'] == 3
     (cell,) = st['presence_cells'].values()
-    assert len(cell['devs']) == 3 and cell['total'] == 4          # the 3 most recent installs only
+    assert len(cell['devs']) == 3 and len(cell['nets']) == 4      # the 3 most recent installs only
+    assert cell['total'] == 2                                      # c's and d's rows: shown
     assert not any(h in json.dumps(st) for h in {e['device'] for e in harness.log_lines()})
     srv2 = harness.start(PRESENCE_MIN_INSTALLS='3')
-    assert mapped(srv2.app.test_client()) == 4
+    assert mapped(srv2.app.test_client()) == 2
     srv3 = harness.restart(srv2, PRESENCE_MIN_INSTALLS='4')       # stricter now: hidden
     assert srv3.app.test_client().get('/hotspots').get_json()['presence'] == []
-    srv4 = harness.restart(srv3, PRESENCE_MIN_INSTALLS='2')
-    assert mapped(srv4.app.test_client()) == 4
+    assert all(x['lat'] is None for x in rows(srv3.app.test_client()))
+    srv4 = harness.restart(srv3, PRESENCE_MIN_INSTALLS='2')       # laxer: b's row stays as released
+    assert mapped(srv4.app.test_client()) == 2
+    assert sum(x['lat'] is not None for x in rows(srv4.app.test_client())) == 2
 
 
 def test_a_3_3_0_state_file_is_recounted_with_its_installs(harness):
     """Squares saved by 3.3.0 (no 'presence_cells_v') say nothing about their
-    installs: they are recounted from the log, with the threshold."""
+    installs: they are recounted from the log, with the threshold — and each
+    row keeps the point it was released with (the log's release records)."""
     srv, c, clock = boot(harness, PRESENCE_MIN_INSTALLS='3')
     now = _time.time()
-    for dev in 'ab':
-        ok(post(c, '/detection', presence(dev, now)))
-    ok(post(c, '/detection', presence('c', now, lat=40.0, lng=40.0)))
+    for i, dev in enumerate('ab'):
+        ok(post(c, '/detection', presence(dev, now), **net(i)))
+    ok(post(c, '/detection', presence('c', now, lat=40.0, lng=40.0), **net(2)))
     srv._shutdown()
     st = json.load(open(harness.state_path))
     st.pop('presence_cells_v')
     for v in st['presence_cells'].values():
-        v.pop('devs'), v.pop('pub')
+        v.pop('devs'), v.pop('nets'), v.pop('pub')
     json.dump(st, open(harness.state_path, 'w'))
     srv2 = harness.start(PRESENCE_MIN_INSTALLS='2')
     c2 = srv2.app.test_client()
-    assert [(p['lat'], p['total']) for p in c2.get('/hotspots').get_json()['presence']] == [(7.37, 2)]
     assert sorted(len(v['devs']) for v in srv2.presence_cells.values()) == [1, 2]
+    assert sorted(len(v['nets']) for v in srv2.presence_cells.values()) == [1, 2]
+    # Public now (2 installs, 2 networks), but its rows were released below k.
+    assert c2.get('/hotspots').get_json()['presence'] == []
+    assert all(x['lat'] is None for x in rows(c2))
+    ok(post(c2, '/detection', presence('a', now + 120), **net(0)))
+    assert [(p['lat'], p['total']) for p in c2.get('/hotspots').get_json()['presence']] == [(7.37, 1)]
 
 
 def test_a_new_pseudonym_secret_recounts_the_installs_of_each_square(harness):
-    """Install tags are keyed: after a key change the old tags would count each
-    install a second time towards the threshold, so the squares are recounted."""
+    """Install and network tags are keyed: after a key change the old tags
+    would count each install (each network) a second time towards the
+    threshold, so the squares are recounted — and the network tags stored on
+    the rows, made with the old key, count for no network."""
     srv, c, clock = boot(harness, PRESENCE_MIN_INSTALLS='3')
     now = _time.time()
-    for dev in 'ab':
-        ok(post(c, '/detection', presence(dev, now)))
+    for i, dev in enumerate('ab'):
+        ok(post(c, '/detection', presence(dev, now), **net(i)))
+    old = srv._net_tag('203.0.0.7')
     srv._shutdown()
     srv2 = harness.start(PRESENCE_MIN_INSTALLS='3', PSEUDONYM_SECRET='another-test-secret')
     c2 = srv2.app.test_client()
-    ok(post(c2, '/detection', presence('a', now + 60)))           # a, under its new tag
+    assert srv2._net_tag('203.0.0.7') != old and srv2._logged_net({'net': old}) is None
+    ok(post(c2, '/detection', presence('a', now + 60), **net(0)))  # a, under its new tags
     assert c2.get('/hotspots').get_json()['presence'] == []       # still 2 installs, not 3
-    ok(post(c2, '/detection', presence('c', now + 120)))
-    assert mapped(c2) == 4
+    ok(post(c2, '/detection', presence('c', now + 120), **net(2)))
+    assert c2.get('/hotspots').get_json()['presence'] == []       # 3 installs, 2 networks, not 4
+    ok(post(c2, '/detection', presence('b', now + 180), **net(1)))
+    assert mapped(c2) == 1                                        # b's row: placed; c's: never
+    srv2._shutdown()
+    srv3 = harness.start(PRESENCE_MIN_INSTALLS='3', PSEUDONYM_SECRET='another-test-secret')
+    (cell,) = srv3.presence_cells.values()                        # a state of this key: kept
+    assert len(cell['nets']) == 3 and all(t.startswith(srv3._NET_KEY_ID) for t in cell['nets'])
 
 
 # ── P2: pseudonyms and app version ────────────────────────────────────────────

@@ -1,8 +1,9 @@
 """The presence map under abuse, and across versions (3.3.x server review).
 
-  S1 /hotspots publishes at most PRESENCE_PUBLIC_MAX squares (the busiest);
-     one address can open only so many NEW squares ('ip:pcell'): further rows
-     are stored, acknowledged and counted, but not mapped.
+  S1 /hotspots publishes at most PRESENCE_PUBLIC_MAX squares (those heard
+     from the most networks, then the busiest); one address can open only so
+     many NEW squares ('ip:pcell'): further rows are stored, acknowledged and
+     counted, but not mapped.
   S2 a presence row is never refused as an 'unknown species' (the 3.3 client
      keeps such rows queued: a pre-3.3 server says that); /federated/stats
      lists the levels this server accepts.
@@ -16,7 +17,7 @@ import uuid
 import pytest
 
 from conftest import detection, post
-from test_presence import _ok, _post
+from test_presence import _ok, _post, presence
 
 
 def _pres(dev, lat, lng, **over):
@@ -40,6 +41,26 @@ def test_hotspots_publishes_only_the_busiest_presence_squares(harness):
     assert hs['presence'][0]['total'] == 3 and hs['presence'][0]['lat'] == 32.08   # busiest first
     # Among equals, the most recently heard squares are kept.
     assert {p['lat'] for p in hs['presence'][1:]} == {round(-50 + i * 0.1, 2) for i in range(51, 150)}
+
+
+def test_squares_heard_from_more_networks_are_kept_first(harness):
+    """A flood from a few networks — busier squares, as many rows as it
+    likes — no longer pushes the real squares (fewer rows, more networks)
+    off the map."""
+    srv = harness.start(PRESENCE_PUBLIC_MAX='100', PRESENCE_MIN_INSTALLS='2')
+    c = srv.app.test_client()
+    for s in range(5):                                   # real squares: 3 phones on 3 networks
+        for i in range(3):
+            _ok(post(c, '/detection', _pres(f'real{s}-{i}', 10.0 + s, 10.0),
+                     **{'X-Forwarded-For': f'203.0.{s * 3 + i}.1'}))
+    for s in range(150):                                 # spam: 2 networks, 6 rows per square
+        for i in range(6):
+            _ok(post(c, '/detection', _pres(f'spam{s}-{i}', -50 + s * 0.1, 20.0),
+                     **{'X-Forwarded-For': f'198.51.{i % 2}.1'}))
+    hs = c.get('/hotspots').get_json()
+    assert len(hs['presence']) == 100
+    assert [(p['lng'], p['total']) for p in hs['presence'][:5]] == [(10.0, 2)] * 5
+    assert {p['lng'] for p in hs['presence'][5:]} == {20.0} and hs['presence'][5]['total'] == 5
 
 
 def test_one_address_cannot_open_unbounded_presence_squares(harness):
@@ -89,13 +110,15 @@ def test_an_ipv6_subscriber_prefix_shares_one_square_budget(harness):
 def test_a_flood_of_one_install_squares_does_not_evict_public_squares(harness):
     srv = harness.start(PRESENCE_MIN_INSTALLS='3', DETECTION_CELLS_MAX='100')
     c = srv.app.test_client()
-    for i in range(3):
-        _ok(post(c, '/detection', _pres(f'real{i}', 32.08, 34.79)))
+    for i in range(3):                     # three phones on three networks
+        _ok(post(c, '/detection', _pres(f'real{i}', 32.08, 34.79), **{'X-Forwarded-For': f'203.0.{i}.9'}))
     for i in range(400):
         _ok(post(c, '/detection', _pres(f'spam{i}', -50 + i * 0.1, 10.0)))
     assert len(srv.presence_cells) == 100
     hs = c.get('/hotspots').get_json()
-    assert [(p['lat'], p['total']) for p in hs['presence']] == [(32.08, 3)]
+    # The square went public with the third phone's row: only that row is
+    # shown at it, so only that row counts on the map.
+    assert [(p['lat'], p['total']) for p in hs['presence']] == [(32.08, 1)]
 
 
 # ── S2: a presence row is never an 'unknown species' ─────────────────────────
@@ -131,8 +154,8 @@ def test_presence_cells_rebuilt_when_the_state_file_predates_them(harness, k):
     srv = harness.start(PRESENCE_MIN_INSTALLS=k)
     c = srv.app.test_client()
     ts = dt.datetime.now(dt.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
-    for dev in ('p1', 'p2', 'p3'):
-        _ok(_post(c, deviceId=dev, ts=ts))              # heard within the window
+    for i, dev in enumerate(('p1', 'p2', 'p3')):        # heard within the window, on three networks
+        _ok(post(c, '/detection', presence(deviceId=dev, ts=ts), **{'X-Forwarded-For': f'198.51.{i}.1'}))
     _ok(_post(c, deviceId='p4', lat=40.0, lng=40.0, ts=ts))
     srv._shutdown()
     with open(harness.state_path) as f:                 # what a pre-3.3 server saves
@@ -145,8 +168,12 @@ def test_presence_cells_rebuilt_when_the_state_file_predates_them(harness, k):
     srv2 = harness.start(PRESENCE_MIN_INSTALLS=k)
     hs = srv2.app.test_client().get('/hotspots').get_json()
     assert hs['presence_total'] == 4
-    assert sorted(p['total'] for p in hs['presence']) == ([1, 3] if k == '1' else [3])
+    # Each row is shown (and counted on the map) as it was when it was
+    # released — the log's release records say — not as the square is now:
+    # with k = 3 only the row that made the square public.
+    assert sorted(p['total'] for p in hs['presence']) == ([1, 3] if k == '1' else [1])
     # Saved on the next flush: the boot after that does not recount.
     srv2._flush_once()
     st = json.load(open(harness.state_path))
-    assert st['presence_cells_v'] == 2 and sum(v['total'] for v in st['presence_cells'].values()) == 4
+    assert st['presence_cells_v'] == 3
+    assert sum(v['total'] for v in st['presence_cells'].values()) == (4 if k == '1' else 1)

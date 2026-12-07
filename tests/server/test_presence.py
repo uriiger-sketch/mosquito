@@ -58,7 +58,7 @@ def test_presence_row_is_accepted_and_stored_without_any_taxon(client, harness, 
     row = harness.log_lines()[-1]
     assert row['level'] == 'presence'
     assert not set(TAXON) & set(row)
-    assert set(row) == {'id', 'ts', 'device', 'lat', 'lng', 'level', 'freq', 'conf', 'eid',
+    assert set(row) == {'id', 'ts', 'device', 'lat', 'lng', 'level', 'freq', 'conf', 'eid', 'net',
                         'f0', 'range', 'snr', 'appVersion', 'tempC', 'tempSource'}
     assert (row['conf'], row['freq'], row['f0'], row['range'], row['snr']) == (0.81, 455.3, 455.3, 'far', 14.2)
     assert srv.detection_log[-1] is not None and srv.detection_log[-1]['level'] == 'presence'

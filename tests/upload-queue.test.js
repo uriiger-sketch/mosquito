@@ -165,9 +165,10 @@ test('drawPresence draws at most PRESENCE_DRAW_MAX squares, the busiest, and rep
   assert.deepEqual(seen, [1, 4, 0, 1]);
 });
 
-test('the legend says the map fills in as more phones join', () => {
+test('the legend says which detections are not mapped, and never promises them for later', () => {
   const wire = html.match(/this\.mapCtrl\.onPresence {2}= \(squares, n, hidden = 0, k = 1\) => \{[\s\S]*?\n    \};/);
   assert.ok(wire, 'onPresence handler');
-  assert.match(wire[0], /more not mapped yet/);
-  assert.match(wire[0], /a square shows once \$\{k\} phones have heard mosquitoes there/);
+  assert.match(wire[0], /more not mapped`/);
+  assert.doesNotMatch(wire[0], /not mapped yet/);
+  assert.match(wire[0], /a square shows once \$\{k\} phones on \$\{k\} networks have heard mosquitoes there/);
 });

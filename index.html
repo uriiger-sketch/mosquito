@@ -1578,9 +1578,9 @@ dialog.station.dim .st-end { border-color: #1c2427; }
               <ul>
                 <li><strong>No audio is stored or sent.</strong> Sound is analysed in real time and discarded.</li>
                 <li><strong>Shared:</strong> confident detections (70% or more), at most one per minute, only with a location: “a mosquito was heard here”, with its wingbeat frequency, confidence, signal strength and near/far estimate, and the app version — no species, genus or disease, as this version names none (a version that names a species shares it too). The location is rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km. Whether a detection is shared, and everything it publishes, depends only on the sound, that coarse location and your own settings (sensitivity, species) — never your exact position or a temperature you enter. Also shared: while the app is open, a heartbeat (no location). Model updates are paused: the shared model would learn from the genus the app names, and this version names none.</li>
-                <li><strong>Published:</strong> the public map and log show a detection only once the hour it reached the server in has ended, with its time to the hour, the app version without its build number, a pseudonym of its own (so detections cannot be grouped by phone), and its location shifted again and rounded to a ~5 km square. A square appears on the map, and its detections show a location, only once at least 3 phones have heard mosquitoes there within 30 days: the map fills in as more phones join. Your own detections are always on your own map.</li>
+                <li><strong>Published:</strong> the public map and log show a detection only once the hour it reached the server in has ended, with its time to the hour, the app version without its build number, a pseudonym of its own (not one per phone), and its location shifted again and rounded to a ~5 km square. A square appears on the map only while at least 3 phones on 3 different networks have heard mosquitoes there within 30 days, and a detection shows its location only if its square was on the map when the detection was published: phones joining later never reveal where earlier detections were. Your own detections are always on your own map.</li>
                 <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never decides whether a detection is shared or changes what it says on the public map. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
-                <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash, and only for 30 days: after that a stored detection keeps no device hash, its time only to the hour and its location only as published. The public map and log never show it; until then the service's operator can see the stored detections and the locations shared with them.</li>
+                <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash, with a keyed tag of your network (never the address itself, never published) that counts how many networks heard mosquitoes in a square, and only for 30 days: after that a stored detection keeps no device hash or network tag, its time only to the hour and its location only as published. The public map and log never show it; until then the service's operator can see the stored detections and the locations shared with them.</li>
                 <li><strong>Your history stays in this browser.</strong></li>
               </ul>
             </div>
@@ -1947,7 +1947,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
     <button class="icon-btn" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div class="dlg-body">
-    <p id="geo-desc">Location is optional. It lets MosquitoNet focus on the species found in your region and place your pseudonymous detections on the public map (rounded to about 2 km and offset by up to about 1.5 km; a square shows once 3 phones have heard mosquitoes there). Detection works without it.</p>
+    <p id="geo-desc">Location is optional. It lets MosquitoNet focus on the species found in your region and place your pseudonymous detections on the public map (rounded to about 2 km and offset by up to about 1.5 km; a square shows once 3 phones on 3 different networks have heard mosquitoes there). Detection works without it.</p>
     <details class="plat" data-platform="ios">
       <summary>iPhone or iPad<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
       <ol class="steps">
@@ -3265,9 +3265,10 @@ class MapController {
   // species — counted per public grid square (the server's /hotspots
   // 'presence' bucket: each row at the shifted, rounded point /log already
   // shows for it, so this layer is no more precise than the log). The server
-  // lists a square only once `minInstalls` phones have heard mosquitoes there
-  // (presence_min_installs), so the map fills in as more phones join; this
-  // phone's own detections are drawn locally anyway (addLocalDetection). One
+  // lists a square only while `minInstalls` phones on as many networks have
+  // heard mosquitoes there (presence_min_installs), and counts in it only the
+  // rows released while it was listed (the others stay unmapped for good);
+  // this phone's own detections are drawn locally anyway (addLocalDetection). One
   // neutral colour, shade by count; no species colour, name or disease:
   // nothing here says which mosquito. Server values are checked and escaped
   // like any other; at most PRESENCE_DRAW_MAX squares, the busiest.
@@ -4703,10 +4704,10 @@ class App {
       const el = $('#lg-presence');
       if (!el) return;
       let t = squares ? `· ${n.toLocaleString()} in ${squares.toLocaleString()} square${squares === 1 ? '' : 's'}` : '· none yet';
-      // Rows heard where fewer than k phones listen are counted but not placed:
-      // the map fills in as more phones join.
-      if (hidden > 0) t += ` · ${hidden.toLocaleString()} more not mapped yet` +
-                           (k > 1 ? ` (a square shows once ${k} phones have heard mosquitoes there)` : '');
+      // Rows published while their square was below k phones (on k networks)
+      // are counted but never placed, even once the square shows.
+      if (hidden > 0) t += ` · ${hidden.toLocaleString()} more not mapped` +
+                           (k > 1 ? ` (a square shows once ${k} phones on ${k} networks have heard mosquitoes there)` : '');
       setText(el, t);
     };
     this.wireYearSlider();

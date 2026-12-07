@@ -22,7 +22,7 @@ def test_health_fields(client, srv, harness):
     h = r.get_json()
     # Fields the docs and the in-app "Test server" button rely on.
     for k in ('status', 'service', 'data_dir', 'log_file', 'python', 'writable', 'ephemeral',
-              'min_conf', 'seen_events', 'log_cap', 'active_now', 'total_detections',
+              'min_conf', 'log_cap', 'active_now', 'total_detections',
               'log_size', 'uptime_seconds'):
         assert k in h, k
     assert STATS_KEYS <= set(h)
@@ -31,10 +31,74 @@ def test_health_fields(client, srv, harness):
     assert h['data_dir'] == harness.data_dir
     # New in v13
     assert h['single_instance'] is True
-    assert isinstance(h['disk_free_mb'], int) and h['disk_free_mb'] > 0
+    assert set(h['counters']) == set(srv._PUBLIC_COUNTERS)
     assert set(h['counters']) >= {'rejected_detections', 'rate_limited', 'write_errors'}
     assert h['rate_limit_scale'] == 0
     assert h['client_ip'] == '127.0.0.1'
+    # Private: they move when a detection arrives (the admin view shows them).
+    for k in ('seen_events', 'last_state_save', 'disk_free_mb'):
+        assert k not in h, k
+    assert not {'presence_unmapped', 'dropped_fields', 'compacted_rows'} & set(h['counters'])
+    with srv.app.test_request_context():
+        p = srv._health_body(private=True)
+    assert isinstance(p['disk_free_mb'], int) and p['disk_free_mb'] > 0
+    assert p['seen_events'] == 0 and 'last_state_save' in p
+    assert set(p['counters']) == set(srv.counters)
+
+
+def _public_answers(c):
+    """Every public answer that carries counts, minus what moves by itself."""
+    out = {}
+    for path in ('/health', '/federated/stats', '/heartbeat?deviceId=watcher', '/federated/model',
+                 '/hotspots', '/log?limit=5000', '/log?level=presence', '/log.txt?limit=5000'):
+        r = c.get(path)
+        assert r.status_code == 200, path
+        if path.startswith('/log.txt'):
+            body = r.get_data(as_text=True).split('━' * 60 + '\n\n', 1)[1]   # header: current time
+        else:
+            body = r.get_json()
+            if isinstance(body, dict):
+                body.pop('uptime_seconds', None)
+        out[path] = body
+    return out
+
+
+def test_a_held_detection_changes_no_public_answer(harness):
+    """B1: nothing public moves when a detection arrives, until its hour is
+    released — not /health (eventIds, last state save, free disk, counters),
+    not the counts, not the device or model counters — so polling cannot
+    date it. Only uptime_seconds moves (by itself)."""
+    import datetime as dt
+    from test_public_privacy import Clock
+    srv = harness.start(PUBLIC_TIME_STEP='3600', PRESENCE_MIN_INSTALLS='3', RATE_LIMIT_SCALE='1')
+    c = srv.app.test_client()
+    t0 = dt.datetime(2026, 11, 3, 2, 10, tzinfo=dt.timezone.utc).timestamp()
+    clock = Clock(t0)
+    srv.time = clock
+    c.get('/heartbeat?deviceId=watcher')
+    srv._flush_once()
+    before = _public_answers(c)
+    # A presence row in a new square (spending the address's new-square
+    # budget), a species row with a dropped field, a retry, a conf update,
+    # and a model upload by the same install.
+    clock.t += 60
+    pres = {'eventId': 'e-pres', 'deviceId': 'p' * 32, 'confidence': 0.8, 'frequency': 455.0,
+            'lat': 7.37, 'lng': 2.6, 'level': 'presence', 'ts': '2026-11-03T02:11:00Z'}
+    for body in (pres, pres, detection(deviceId='s' * 32, snr='loud', ts='2026-11-03T02:11:00Z'),
+                 detection(deviceId='s' * 32, confidence=0.95, ts='2026-11-03T02:11:10Z')):
+        r = post(c, '/detection', body)
+        assert r.status_code == 200 and r.get_json()['received'] is True
+        assert r.get_json()['detection_id'] is None                 # no arrival-ordered id
+    assert post(c, '/federated/upload', {'deviceId': 's' * 32, 'weights': weights(0.5), 'steps': 1}).status_code == 200
+    srv._flush_once()
+    assert srv.stats['total_detections'] == 2 and srv.seen_events and srv.counters['dropped_fields'] == 1
+    assert _public_answers(c) == before
+    # Released when the hour ends: then the counts move, all at once.
+    clock.t = t0 + 3600
+    after = _public_answers(c)
+    assert after['/federated/stats']['total_detections'] == 2
+    assert after['/federated/stats']['total_uploads'] == 1
+    assert after['/health']['total_detections'] == 2
 
 
 def test_health_client_ip_follows_trusted_proxy(client):

@@ -95,6 +95,9 @@ def test_per_key_structures_are_capped(srv, client):
     srv.DETECTION_CELLS_MAX = 3
     for i in range(10):
         assert post_det(client, deviceId=f'd{i}', lat=float(i), lng=float(i)).status_code == 200
+        # The device registries are filled by heartbeats: a detection does not
+        # touch them (they are public, and must not move with one).
+        assert client.get(f'/heartbeat?deviceId=d{i}').status_code == 200
     assert len(srv.known_devices) == 5
     assert len(srv.device_registry) == 4 and srv.active_now() == 4
     assert len(srv.seen_events) == 6
