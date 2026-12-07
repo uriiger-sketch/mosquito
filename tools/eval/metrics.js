@@ -204,6 +204,26 @@ function mixtures(trials) {
   return out;
 }
 
+// Strictness order (MODES.*.order): false-alarm events on the tonal set,
+// pooled over classes, per split and level. riseAB = the largest increase
+// from level A to level B over the splits (≤ 0 means the order holds).
+function levelOrder(runs) {
+  const splits = [...new Set(runs.map(r => r.split))].sort();
+  const levels = [...new Set(runs.map(r => r.level))].sort((a, b) => a - b);
+  const events = {}, perClass = {};
+  for (const s of splits) { events[s] = {}; perClass[s] = {}; for (const l of levels) { events[s][l] = 0; perClass[s][l] = {}; } }
+  for (const r of runs) {
+    events[r.split][r.level] += r.events.length;
+    if (r.events.length) perClass[r.split][r.level][r.cls] = r.events.length;
+  }
+  const out = { classes: [...new Set(runs.map(r => r.cls))], minutes: runs.length ? runs[0].seconds / 60 : 0, splits, levels, events, perClass };
+  for (let i = 1; i < levels.length; i++) {
+    const a = levels[i - 1], b = levels[i];
+    out[`rise${a}${b}`] = Math.max(...splits.map(s => events[s][b] - events[s][a]));
+  }
+  return out;
+}
+
 function levelsSummary(trials, faRuns) {
   const out = {};
   for (const level of [...new Set(trials.map(r => r.level))].sort()) {
@@ -233,7 +253,9 @@ function aggregate(results, meta) {
     const l3fa = fa.filter(r => cls.has(r.cls) && r.run === 0).map(r => ({ ...r, level: 3, seconds: r.seconds }));
     m.levels = levelsSummary([...lv, ...l3], [...lvfa.map(r => ({ ...r })), ...l3fa]);
   }
+  const ord = T('order');
+  if (ord.length) m.levelOrder = levelOrder(ord);
   return m;
 }
 
-module.exports = { aggregate, detection, identification, falseAlarms, mixtures, confidenceCalibration, GENUS, IDS, GENERA, mapGenus };
+module.exports = { aggregate, detection, identification, falseAlarms, levelOrder, mixtures, confidenceCalibration, GENUS, IDS, GENERA, mapGenus };

@@ -2,19 +2,58 @@
 
 **Turn a phone into a mosquito detector.** MosquitoNet listens through the
 microphone for the wingbeat tone of mosquitoes (≈ 290–730 Hz plus harmonics),
-estimates which genus and species is in the room, and adds an anonymised
-detection to a global vector map (with a coarsened location, if the user allows
-location).
+and tells you when a mosquito is probably in the room. It also shows which
+catalogued species the measured wingbeat is *consistent with*, labelled
+unconfirmed: tested on recordings from other labs, the wingbeat could not tell
+the species, or even the genus, better than chance, so the app names neither
+(see [What sound can and cannot tell you](#what-sound-can-and-cannot-tell-you)).
+Confident detections are added pseudonymously to a global map (with a coarsened
+location, if the user allows location): as species where the app names one,
+otherwise as "a mosquito was heard here" with no species at all — which, in
+this version, is every detection.
 
 - Installable PWA, no app store, no account. Works offline once loaded.
 - All audio analysis runs on the device. **No audio is ever recorded or uploaded.**
-- 12 catalogued species, including the main malaria (*Anopheles*), dengue/Zika
-  (*Aedes*) and West Nile (*Culex*) vectors; location-aware species priors and
-  local names.
+- A catalogue of 12 species — the main malaria (*Anopheles*), dengue/Zika
+  (*Aedes*) and West Nile (*Culex*) vectors among them — used as hypotheses for
+  the measured wingbeat, with location-aware priors and local names; never as
+  an identification. Six are refit to public lab recordings
+  ([`docs/CATALOGUE.md`](docs/CATALOGUE.md)).
+- A screening and awareness tool, not a replacement for traps or professional
+  surveillance.
 
 Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosquito/)
 
 ---
+
+## What sound can and cannot tell you
+
+- **Presence** — whether a flying mosquito is audible — is what the app can
+  detect, and it works best with the mosquito close to the phone in a quiet
+  room. Further away, or with fans, music, TV or traffic, it misses mosquitoes
+  or raises false alarms, and other small insects (e.g. non-biting midges) can
+  sound the same.
+- **Species, genus and sex** cannot be told from the wingbeat alone. Wingbeat
+  frequency depends on temperature, on the individual, on the colony, on sex
+  (males beat 1.4–1.6× faster) and on physiological state (age, feeding,
+  circadian rhythm); the species' ranges overlap. A male *Culex* can be
+  indistinguishable from a female *Aedes*, and colonies of one species recorded
+  in different labs differ by as much as species do. Tested on held-out sites
+  of public lab recordings, the identifier was no better than chance for the
+  genus or the species, and none of the 186 species it would have named was
+  right ([`docs/CATALOGUE.md`](docs/CATALOGUE.md)).
+- So the app names neither. It leads with presence and the measured wingbeat,
+  shows the species only as "consistent with: …" with their posterior
+  probabilities, marked **unconfirmed**, and says plainly that sound can't tell
+  the species or the genus ("Genus uncertain: …" when the candidates span
+  genera). Disease information appears only for a claimed level, as a
+  conditional ("If this is *Aedes aegypti*, it can carry …"); this version
+  claims none. History exports carry `identification: acoustic_unconfirmed`
+  and `taxon_level: presence` on every record.
+- MosquitoNet is a **screening and awareness tool**. It does not replace traps,
+  specimen identification or professional vector surveillance.
+- Measured performance on real recordings, including the failures:
+  [`docs/REAL_DATA.md`](docs/REAL_DATA.md).
 
 ## How detection works
 
@@ -30,25 +69,40 @@ Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosqui
    beyond estimator noise). Steady lines are classified as machines and
    notched out.
 3. **Identify** — a Bayesian posterior over the enabled species from the
-   measured f0 (H1–H3, sub-bin precision), per-species wingbeat spread and
-   temperature uncertainty, location priors and a mild time-of-day prior.
-   When no single species is confident the result is reported at genus level
-   ("*Aedes* sp. — species uncertain") with the candidates shown.
+   measured f0 (H1–H3, sub-bin precision), per-species wingbeat spread, the
+   room temperature (wingbeats rise ≈ 1.5 %/°C: the user's thermometer reading
+   if set, else an estimate from the local monthly climate, looked up on the
+   device, else 26 ± 3.5 °C — [`docs/TEMPERATURE.md`](docs/TEMPERATURE.md)),
+   location priors and a mild time-of-day prior.
+   The app shows the leading candidates (and genera) with their probabilities
+   as "Consistent with: …", always labelled unconfirmed — a hypothesis, not an
+   identification (see above). One claims rule
+   (`MosquitoClassifier.claimLevel`) decides whether a result names a species,
+   a genus or only presence; its thresholds are set by nested grouped
+   cross-validation against a pre-stated target (80 % precision at 5 %
+   coverage, on held-out sites), and since no level met it, both are off.
 4. **Confidence** — `confidence` is a calibrated probability that the track
    is a real mosquito (logistic model; Brier 0.044, ECE 0.058 on the
-   synthetic test split). The app reports a detection only from 50 %
-   (below that it is a candidate, shown as "checking"); finds ≥ 70 % are
-   confident — shared to the map, and one training step for the shared model,
-   whose update is sent after each one.
+   synthetic test split). It sets the headline: from 50 % "Possible mosquito",
+   from 70 % "Mosquito detected" (below 50 % it is a candidate, shown as
+   "checking", and not counted). Finds ≥ 70 % are confident — shared with the
+   map, as a species row where the public identification names a species and
+   as a presence row otherwise (every find, in this version), and one training
+   step for the shared model where the find names at least a genus (none in
+   this version, so no model update is sent).
 
 The engine ⇄ UI contract is documented at the top of `js/detector.js`.
 
 ## Accuracy — current status
 
 Measured with the seeded evaluation harness in `tools/eval/` (full method,
-tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)).
+tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)). The
+table is that full evaluation, of build `d79f1de` (October 2026); the engine
+has changed since (catalogue refit, burst path, re-chosen level-3 burst
+point), and so has the corpus, which draws each female at the catalogue
+centre.
 
-| Metric (synthetic test split, sensitivity 3) | Previous engine | This engine |
+| Metric (synthetic test split, sensitivity 3) | Previous engine (`e46de8d`) | Build `d79f1de` |
 |---|---|---|
 | False alarms / hour, pooled over 33 adversary classes | 55.2 | **17.5** |
 | P(detect), loud mosquito | 0.86 | **0.99** |
@@ -57,51 +111,153 @@ tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)).
 | Reported frequency | catalogue value | **measured f0** |
 | `analyze()` cost (mean, Node) | 5.6 ms | **2.5 ms** |
 
-**On real recordings** ([`docs/REAL_DATA.md`](docs/REAL_DATA.md); HumBug/MozzBNN
-phone recordings from CDC cultures, Tanzania and the DRC, plus the ESC-50
-everyday-sound benchmark as a held-out test):
+Re-run in full on the engine of `e8b82a2` (`npm run eval`, same split and
+level, current corpus): **18.5 false alarms/h** pooled over the 33 classes
+(16.1–21.3), P(detect) for a loud mosquito **0.99**, mean SNR50 −20.0 dB,
+confidence Brier **0.060** / ECE **0.042**. On the 14 hard in-band
+adversaries, false alarms fall at every step of sensitivity: 63, 41, 20, 8.6
+and 3.4 per hour at levels 1 to 5. The previous engine was not re-run on
+this corpus, and `analyze()` cost depends on the machine, so neither is
+compared here.
 
-- Everyday sounds (ESC-50, 49 classes, never used for tuning): **1.84 false
-  alarms/h** at the default sensitivity, versus 7.35/h for the previous engine.
+**On real recordings** ([`docs/REAL_DATA.md`](docs/REAL_DATA.md); HumBug/MozzBNN
+phone recordings from CDC cultures, Tanzania and the DRC, plus two sources
+never used for any choice: the ESC-50 everyday-sound benchmark and HumBug's
+crowd-labelled Culex recordings). MozzBNN results are measured on **whole
+recording sites held out** (`tools/real/splits.js`). Earlier figures split each
+recording in time, first half for tuning and second half for testing, which
+the HumBug group pointed out is optimistic; the old figures are kept in
+`docs/REAL_DATA.md`, marked superseded.
+
+- Everyday sounds (ESC-50, 49 classes): **1.84 false alarms/h** at the default
+  sensitivity (95 %: 0.6–3.4), versus 7.35/h (4.0–11.0) for the previous
+  engine.
 - Real mosquito flight is mostly audible in **sub-second bursts**; the previous
   engine detected none of 53 min of CDC culture recordings. A burst-accumulation
-  path trained on the real recordings (learned plausibility model, out-of-fold
-  AUC 0.78) gives sensitivities 1–2 **2–3× more detections in real field
-  recordings**; brief culture-cup bursts remain largely missed.
-- **Held-out, human-labelled test** (HumBug crowd-labelled Culex phone
-  recordings, 94 flight episodes, never used for tuning): the default
-  sensitivity detects **3× more** labelled episodes than the previous engine
-  (12.8 % vs 4.3 %), sensitivity 2 detects **8.7× more** (37.2 %).
+  path with a plausibility model learned from the real recordings finds, on
+  field sites it was not fitted to, about **14 %** (95 %: 9–21 %) of audible
+  mosquito windows at the default sensitivity, at **9 false alarms/h**
+  (4–17) on street, construction-site and speech audio. That figure is fully
+  held out: the site being scored was used neither for the plausibility model
+  nor for the default level's burst operating point (nested leave-one-site-out,
+  under a rule stated before measuring). Sensitivities 2 and 1 find about
+  **25 %** and **34 %** at 18 and 28 false alarms/h, but their burst points
+  were chosen on part of every MozzBNN recording, so those two figures are not
+  fully held out. Brief culture-cup bursts are almost all missed (0–6 %).
+- The plausibility model ranks a mosquito track above a non-mosquito one with
+  out-of-fold AUC **0.68** when whole sites are held out (0.60–0.74 per site),
+  not the 0.78 published before. Refitting it under that scheme did no better
+  on held-out data, so the shipped weights are unchanged.
+- **Held-out, human-labelled test** (94 Culex flight episodes in 36
+  recordings): the default sensitivity detects **19.1 %** (95 %: 8.9–29.2) of
+  labelled episodes vs 4.3 % for the previous engine; sensitivity 2 detects
+  **37.2 %** (25.4–47.4).
+- **Identification**, on public lab-colony recordings (HumBugDB, Abuzz,
+  BioDCASE), whole sites held out, no location
+  ([`docs/CATALOGUE.md`](docs/CATALOGUE.md)): genus balanced accuracy
+  **31.9 %** (95 %: 5.8–41.1) and **33.3 %** (32.0–33.7) in the two bodies of
+  data, against 33.3 % chance; species 2.4 % and 20.5 %, against 16.7 %. The
+  earlier rule named a species for 186 of these clips and was right for none.
+  So the app now claims neither a species nor a genus.
 - Those cage recordings are dominated by **male** Culex (≈ 640 Hz, which a
   wingbeat alone cannot tell from a female *Aedes*). The identifier now models
   male wingbeats for every species and tells the user when a detection is
-  probably a male (males don't bite).
+  probably a male (males don't bite). That model was added after looking at
+  this set; with it switched off, detection on the set is unchanged.
+- How uncertain this is: there are only three mosquito sites (two field, one
+  culture), so each held-out figure rests on one or two sites and could differ
+  widely at a new one. At sensitivities 1, 2 and 4 the burst operating
+  points were chosen on part of every MozzBNN recording, so those figures may
+  be optimistic: the leakage-free choice failed its stated rule at 1 and a
+  regression test at 2, and at 4 it raised more false alarms on hummed, sung
+  and played notes than the default does. A stricter sensitivity must never
+  do that; `npm run eval:quick` now checks it.
 - The synthetic figures above are an upper bound; real-world performance must be
   re-measured on phone recordings of free-flying mosquitoes in bedrooms.
 - Known weak spots: hummed notes, pop-music pads, AC units, traffic and small
   fans still produce false alarms (church bells and snoring occasionally, in
-  ESC-50); non-biting midges are detected as mosquitoes; male mosquitoes are
+  ESC-50); at the default level a run of syllables near one pitch can add up
+  to a burst detection (synthetic voiced speech, `npm run bench:quick`);
+  non-biting midges are detected as mosquitoes; male mosquitoes are
   flagged but still counted;
   loud TV or speech masks a mosquito.
 
 ## Privacy
 
 - No audio leaves the device; there is no account.
-- A confirmed detection carries species/genus, confidence, wingbeat frequency
-  and a location **snapped to a fixed ~2 km grid and moved by a secret per-device
-  offset of up to ~1.5 km**, so many reports from home never average back to the
+- A confident detection (≥ 70 %, once per detected insect) is uploaded at the
+  level of its **public** identification (docs/CATALOGUE.md §6): a **presence
+  row** — "a mosquito was heard here", with no species, name, disease, risk,
+  genus or probabilities — unless that identification names a species, which
+  this version never does. A presence row is sent only with a shared location,
+  at most one per minute per device. Both kinds carry the confidence, wingbeat
+  frequency, signal-to-noise ratio, near/far estimate, app version and a
+  location **snapped to a
+  fixed ~2 km grid and moved by a secret per-device offset of up to ~1.5 km**
+  (the same point for every report from that cell: no per-report jitter),
+  so many reports from home never average back to the
   home — not even across wiped browser storage, except that a home within a few
   hundred metres of a cell edge can then alternate between two cells. Before anything is published the
-  server adds a second secret offset, snaps to its ~5 km grid and rotates device
-  pseudonyms daily. A phone's public point stays the same each day, but the grid
-  makes many phones share it.
-- While the app is open it sends a heartbeat (no location: just that it is open),
-  and it shares small noise-added updates to the detector's model.
-- Detection history is stored only on the device and can be exported or cleared.
+  server adds a second secret offset and snaps to its ~5 km grid. A phone's
+  public point stays the same each day, but the grid makes many phones share it.
+- What the server publishes (`/log`, `/log.txt`, `/hotspots`) of a row: its
+  time **to the UTC hour** only, and only once that hour (of its arrival) has
+  ended — polling the public outputs no longer dates a detection to the minute,
+  so it does not give a phone's bedtime, waking or nights away (nothing public
+  moves before then, and the rows released together get shuffled public ids);
+  the app version as major.minor; a **pseudonym per row** for presence rows
+  (per UTC day for species rows), so the pseudonym no longer groups one phone's
+  rows; and a ~5 km square on the presence map only while **3 phones on 3
+  different networks** have been heard there within 30 days
+  (`PRESENCE_MIN_INSTALLS`, `PRESENCE_WINDOW_DAYS`; the server counts a keyed
+  tag of each sender's /24, never published, kept at most 30 days). A presence
+  row shows a location only if its square was on the map when the row was
+  published: rows published below the threshold stay without a location even
+  after the square appears, so other phones joining never reveal where a phone
+  was before. They are still counted in the totals. A phone's own detections
+  are always drawn on its own map.
+- The server keeps a row's stable device hash, eventId, exact time and sent
+  location (and its network tag) for **30 days** (`RETENTION_DAYS`); after that the row is rewritten
+  to what was published (the hour, the public point, the pseudonym) plus its
+  acoustic fields and the room temperature, which, with no device hash left,
+  no longer ties to a phone.
+- It also carries the room temperature the identifier assumed and its source
+  (manual, climate or default), to 0.5 °C. The server stores it for the
+  operator's admin view but never publishes it. Whether a detection is
+  uploaded, and everything it publishes, depend on shared data only — the sound,
+  the shared point, the user's own settings (sensitivity, species toggles) —
+  never on the precise fix, the native-species list at the fix or a manual
+  reading (tests/presence-privacy.test.js):
+  - a **manual** reading is kept and shared rounded to 0.5 °C, and never
+    changes what an uploaded detection says: the published species, genus
+    and probabilities are computed without it (the device keeps its sharper
+    result);
+  - a **climate** estimate is computed only at the coarsened, offset location
+    the detection shares, never at the precise fix (none without a shared
+    location), and the identifier's location priors (native range, time of
+    day) and the native-species list use that same point; the climate data is
+    bundled with the app and looked up on the device. With no shared location
+    the published identification uses no location, no time of day and no
+    native list;
+  - the row's level is the published identification's, never the device's:
+    a detection is a species row only where the published identification
+    names a species, and a presence row otherwise, so a manual reading
+    decides neither whether a detection is uploaded nor what it says. The
+    confidence, too, is computed without it (the engine's range gate uses the
+    default temperature);
+  - what remains: a species row's probabilities can reveal which 0.5°
+    climate cell the already-offset shared point lies in, about what the public coarse location
+    shows anyway. See `docs/TEMPERATURE.md` §6.
+- While the app is open it sends a heartbeat (no location: just that it is open).
+  Small noise-added updates to the detector's model are shared only after
+  training on a find whose genus or species the app names; this version names
+  neither, so it trains nothing and sends no updates.
+- Detection history is stored only on the device and can be exported (CSV or
+  JSON, with the species marked `acoustic_unconfirmed`) or cleared.
 - The operator's admin view (server `ADMIN_PASSWORD`, see `DEPLOY.md` → *Admin
   view*) shows the stored detections and the locations shared with them, as
-  sent; there is no list of connected or listening devices. Heartbeats carry
-  no location.
+  sent (as published, once older than `RETENTION_DAYS`); there is no list of
+  connected or listening devices. Heartbeats carry no location.
 
 ## Repository layout
 
@@ -110,12 +266,16 @@ index.html               UI (design system, App, map, history, spectrogram)
 js/species.js            species catalogue, regional priors, local names/disease
 js/audio-engine.js       microphone capture
 js/detector.js           detection + identification engine (pure DSP, runs in Node too)
+js/climate.js            room temperature for the identifier: climate lookup + indoor model
+assets/climate-normals.json  1991-2020 monthly land temperature normals (NOAA GHCN_CAMS, ~52 KB gzipped)
 sw.js                    service worker (network-first app code, cached tiles)
 vendor/, assets/fonts/   self-hosted Leaflet and fonts (no third-party CDNs)
 federated_server.py      Flask backend: detections, map hotspots, federated model
 tools/eval/              accuracy evaluation harness + regression thresholds
 tests/                   unit/contract tests, tests/server (pytest), tests/e2e (Playwright: detection + app↔server)
 docs/EVALUATION.md       evaluation method and results
+docs/TEMPERATURE.md      room-temperature conditioning: model, climate data + licence, privacy
+tools/build_climate_data.py  rebuilds assets/climate-normals.json from the NOAA source
 docs/REAL_DATA.md        real recordings: sources, held-out results, findings
 tools/real/              real-data fetch, tuning, training and held-out evaluators
 DEPLOY.md                backend and Pages deployment guide

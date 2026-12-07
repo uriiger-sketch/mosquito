@@ -45,64 +45,74 @@ function timeOfDayCategory(lat, lng) {
 const SPECIES_DB = [
   // ═══════════════════════════════════════════════════════════════
   // SYMPTOMATIC — Disease vectors. Risk levels per WHO/CDC 2024.
-  // Frequencies: Brogdon & McAllister 1998, Rompotis et al. 2015,
-  //              Mukundarajan et al. 2017 (Stanford Abuzz dataset),
-  //              Fanioudakis et al. 2018, Arthur et al. 2014 (JASA)
+  // Frequencies (female f0 at 26 °C; docs/CATALOGUE.md):
+  //   freqSource 'refit'       random-effects fit to public labelled lab
+  //                            recordings (HumBugDB, Abuzz, BioDCASE; between-
+  //                            colony spread included in freqSigma) —
+  //                            tools/real/catalogue-fit.js
+  //   freqSource 'literature'  no public recordings: the earlier literature
+  //                            centre, spread widened by the measured species'
+  //                            median between-colony SD
+  //   freqLit                  the earlier literature centre (Brogdon &
+  //                            McAllister 1998, Rompotis et al. 2015,
+  //                            Mukundarajan et al. 2017, Fanioudakis et al.
+  //                            2018, Arthur et al. 2014)
+  //   freqRange                freq × e^(±freqSigma/freq): display band only
   // ═══════════════════════════════════════════════════════════════
   {
     id: 'anopheles',      name: 'Anopheles gambiae',
     common: 'African Malaria Mosquito',
-    disease: 'Malaria',   risk: 'CRITICAL',   freq: 406,
-    freqRange: [375, 445],  color: '#f43f5e',
+    disease: 'Malaria',   risk: 'CRITICAL',   freq: 528,
+    freqSigma: 56.1,  freqRange: [475, 587],  freqSource: 'refit',  freqLit: 406,  color: '#f43f5e',
     asymptomatic: false,  activity: 'night',  regions: ['Sub-Saharan Africa'],
   },
   {
     id: 'anopheles_stephensi', name: 'Anopheles stephensi',
     common: 'Asian Urban Malaria Mosquito',
-    disease: 'Malaria (urban)',  risk: 'CRITICAL',  freq: 388,
-    freqRange: [360, 412],  color: '#e11d48',
+    disease: 'Malaria (urban)',  risk: 'CRITICAL',  freq: 548,
+    freqSigma: 88.8,  freqRange: [466, 644],  freqSource: 'refit',  freqLit: 388,  color: '#e11d48',
     asymptomatic: false,  activity: 'night',  regions: ['Middle East / S.Asia / invasive Africa'],
   },
   {
     id: 'aedes_aegypti',  name: 'Aedes aegypti',
     common: 'Yellow Fever Mosquito',
-    disease: 'Dengue / Zika / Chikungunya / YF',  risk: 'CRITICAL',  freq: 617,
-    freqRange: [580, 655],  color: '#f59e0b',
+    disease: 'Dengue / Zika / Chikungunya / YF',  risk: 'CRITICAL',  freq: 504,
+    freqSigma: 124.1,  freqRange: [394, 645],  freqSource: 'refit',  freqLit: 617,  color: '#f59e0b',
     asymptomatic: false,  activity: 'day',    regions: ['Tropical / Subtropical'],
   },
   {
     id: 'aedes_albopictus', name: 'Aedes albopictus',
     common: 'Asian Tiger Mosquito',
-    disease: 'Dengue / Chikungunya',  risk: 'HIGH',  freq: 668,
-    freqRange: [640, 705],  color: '#eab308',
+    disease: 'Dengue / Chikungunya',  risk: 'HIGH',  freq: 576,
+    freqSigma: 62.3,  freqRange: [517, 642],  freqSource: 'refit',  freqLit: 668,  color: '#eab308',
     asymptomatic: false,  activity: 'day',    regions: ['Asia / Invasive Europe & Americas'],
   },
   {
     id: 'culex',          name: 'Culex quinquefasciatus',
     common: 'Southern House Mosquito',
-    disease: 'West Nile / Filariasis / JE',  risk: 'HIGH',  freq: 453,
-    freqRange: [428, 482],  color: '#3b82f6',
+    disease: 'West Nile / Filariasis / JE',  risk: 'HIGH',  freq: 400,
+    freqSigma: 72.2,  freqRange: [334, 479],  freqSource: 'refit',  freqLit: 453,  color: '#3b82f6',
     asymptomatic: false,  activity: 'night',  regions: ['Cosmopolitan tropics'],
   },
   {
     id: 'aedes_japonicus', name: 'Aedes japonicus',
     common: 'Asian Bush Mosquito',
     disease: 'West Nile / Usutu',  risk: 'MEDIUM',  freq: 730,
-    freqRange: [705, 760],  color: '#7c3aed',
+    freqSigma: 84.8,  freqRange: [650, 820],  freqSource: 'literature',  freqLit: 730,  color: '#7c3aed',
     asymptomatic: false,  activity: 'day',    regions: ['Invasive Europe / N.America'],
   },
   {
     id: 'aedes_vexans',   name: 'Aedes vexans',
     common: 'Inland Floodwater Mosquito',
     disease: 'Rift Valley Fever / Tularemia',  risk: 'MEDIUM',  freq: 515,
-    freqRange: [490, 540],  color: '#10b981',
+    freqSigma: 59.8,  freqRange: [459, 578],  freqSource: 'literature',  freqLit: 515,  color: '#10b981',
     asymptomatic: false,  activity: 'dusk',   regions: ['N.America / Europe / Asia'],
   },
   {
     id: 'mansonia_uniformis', name: 'Mansonia uniformis',
     common: 'Rice Field Mosquito',
     disease: 'Brugian filariasis / Rift Valley Fever',  risk: 'MEDIUM',  freq: 570,
-    freqRange: [548, 596],  color: '#f97316',
+    freqSigma: 66.2,  freqRange: [507, 640],  freqSource: 'literature',  freqLit: 570,  color: '#f97316',
     asymptomatic: false,  activity: 'night',  regions: ['SE Asia / Africa / Pacific'],
   },
 
@@ -114,29 +124,29 @@ const SPECIES_DB = [
     id: 'culex_pipiens',  name: 'Culex pipiens',
     common: 'Northern House Mosquito',
     // Primary West Nile virus vector in Europe and North America (also Usutu).
-    disease: 'West Nile / Usutu',  risk: 'HIGH',  freq: 594,
-    freqRange: [578, 615],  color: '#64748b',
+    disease: 'West Nile / Usutu',  risk: 'HIGH',  freq: 614,
+    freqSigma: 57.7,  freqRange: [559, 674],  freqSource: 'refit',  freqLit: 594,  color: '#64748b',
     asymptomatic: false,  activity: 'night',  regions: ['Cosmopolitan temperate'],
   },
   {
     id: 'culiseta_annulata', name: 'Culiseta annulata',
     common: 'Banded Mosquito',
     disease: 'Non-vector (nuisance)',  risk: 'LOW',  freq: 344,
-    freqRange: [325, 368],  color: '#94a3b8',
+    freqSigma: 39.9,  freqRange: [306, 386],  freqSource: 'literature',  freqLit: 344,  color: '#94a3b8',
     asymptomatic: true,   activity: 'dusk',   regions: ['Europe / N.Africa / W.Asia'],
   },
   {
     id: 'ochlerotatus_caspius', name: 'Aedes (Ochlerotatus) caspius',
     common: 'Caspian Saltmarsh Mosquito',
     disease: 'Non-vector (mass nuisance)',  risk: 'LOW',  freq: 548,
-    freqRange: [525, 570],  color: '#475569',
+    freqSigma: 63.6,  freqRange: [488, 615],  freqSource: 'literature',  freqLit: 548,  color: '#475569',
     asymptomatic: true,   activity: 'dusk',   regions: ['Mediterranean / Middle East / C.Asia'],
   },
   {
     id: 'toxorhynchites', name: 'Toxorhynchites brevipalpis',
     common: 'Elephant Mosquito',
     disease: 'Non-vector (larvae eat other mosquitoes)',  risk: 'NONE',  freq: 290,
-    freqRange: [270, 310],  color: '#22d3ee',
+    freqSigma: 33.7,  freqRange: [258, 326],  freqSource: 'literature',  freqLit: 290,  color: '#22d3ee',
     asymptomatic: true,   activity: 'day',    regions: ['Africa / SE Asia / Pacific'],
   },
 ];
@@ -150,16 +160,65 @@ SPECIES_DB.forEach(sp => { if (!sp.genus) sp.genus = sp.name.split(' ')[0]; });
 // species (Brogdon 1994, J Med Entomol 31:700; Villarreal et al. 2017, J Med
 // Entomol 54:1116; Kiskin et al. 2021, HumBugDB). Wingbeat frequency rises
 // ≈ 1–2 %/°C (Unwin & Corbet 1984, Physiol Entomol 9:115; Villarreal et al.
-// 2017). No species-specific CVs are well established, so every species gets
-// the mid-range values; per-species overrides can be set on the entries.
-//   freqSigma    between-individual SD of f0 at T_REF (Hz)
+// 2017). That within-colony CV is not the whole spread: colonies of one species
+// recorded at different sites differ by as much as species do (docs/BENCHMARK.md,
+// docs/CATALOGUE.md), so every entry now carries its own freqSigma (within-
+// plus between-colony, from the refit; CV the fallback for entries without one).
+//   freqSigma    SD of female f0 at T_REF across individuals AND colonies (Hz)
 //   freqTempCoef fractional f0 change per °C
-// The identifier also marginalises over the unknown room temperature
-// (N(T_MEAN, T_SD²)), which adds ≈ 5 % spread on top of freqSigma.
-const WINGBEAT_MODEL = { T_REF: 26, T_MEAN: 26, T_SD: 3.5, CV: 0.06, TEMP_COEF: 0.015 };
+// Without a known room temperature the identifier marginalises over
+// N(T_MEAN, T_SD²), which adds ≈ 5 % spread on top of freqSigma. With one
+// (MosquitoClassifier.setTemperature: the user's setting, or the local climate
+// via js/climate.js) the population is evaluated at that temperature, its SD
+// replacing T_SD; accepted between T_MIN and T_MAX (°C). docs/TEMPERATURE.md.
+//
+// TODO(air density): Keogh's point is that air density, not temperature as
+// such, sets the aerodynamic load; temperature is its main driver indoors, and
+// that part is already inside TEMP_COEF (it was measured in ordinary air at
+// different temperatures). What is NOT modelled is density from altitude and
+// weather (≈ −10 % per 1000 m; ±3 % with pressure systems). No verified,
+// mosquito-specific coefficient for f0 versus air density at constant
+// temperature was found, so none is used: inventing one would bias every
+// highland identification. Add it here (and an extra variance term in
+// SpeciesModel._params) once it is measured, e.g. in the planned lab sessions
+// with logged temperature and pressure.
+//
+// Males (docs/CATALOGUE.md §3). `freq` is the FEMALE; a male of the species
+// beats at freq × maleRatio (ln-scale SD MALE_RATIO_SD on top of the female
+// spread). Per genus, the geometric mean of the ratios published for sexed
+// recordings of the genus (the papers identified; [a] values as given in the
+// abstract or a search extract, [n] in news coverage of the paper, [r] as
+// quoted earlier in this repository — no full text could be read here):
+//   Anopheles 1.44  An. gambiae: females 547–556 Hz, males 751 Hz outside and
+//                   844 Hz at swarm time → 1.36 and 1.53 (Somers et al. 2022,
+//                   Sci Adv 8:eabl4844) [a].
+//   Aedes     1.60  Ae. aegypti ≈ 400 vs ≈ 600 Hz → 1.50 (Cator et al. 2009,
+//                   Science 323:1077) [a]; Ae. aegypti 532 vs 887 Hz → 1.67 and
+//                   Ae. albopictus 566 vs 921 Hz → 1.63 (Nagoya University study,
+//                   iScience 2024, doi:10.1016/j.isci.2024.110264) [n].
+//   Culex     1.51  Cx. quinquefasciatus 475 vs 717 Hz (Nakata et al. 2022,
+//                   J R Soc Interface 19:20220285) [r]; consistent with the
+//                   3:2 harmonic convergence of Culex mating duets (Warren et
+//                   al. 2009, Curr Biol 19:485; qualitative).
+//   Toxorhynchites 1.00  Tx. brevipalpis males and females fly in broadly
+//                   similar ranges and interact at the fundamental (Gibson &
+//                   Russell 2006, Curr Biol 16:1311; Gibson, Warren & Russell
+//                   2010, JARO 11:527) — qualitative, no numeric ratio.
+//   other genera    MALE_RATIO 1.53, the mean of the six ratios above (ln scale).
+// Not used: a 2025 Sci Rep DOI (10.1038/s41598-025-89608-7) cited earlier in
+// this repository for Cx. quinquefasciatus and Ae. albopictus, whose title and
+// authors could not be confirmed.
+// MALE_RATIO_SD 0.10 (ln f0) = the ratio's spread between studies of one genus
+// (0.065, the six ratios above; fitted) and an allowance of 0.07 for the males'
+// own between-individual spread beyond the females' (ASSUMED: no verified
+// sexed spread), in quadrature.
+const WINGBEAT_MODEL = { T_REF: 26, T_MEAN: 26, T_SD: 3.5, CV: 0.06, TEMP_COEF: 0.015, T_MIN: 10, T_MAX: 40,
+                         MALE_RATIO: 1.53, MALE_RATIO_SD: 0.10 };
+const MALE_RATIO_BY_GENUS = { Anopheles: 1.44, Aedes: 1.60, Culex: 1.51, Toxorhynchites: 1.0 };
 SPECIES_DB.forEach(sp => {
   if (sp.freqSigma === undefined) sp.freqSigma = Math.round(sp.freq * WINGBEAT_MODEL.CV * 10) / 10;
   if (sp.freqTempCoef === undefined) sp.freqTempCoef = WINGBEAT_MODEL.TEMP_COEF;
+  if (sp.maleRatio === undefined) sp.maleRatio = MALE_RATIO_BY_GENUS[sp.genus] ?? WINGBEAT_MODEL.MALE_RATIO;
 });
 
 // ── Native species by GPS region (WHO/ECDC/CDC distribution 2024) ────────────

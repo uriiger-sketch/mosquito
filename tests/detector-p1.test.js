@@ -78,12 +78,45 @@ test('steady machine tone, constant-level tone and voiced speech produce no dete
   assert.equal(H.runClassifier(H.mix(noise, sp)).frames.flat().length, 0, 'speech detected');
 });
 
+test('a constant-level tone is rejected however its onset falls on the analysis frames', () => {
+  // The test above passed by luck: there the 500 Hz track was born 0.6 s after
+  // the tone began, because noise tracks held all four slots. A track born at
+  // the onset carried one partly filled window (2–20 dB low) in its 4-s
+  // history, which read as level modulation, and the tone locked. These noise
+  // seeds and onsets each produced a detection before run-edge frames were
+  // left out of the lock path's steadiness test (docs/CATALOGUE.md §7).
+  const cases = [[2, 7.1], [3, 7.1], [5, 5], [6, 7.1], [7, 5], [7, 5.3], [7, 7.1], [11, 5]];
+  for (const [seed, onset] of cases) {
+    const len = 15 * H.SR;
+    const sig = H.mix(H.whiteNoise(len, 0.01, H.rng(seed)),
+                      H.mosquitoTone(len, 500, 0.02, H.rng(9), Math.round(onset * H.SR), H.SR, { am: false }));
+    assert.equal(H.runClassifier(sig).frames.flat().length, 0, `constant-level tone detected (noise seed ${seed}, onset ${onset} s)`);
+  }
+});
+
+test('steadiness leaves out the frames at the ends of a run (partly filled windows)', () => {
+  const clf = new eng.MosquitoClassifier({ sampleRate: H.SR, fftSize: H.N, binHz: H.BIN_HZ });
+  // A constant-level, constant-pitch tone after an onset frame 6 dB low, and a
+  // last frame before a gap 10 dB low; SNR ≈ 30 dB throughout.
+  const fr = (lv) => ({ f: 500, lv, s1: 1000, n1: 1 });
+  const hist = [null, fr(-51), ...Array.from({ length: 20 }, () => fr(-45)), fr(-55), null, null];
+  const kept = clf._steadiness(hist, 8, 8, 0), cut = clf._steadiness(hist, 8, 8, 2);
+  assert.ok(kept.ubl > clf.cfg.STEADY_LEVEL, `edge frames kept: level bound ${kept.ubl} dB`);
+  assert.ok(cut.ubl < clf.cfg.STEADY_LEVEL, `edge frames left out: level bound ${cut.ubl} dB`);
+  assert.equal(cut.n, 18);
+  // The burst path's model features keep the edge frames (the model was fitted on them).
+  assert.equal(clf._steadiness(hist, 4, 5).n, 22);
+});
+
 test('posterior: location prior, disabled species, genus fallback', () => {
   const m = new eng.SpeciesModel();
-  // Clean 617 Hz with all species enabled: honest overlap (aegypti on top, not certain)
+  // Clean 617 Hz with all species enabled: honest overlap (Cx. pipiens, refit
+  // centre 614 Hz, on top; far from certain: Ae. albopictus, Mansonia and
+  // An. stephensi colonies beat there too — docs/CATALOGUE.md)
   const all = m.posterior(617, { disabled: new Set(), lat: null, lng: null, tod: null });
-  assert.equal(all.post[0].id, 'aedes_aegypti');
+  assert.equal(all.post[0].id, 'culex_pipiens');
   assert.ok(all.post[0].p < 0.6, 'overlapping species cannot be certain without priors');
+  assert.ok(all.post.find(o => o.id === 'aedes_aegypti').p > 0.02, 'Ae. aegypti stays a candidate');
   const sum = all.post.reduce((s, o) => s + o.p, 0);
   assert.ok(Math.abs(sum - 1) < 1e-9);
   // Rome: Cx. pipiens and Ae. albopictus native, Ae. aegypti / Mansonia not (and disabled by the app)
@@ -96,9 +129,10 @@ test('posterior: location prior, disabled species, genus fallback', () => {
   const romeAll = m.posterior(617, { disabled: new Set(), lat: 41.9, lng: 12.5, tod: null });
   const pAeg = romeAll.post.find(o => o.id === 'aedes_aegypti').p, pPip = romeAll.post.find(o => o.id === 'culex_pipiens').p;
   assert.ok(pPip > 5 * pAeg);
-  // Activity prior is mild
+  // Activity prior is mild: the day-biting Ae. aegypti keeps most of its probability at night
   const night = m.posterior(617, { disabled: new Set(), lat: null, lng: null, tod: 'night' });
-  assert.ok(night.post.find(o => o.id === 'aedes_aegypti').p > 0.5 * all.post[0].p);
+  const pA = (p) => p.post.find(o => o.id === 'aedes_aegypti').p;
+  assert.ok(pA(night) > 0.5 * pA(all) && pA(night) < pA(all));
 });
 
 test('f0 estimator: parabolic interpolation on the Blackman dB spectrum is unbiased to < 0.02 bin', () => {
@@ -116,14 +150,19 @@ test('f0 estimator: parabolic interpolation on the Blackman dB spectrum is unbia
   assert.ok(worst < 0.02, `bias ${worst.toFixed(4)} bin`);
 });
 
-test('posterior: male wingbeat components (males ≈ 1.42× the female f0, low prior)', () => {
+test('posterior: male wingbeat components (males ≈ maleRatio × the female f0, low prior)', () => {
   const m = new eng.SpeciesModel();
   const onlyCulex = new Set(eng.SPECIES_DB.filter(s => s.id !== 'culex').map(s => s.id));
   const ctx = { disabled: onlyCulex, lat: null, lng: null, tod: null };
-  const female = m.posterior(453, ctx), male = m.posterior(453 * 1.42, ctx);
+  const c = eng.SPECIES_DB.find(s => s.id === 'culex');
+  assert.equal(c.maleRatio, 1.51, 'Culex: the published male/female ratio (js/species.js)');
+  const female = m.posterior(c.freq, ctx), male = m.posterior(c.freq * c.maleRatio, ctx);
   assert.ok(female.maleP < 0.1, `female-range f0 called male (${female.maleP})`);
-  assert.ok(male.maleP > 0.9, `male-range f0 not called male (${male.maleP})`);
-  assert.ok(male.post[0].pMale > 0.9);
+  // The refit spread (Cx. quinquefasciatus colonies differ: CV 0.18 between
+  // and within, docs/CATALOGUE.md) lets the sexes overlap: a tone at the male
+  // centre is ≈ 70 % male, no longer > 90 %.
+  assert.ok(male.maleP > 0.6, `male-range f0 not called male (${male.maleP})`);
+  assert.ok(male.post[0].pMale > 0.6);
   // All species enabled: an Aedes-range tone stays mostly female; maleP is a probability
   const all = m.posterior(617, { disabled: new Set(), lat: null, lng: null, tod: null });
   assert.ok(all.maleP >= 0 && all.maleP < 0.5, `617 Hz maleP ${all.maleP}`);

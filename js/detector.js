@@ -22,22 +22,35 @@
  *    f0:          same as frequency,
  *    snr:         dB, snrLinear: linear power ratio,
  *    confidence:  0…1 calibrated P(real flying mosquito | track evidence) — NOT species
- *                 certainty (that is `posterior` / `taxonLevel`),
+ *                 certainty (that is `posterior` / `taxonLevel`). Like snr, range,
+ *                 f0 and whether a Detection is reported at all, it depends on the
+ *                 sound, the sensitivity and the set of enabled species only: never
+ *                 on the posterior, the location/time-of-day priors or the room
+ *                 temperature (the species-range gate leaves it out; analyze()),
  *    voteFraction:0…1,
  *    range:       'near' | 'far',
  *    posterior:   [{ id, p }]  species probabilities, sorted desc, Σp ≤ 1,
- *    maleP:       P(male | f0, location) — males (≈ 1.42× the female wingbeat)
+ *    maleP:       P(male | f0, location) — males (≈ 1.4–1.6× the female wingbeat)
  *                 do not bite; species/posterior sum both sexes,
  *    mode:        'burst' when accumulated from repeated short passes (see
  *                 _burstDetection; confidence then NOT calibrated), else absent,
  *    // extensions (additive):
  *    genusPosterior: [{ genus, p }] sorted desc,
- *    taxonLevel:  'species' | 'genus'. 'species' when the top species posterior
- *                 ≥ 0.6; otherwise 'genus', and then `species` is the most probable
- *                 species WITHIN the most probable genus (species.genus === genus),
- *                 so the UI can render "Aedes sp. — species uncertain",
+ *    taxonLevel:  'species' | 'genus' | 'presence' — the claims rule
+ *                 (MosquitoClassifier.claimLevel): 'species' when the top species
+ *                 posterior ≥ cfg.SPECIES_P, else 'genus' when the top genus
+ *                 posterior ≥ cfg.GENUS_P, else 'presence'. Both thresholds are
+ *                 null (never reached) in this build: held-out tests found no
+ *                 level sound can identify (docs/CATALOGUE.md). Below species
+ *                 level `species` is the most probable species WITHIN the most
+ *                 probable genus (species.genus === genus): the best acoustic
+ *                 match, which the UI shows only as "consistent with",
  *    genusP:      posterior probability of `genus`,
  *    trackId:     integer, stable while the same flight track stays locked,
+ *    tempC:       room temperature (°C) the identifier assumed for this result,
+ *    tempSD:      its uncertainty (°C, one SD),
+ *    tempSource:  'manual' | 'climate' (as given to setTemperature) | 'default'
+ *                 (nothing set: WINGBEAT_MODEL.T_MEAN ± T_SD, i.e. 26 ± 3.5 °C),
  *  }
  *
  *  EngineState = {
@@ -58,6 +71,25 @@
  *  }
  *
  *  Additive API: clf.setTimeOfDay('day'|'dusk'|'night'|'none'|null)  (null = device clock)
+ *                clf.setTemperature(tempC, tempSD, source) → boolean
+ *                    room temperature for the identifier (°C, SD °C; source
+ *                    'manual' | 'climate', see js/climate.js). The species
+ *                    likelihood is then evaluated at that temperature instead
+ *                    of the default N(26, 3.5²); the species-range gate that
+ *                    decides what is reported is not (it always uses the
+ *                    default), so detection never depends on the temperature.
+ *                    setTemperature(null), or values
+ *                    outside WINGBEAT_MODEL.T_MIN…T_MAX / 0 < SD ≤ 10, restore
+ *                    the default (returns false); without a call nothing changes.
+ *                clf.context({ temperature = true }) → ctx
+ *                    the context analyze() evaluates the posterior in (enabled
+ *                    species, prior location, time of day, room temperature);
+ *                    { temperature: false } leaves the temperature out
+ *                clf.identify(f0, ctx = clf.context()) → { species, genus,
+ *                    taxonLevel, genusP, posterior, genusPosterior, maleP, zMin } | null
+ *                    the identification fields of a Detection for f0 in ctx, by
+ *                    the same rules (the app publishes one without a manual
+ *                    room temperature: docs/TEMPERATURE.md §6)
  *                clf.lastEvidence  — per-frame internals of the best track (debug / tools)
  *  Legacy fields still maintained for the current UI: lastRejection, voteCount, VOTE_FRAMES.
  * ═══════════════════════════════════════════════════════════════════════
@@ -78,8 +110,9 @@
 //
 //   IDENTIFICATION — "which species?" — is a Bayesian posterior over the
 //   enabled species given the track's mean f0 (SpeciesModel): log-normal
-//   wingbeat populations (between-individual + unknown-temperature spread),
-//   native-range prior, time-of-day prior.
+//   wingbeat populations (between-individual + room-temperature spread, the
+//   temperature known via setTemperature or else marginalised), native-range
+//   prior, time-of-day prior.
 //
 //  Everything is derived from the engine's actual sample rate, FFT size and
 //  hop, so the same code is correct at 44.1 kHz and 48 kHz.
@@ -88,8 +121,14 @@
 // Physical / timing constants. Times in seconds, frequencies in Hz; converted
 // to frames with the actual hop at configure time.
 const MN_DSP = {
-  F_LO: 262,              // f0 search band: Toxorhynchites (290 Hz) −1.4σ …
-  F_HI: 900,              // … Ae. japonicus (730 Hz) +2.6σ (σ ≈ 8 % incl. temperature)
+  F_LO: 262,              // f0 search band: Toxorhynchites (290 Hz) −0.8σ with its widened spread
+                          // (docs/CATALOGUE.md §4; was −1.4σ). 225 Hz (−2.0σ) failed its
+                          // pre-stated rule: voiced speech and f0/2 bursts (§7.2) …
+  F_HI: 900,              // … Ae. japonicus (730 Hz) +1.6σ with its widened spread (was +2.6σ).
+                          // 1100 Hz met its pre-stated rule but made a constant-level 500 Hz
+                          // tone a detection: not adopted. The cause, an onset frame read as
+                          // modulation, affected 900 Hz too and is fixed (STEADY_EDGE); 1100 Hz
+                          // keeps a second-harmonic burst route (docs/CATALOGUE.md §7.1).
   TRACK_MEMORY_S: 1.28,   // CUSUM forgetting time (λ = 0.93 per 92.9 ms frame at 44.1 kHz)
   NOISE_TAU_S: 9.3,       // per-bin noise floor time constant for noise-like bins
   STRONG_RISE_PER_S: 0.04,// max fractional floor rise per second under a strong line (absorbs a
@@ -118,17 +157,29 @@ const MN_DSP = {
 };
 
 // Sensitivity levels 1 (most sensitive) … 5 (strictest).
-// BURST_*: the burst-accumulation path (see _burstDetection), operating points
-// measured on REAL recordings (tools/real; docs/REAL_DATA.md), held-out test
-// split. At the default level the strict intermittency rule (0.3 s of silence
-// at the pitch before a burst) keeps synthetic held notes/tones out and leaves
-// false alarms unchanged; levels 1–2 relax it to 0.1 s, which doubled
-// detections in real field recordings (29.8 → 64.6 events/h) for +1.8 false
-// alarms/h on real street/construction/speech audio.
+// BURST_*: the burst-accumulation path (see _burstDetection). Its operating
+// points are chosen on REAL recordings by a rule stated before measuring
+// (docs/REAL_DATA.md, "Burst operating points chosen without the held-out
+// site"; tools/real/burst-choose.js): per level, the highest MozzBNN recall
+// within a false-alarm budget (40/20/10/5 per h on real backgrounds), chosen
+// on whole sites. Level 3 carries that choice: nested leave-one-site-out (each
+// site scored by a choice that never saw it) gives field recall 14 % at 9
+// false alarms/h on street, construction and speech audio. Its cost on
+// synthetic audio (measured after the choice, not chosen on): it fires on a
+// voice holding one pitch (bench "voiced speech" 33 frames; eval:quick 7 false
+// alarms vs 5). Levels 1, 2 and 4 keep their earlier points, chosen on the
+// first half of every MozzBNN recording, so their MozzBNN figures are not
+// fully held out: the new choice failed the rule at level 1 (false alarms), a
+// regression test at level 2 (K = 2 joins unrelated short tones), and at
+// level 4 it passed the rule but broke the strictness order: K = 2 within
+// 15 s fired more than level 3 on hummed, sung and played notes (34 vs 23
+// events on the 14 hard adversaries; ESC-50 8 vs 6). A stricter level must
+// never raise more false alarms on tonal sounds: eval:quick checks it
+// (levelOrder, tools/eval/thresholds.json).
 const MN_LEVELS = [
   { VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.1 },
   { VOTE_S: 1.5, VOTE_ON: 0.6,  Z_MOD: 2.0, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
-  { VOTE_S: 2.0, VOTE_ON: 0.7,  Z_MOD: 2.0, BURST_THETA: 0.7, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.3 },
+  { VOTE_S: 2.0, VOTE_ON: 0.7,  Z_MOD: 2.0, BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
   { VOTE_S: 2.5, VOTE_ON: 0.75, Z_MOD: 3.0, BURST_THETA: 0.8, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.3 },
   { VOTE_S: 3.0, VOTE_ON: 0.8,  Z_MOD: 4.0, BURST_K: 0 },      // strictest: lock path only
 ];
@@ -143,7 +194,15 @@ const MN_PL = {
   SPREAD: 0.12,              // median line-width excess (vibrato)
   PURE_SNR: 600, PURE_RATIO: 0.003,   // loud (≥ 28 dB) yet H2+H3 ≤ −25 dB → pure tone
   COMB_FRAC: 0.2,            // fraction of frames with ≥2 comparable neighbouring lines (mosquito p99 ≈ 0.14)
-  SPECIES_P: 0.6,            // posterior needed to name a species (else genus level)
+  // Claims policy (docs/CATALOGUE.md §5): the posterior a result needs before
+  // the app presents it as a species / genus identification. null = never:
+  // on held-out sites no threshold reached the pre-stated target (class-
+  // balanced precision ≥ 80 % at coverage ≥ 5 %) at either level, so every
+  // result is presence-level ('presence'), with the posterior shown as
+  // "consistent with", unconfirmed. Was SPECIES_P 0.6: those species claims
+  // were right on 0 of 186 held-out lab clips (docs/CATALOGUE.md).
+  SPECIES_P: null,
+  GENUS_P: null,
   // Confidence logistic weights [bias, margin, snr, modulation, busyness, harmonicity],
   // fitted on the dev split by tools/eval/fit-confidence.js --mask 1,0,0,1,0
   // (margin + busyness; SNR/modulation/harmonicity added nothing on dev, and the
@@ -152,6 +211,8 @@ const MN_PL = {
   Z_MOD: 2.0,                // modulation significance needed (pitch OR level) before voting
   STEADY_MIN_SNR: 8,         // in-bin SNR a frame needs to enter the modulation/steadiness test
   STEADY_MIN_N: 8,           // … and how many such frames the test needs
+  STEADY_EDGE: 2,            // "too steady" is also judged without this many frames at each end of
+                             // a run (windows straddling a sound's start or end read low: _steadiness)
   // ── Burst accumulation (real recordings: flight is audible in short bursts) ──
   // Real phone recordings of mosquitoes (HumBug/MozzBNN: CDC cultures, Ifakara,
   // DRC) show audible flight in EPISODES of median 0.1–0.4 s (90th pct ≈ 0.4–1.5 s),
@@ -161,12 +222,14 @@ const MN_PL = {
   // (a mosquito makes repeated passes at nearly the same wingbeat; tonal
   // transients of streets, voices and machines come at scattered pitches).
   BURST_MIN_AGE_S: 0.35, BURST_MIN_SNR: 4, BURST_MIN_N: 5, BURST_HOLD_S: 3,
-  BURST_GAP_S: 0.3,          // silence at the pitch required before a burst (0 = off)
-  BURST_THETA: 0.7, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06,
+  BURST_GAP_S: 0.1,          // silence at the pitch required before a burst (0 = off)
+  BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03,   // level 3 (MN_LEVELS sets them)
   // Logistic flight-plausibility model on MosquitoClassifier.plausVector(feat),
-  // fitted by tools/real/train.js on the DEV split of real recordings (HumBug
-  // mosquito tracks vs. real street/construction/speech tracks and synthetic
-  // adversaries); out-of-fold track AUC 0.78 (0.80 vs real backgrounds).
+  // fitted by tools/real/train.js on the first half of every HumBug/MozzBNN
+  // recording (mosquito tracks vs. real street/construction/speech tracks and
+  // synthetic adversaries). Out-of-fold track AUC 0.78 cross-validated by track
+  // but 0.68 leaving one recording site out (docs/REAL_DATA.md); a refit under
+  // site-grouped CV was not as good on the held-out sites, so these are kept.
   PLAUS_MODEL: {"mu": [0.429614, 1.876362, 0.006685, 0.027241, 1.224724, 0.105342, -0.623028, 0.341956, 1.213729, 0.630242, -0.700905, 1.195243, 0.028581], "sd": [0.286537, 0.683323, 0.031958, 0.057512, 2.063817, 0.188532, 1.244465, 0.474365, 1.865457, 1.172836, 0.978731, 1.903854, 0.507013], "w": [0.063466, 0.964352, 0.177164, 0.063274, -0.16207, -0.806463, 0.191022, -0.744899, -0.134505, 0.652881, 0.481277, 0.165588, -0.33902, 0.419324]},
   STEADY_PITCH: 6e-4,        // detrended relative pitch s.d. below which a tone is "exact"
   STEADY_LEVEL_MACHINE: 0.5, // dB: … and level this steady → machine / electronic tone
@@ -521,23 +584,45 @@ class SpeciesModel {
     this.MEAS = 0.004;                       // relative f0 measurement error of a track mean
     this.NON_NATIVE = 0.03;
     // Males. Catalogue frequencies are FEMALE (the biting sex). Males beat
-    // ≈ 1.3–1.6× faster (Cx. quinquefasciatus: ♀ 415–475 Hz, ♂ 534–717 Hz;
-    // Sci Rep 2025 doi:10.1038/s41598-025-89608-7, J R Soc Interface 2022
-    // doi:10.1098/rsif.2022.0285). Real HumBug culture/cup recordings are
+    // ≈ 1.4–1.6× faster; the ratio is per genus (`maleRatio` on each species,
+    // WINGBEAT_MODEL.MALE_RATIO otherwise; sources at WINGBEAT_MODEL in
+    // js/species.js). Real HumBug culture/cup recordings are
     // male-dominated: their Culex flight sits at ≈ 640 Hz (docs/REAL_DATA.md),
     // where a male Culex is indistinguishable by f0 from a female Aedes.
     // Each species therefore also has a male component; its prior is low
     // because males do not seek hosts (a tone beside a sleeper is far more
     // likely female) — an assumption, not fitted (no sexed field data).
-    this.MALE_RATIO = 1.42; this.MALE_RATIO_SD = 0.07; this.MALE_PRIOR = 0.25;
-    this.species = SPECIES_DB.map(sp => {
-      const beta = sp.freqTempCoef ?? M.TEMP_COEF;
-      const cv = (sp.freqSigma ?? sp.freq * M.CV) / sp.freq;
-      const sd = Math.sqrt(cv * cv + (beta * M.T_SD) ** 2 + this.MEAS ** 2);
-      const mu = Math.log(sp.freq * (1 + beta * (M.T_MEAN - M.T_REF)));
-      return { sp, mu, sd, muM: mu + Math.log(this.MALE_RATIO), sdM: Math.sqrt(sd * sd + this.MALE_RATIO_SD ** 2) };
-    });
+    this.MALE_RATIO = M.MALE_RATIO ?? 1.42; this.MALE_RATIO_SD = M.MALE_RATIO_SD ?? 0.07; this.MALE_PRIOR = 0.25;
+    // Default: room temperature unknown, marginalised over N(T_MEAN, T_SD²).
+    this.species = SPECIES_DB.map(sp => this._params(sp, M.T_MEAN, M.T_SD));
+    this._tKey = null; this._tSpecies = null;
     this._natKey = null; this._nat = null;
+  }
+
+  // Log-normal wingbeat population of one species in a room at T ± sdT °C:
+  //   ln f0 ~ N(ln(freq·(1 + β(T − T_REF))), cv² + (β·sdT)² + MEAS²)
+  // (linear temperature coefficient β = freqTempCoef; males × maleRatio).
+  // Air density is NOT modelled separately: β comes from wingbeats measured at
+  // different temperatures in ordinary air, so the density change that comes
+  // with temperature is already inside it; altitude/pressure is not (see the
+  // TODO at WINGBEAT_MODEL in js/species.js).
+  _params(sp, T, sdT) {
+    const M = this.M;
+    const beta = sp.freqTempCoef ?? M.TEMP_COEF;
+    const cv = (sp.freqSigma ?? sp.freq * M.CV) / sp.freq;
+    const sd = Math.sqrt(cv * cv + (beta * sdT) ** 2 + this.MEAS ** 2);
+    const mu = Math.log(sp.freq * (1 + beta * (T - M.T_REF)));
+    return { sp, mu, sd, muM: mu + Math.log(sp.maleRatio ?? this.MALE_RATIO), sdM: Math.sqrt(sd * sd + this.MALE_RATIO_SD ** 2) };
+  }
+
+  // Species parameters for the context: at ctx.tempC ± ctx.tempSD when both are
+  // given (cached for the last temperature), else the default marginal ones.
+  _speciesFor(ctx) {
+    const T = ctx.tempC, sdT = ctx.tempSD;
+    if (!Number.isFinite(T) || !Number.isFinite(sdT) || sdT <= 0) return this.species;
+    const key = T + '|' + sdT;
+    if (key !== this._tKey) { this._tKey = key; this._tSpecies = SPECIES_DB.map(sp => this._params(sp, T, sdT)); }
+    return this._tSpecies;
   }
 
   _natives(lat, lng) {
@@ -547,13 +632,14 @@ class SpeciesModel {
     return this._nat;
   }
 
-  // ctx: { disabled: Set, lat, lng, tod: 'day'|'dusk'|'night'|null }
+  // ctx: { disabled: Set, lat, lng, tod: 'day'|'dusk'|'night'|null,
+  //        tempC?, tempSD? (°C: room temperature; both or neither) }
   posterior(f0, ctx) {
     if (!Number.isFinite(f0) || f0 <= 0) return null;
     const lf = Math.log(f0), nat = this._natives(ctx.lat, ctx.lng);
     let z = 0, zMin = Infinity, zMale = 0;
     const out = [];
-    for (const m of this.species) {
+    for (const m of this._speciesFor(ctx)) {
       const id = m.sp.id;
       if (ctx.disabled && ctx.disabled.has(id)) continue;
       const d = (lf - m.mu) / m.sd, dM = (lf - m.muM) / m.sdM;
@@ -594,6 +680,7 @@ class MosquitoClassifier {
     this._disabled = new Set();
     this._fastCalib = false;
     this._tod = null; this._todCache = { t: -1, v: null };
+    this._temp = null;                                  // { tempC, tempSD, source } | null (default)
     this._lastDetections = [];
     this.level = 3;
 
@@ -651,6 +738,15 @@ class MosquitoClassifier {
   // The UI passes its live Set; mutations made later are seen immediately.
   setDisabledSpecies(set) { this._disabled = set instanceof Set ? set : new Set(set || []); }
   setTimeOfDay(tod) { this._tod = tod === undefined ? null : tod; }
+  // Room temperature for the identifier (see the contract header). Returns
+  // whether it was accepted; anything else restores the default.
+  setTemperature(tempC, tempSD, source) {
+    const M = this.model.M;
+    const ok = typeof tempC === 'number' && typeof tempSD === 'number' && Number.isFinite(tempC) && Number.isFinite(tempSD) &&
+      tempC >= (M.T_MIN ?? 10) && tempC <= (M.T_MAX ?? 40) && tempSD > 0 && tempSD <= 10;
+    this._temp = ok ? { tempC, tempSD, source: source === 'climate' ? 'climate' : 'manual' } : null;
+    return ok;
+  }
 
   // Startup calibration: learn the noise floor fast; no detections until done.
   beginCalibration() { this._fastCalib = true; this._calFrames = 0; if (this.ff) { this.ff.forceCal = true; this.ff.calCount = 0; } }
@@ -797,21 +893,32 @@ class MosquitoClassifier {
     //   pitch  σ_f ≈ 0.47·binHz/√SNR  (measured, parabolic interpolation)
     //   level  σ_L ≈ 4.34·√(2/SNR) dB
     // o.minSnr/o.minN: steadiness gating for the burst path's model features;
+    // o.edge: run-edge frames (see _steadiness) — 0 on the burst path, whose
+    // learned model was fitted on features that keep them (tools/real/collect.js);
     // o.dry: evaluate only — no sticky machine flag, no notch (side effects).
     const st = this._steadiness(t.hist, o.minSnr, o.minN);
     if (st) Object.assign(f, st);
+    // "Steadier than any flying insect" is also judged on the frames clear of
+    // the ends of each run, so a partly filled onset window cannot hide a held
+    // tone; the evidence FOR flight modulation (below) keeps every frame, so
+    // this can only add rejections (docs/CATALOGUE.md §7).
+    const edge = o.edge ?? P.STEADY_EDGE;
+    const sts = [st, edge > 0 && st ? this._steadiness(t.hist, o.minSnr, o.minN, edge) : null].filter(Boolean);
     if (t.machine) fails.push('machine:sticky');
-    else if (st) {
-      const steadyPitch = st.ubf < P.STEADY_PITCH;
-      if (steadyPitch && st.ubl < P.STEADY_LEVEL_MACHINE) {
+    else if (sts.length) {
+      const steadyPitch = (s) => s.ubf < P.STEADY_PITCH;
+      const mach = sts.find(s => steadyPitch(s) && s.ubl < P.STEADY_LEVEL_MACHINE);
+      if (mach) {
         if (!o.dry) {
           t.machine = true;                       // confidently steady: a machine for good
           this.ff.notch(t.k, 10);
         }
-        fails.push(`machine:${(st.ubf * 1e4).toFixed(1)}bp,${st.ubl.toFixed(2)}dB`);
+        fails.push(`machine:${(mach.ubf * 1e4).toFixed(1)}bp,${mach.ubl.toFixed(2)}dB`);
       }
-      if (steadyPitch && st.slope < P.DECAY_DB_S) fails.push(`machine-decay:${st.slope.toFixed(0)}dB/s`);
-      if (st.ubl < P.STEADY_LEVEL) fails.push(`machine-level:${st.ubl.toFixed(2)}dB`);
+      const dec = sts.find(s => steadyPitch(s) && s.slope < P.DECAY_DB_S);
+      if (dec) fails.push(`machine-decay:${dec.slope.toFixed(0)}dB/s`);
+      const lev = sts.find(s => s.ubl < P.STEADY_LEVEL);
+      if (lev) fails.push(`machine-level:${lev.ubl.toFixed(2)}dB`);
     }
     // Positive evidence of flight modulation is required before voting.
     if (!st || (st.zf < P.Z_MOD && st.zl < P.Z_MOD)) fails.push(`steady:${st ? Math.max(st.zf, st.zl).toFixed(1) : 'n/a'}`);
@@ -826,13 +933,28 @@ class MosquitoClassifier {
   //   var(f)  ≈ binHz²·(0.5/snr + 3/snr²)        var(level) ≈ 62/(snr + 3) dB²
   // z  = (Σr² − E₀[Σr²]) / √(2Σσ⁴): significance of modulation (H0: steady)
   // ub = one-sided upper bound (≈97.5 %) on the modulation s.d.
-  _steadiness(hist, minSnr = this.cfg.STEADY_MIN_SNR, minN = this.cfg.STEADY_MIN_N) {
+  // edge: frames left out at each end of every run of frames that enter the
+  // test (live, in-bin SNR ≥ minSnr). A window of N samples moved by N/2 holds
+  // a sound that starts (or stops) inside it for only part of its length, so
+  // up to two frames where a sound rises out of (or sinks into) the noise read
+  // up to tens of dB low: a ramp, not flight modulation. Kept in, one such
+  // onset frame made a constant-level tone look level-modulated (ub above
+  // STEADY_LEVEL, z far above Z_MOD) for the 4 s it stayed in the history:
+  // long enough to lock (docs/CATALOGUE.md §7).
+  _steadiness(hist, minSnr = this.cfg.STEADY_MIN_SNR, minN = this.cfg.STEADY_MIN_N, edge = 0) {
     const xs = [], lf = [], lv = [], vf = [], vl = [];
+    const snrOf = (h) => (h ? h.s1 / (h.n1 + 1e-30) : 0);
+    let runStart = -1;
     for (let i = 0; i < hist.length; i++) {
-      const h = hist[i];
-      if (!h) continue;
-      const snr = h.s1 / (h.n1 + 1e-30);
-      if (snr < minSnr) continue;                  // below ≈ 8 the f0 estimate has outliers (not Gaussian)
+      const h = hist[i], snr = snrOf(h);
+      if (!h || snr < minSnr) { runStart = -1; continue; }   // below ≈ 8 the f0 estimate has outliers (not Gaussian)
+      if (runStart < 0) runStart = i;
+      if (edge > 0) {
+        if (i - runStart < edge) continue;                   // a run's first frames
+        let j = i + 1;
+        while (j < hist.length && j - i <= edge && hist[j] && snrOf(hist[j]) >= minSnr) j++;
+        if (j < hist.length && j - i <= edge) continue;      // last frames of a run that ended
+      }
       xs.push(i); lf.push(Math.log(h.f)); lv.push(h.lv);
       vf.push((this.binHz / h.f) ** 2 * (0.5 / snr + 3 / (snr * snr))); vl.push(62 / (snr + 3));
     }
@@ -872,7 +994,17 @@ class MosquitoClassifier {
     if (this._fastCalib) this._calFrames = (this._calFrames || 0) + 1;
     const gated = this.ambientRMS > this.AMBIENT_GATE_DB;
     const calibrating = this._fastCalib || !fr || fr.calibrating;
-    const ctx = { disabled: this._disabled, lat: this._lat, lng: this._lng, tod: this._timeOfDay() };
+    const ctx = this.context();
+    // The species-range gate ("could an enabled species make this tone?")
+    // leaves the room temperature out (the default N(26, 3.5²)): whether a
+    // tone votes, locks, counts as acoustic busyness and is reported at all,
+    // and so its confidence, depend on the sound, the sensitivity and the
+    // enabled species only, never on the temperature the identification
+    // assumes (manual, climate or default). The identification itself (ctx)
+    // still uses the temperature. A presence row is published from these
+    // acoustic fields alone (docs/CATALOGUE.md §6).
+    const gctx = this._temp ? this.context({ temperature: false }) : ctx;
+    const inRange = (g) => !!(g && g.post.length && g.zMin <= 3.5);
     const tracks = this.ff.tracks;
     const V = this.VOTE_FRAMES;
     const out = [];
@@ -897,17 +1029,17 @@ class MosquitoClassifier {
         }
         res = harm ? { ok: false, reason: 'harmonic', feat: {} } : this._plausibility(t);
       }
-      // species plausibility (only for otherwise valid tracks: costs a posterior)
-      let post = null;
+      // species-range gate (only for otherwise valid tracks: costs a posterior)
+      let gate = null;
       const f0 = this._trackF0(t);
       if (res.ok) {
-        post = this.model.posterior(f0, ctx);
-        if (!post || !post.post.length || post.zMin > 3.5) res = { ok: false, reason: `range:${f0.toFixed(0)}Hz`, feat: res.feat };
+        gate = this.model.posterior(f0, gctx);
+        if (!inRange(gate)) res = { ok: false, reason: `range:${f0.toFixed(0)}Hz`, feat: res.feat };
       }
       // Burst path: score each sufficiently strong short track once.
       if (this.cfg.BURST_K > 0 && !calibrating && !gated && !t.burst && res.reason !== 'harmonic' &&
           t.age >= this.BURST_MIN_AGE && t.T >= this.ff.TAU) {
-        const pb = this._plausibility(t, { minSnr: this.cfg.BURST_MIN_SNR, minN: this.cfg.BURST_MIN_N, dry: true });
+        const pb = this._plausibility(t, { minSnr: this.cfg.BURST_MIN_SNR, minN: this.cfg.BURST_MIN_N, edge: 0, dry: true });
         const h = t.hist[t.hist.length - 1], fNow = h ? h.f : f0;
         // Intermittency (decided once, when the track first becomes eligible): a
         // burst is a NEW episode only if no other strong track held this pitch in
@@ -938,11 +1070,12 @@ class MosquitoClassifier {
       if (t.locked) {
         t.lockedFrames++;
         t.busy = 0; for (const id of this._busy.keys()) if (id !== t.id) t.busy++;
-        if (!post) post = this.model.posterior(f0, ctx);
+        if (!gate) gate = this.model.posterior(f0, gctx);
         // A lock must still pass the species-range gate: if the enabled set
         // changes under a locked track (user toggle, first GPS fix), a 617 Hz
         // tone must not be reported as the only species left enabled (290 Hz).
-        if (post && post.post.length && post.zMin <= 3.5) out.push(this._detection(t, f0, post));
+        const post = !inRange(gate) ? null : gctx === ctx ? gate : this.model.posterior(f0, ctx);
+        if (post && post.post.length) out.push(this._detection(t, f0, post));
         else t.locked = false;
       }
       if (!best || vf > best.voteFraction || (vf === best.voteFraction && t.T > best.T)) best = t;
@@ -955,7 +1088,7 @@ class MosquitoClassifier {
       const keep = Math.round(1 / this.hopSec);
       if (this._toneLog.length > keep) this._toneLog.splice(0, this._toneLog.length - keep);
       if (!calibrating) {
-        const bd = this._burstDetection(ctx, out);
+        const bd = this._burstDetection(ctx, out, gctx);
         if (bd) out.push(bd);
       }
     }
@@ -982,32 +1115,75 @@ class MosquitoClassifier {
   }
 
   _detection(t, f0, post) {
-    const top = post.post[0], sp = top.sp;
     const recent = t.hist.slice(-this.WIN).filter(Boolean);
     let s1 = 0, n1 = 0;
     for (const h of recent) { s1 += h.s1; n1 += h.n1; }
     const snrLinear = s1 / (n1 + 1e-30);
     const confidence = this._confidence(t);
-    // Taxonomic level: 'species' when one species is confident enough,
-    // otherwise 'genus' — and then Detection.species is the most probable
-    // species WITHIN the most probable genus, so species.genus === genus and
-    // the UI can show "Aedes sp." with the posterior candidates.
-    const gTop = post.genus[0];
-    const taxonLevel = top.p >= this.cfg.SPECIES_P ? 'species' : 'genus';
-    let spOut = sp;
-    if (taxonLevel === 'genus' && gTop && gTop.genus !== sp.genus) spOut = post.post.find(o => o.sp.genus === gTop.genus).sp;
-    const genusP = (post.genus.find(g => g.genus === spOut.genus) || { p: 0 }).p;
+    const id = this._identification(post);
     return {
-      species: spOut, genus: spOut.genus, frequency: f0, f0,
+      species: id.species, genus: id.genus, frequency: f0, f0,
       snr: 10 * Math.log10(Math.max(1, snrLinear)), snrLinear,
       confidence, voteFraction: t.voteFraction,
       range: snrLinear >= 100 ? 'near' : 'far',
+      posterior: id.posterior,
+      genusPosterior: id.genusPosterior,
+      taxonLevel: id.taxonLevel, genusP: id.genusP, trackId: t.id,
+      // P(the insect is male | f0): males do not bite; the UI says so.
+      maleP: id.maleP,
+      // The room temperature this identification assumed, and where it came from.
+      tempC: this._temp ? this._temp.tempC : this.model.M.T_MEAN,
+      tempSD: this._temp ? this._temp.tempSD : this.model.M.T_SD,
+      tempSource: this._temp ? this._temp.source : 'default',
+    };
+  }
+
+  // The identification fields of a Detection from a (non-empty) posterior.
+  // Taxonomic level — THE claims rule (docs/CATALOGUE.md §5; every consumer,
+  // e.g. the app's upload gate and History, reads this field, never its own
+  // threshold): 'species' when the top species posterior reaches SPECIES_P;
+  // else 'genus' when the top genus posterior reaches GENUS_P; else
+  // 'presence' (a mosquito, not identified). A null threshold is never
+  // reached. Below species level, `species` is the most probable species
+  // WITHIN the most probable genus, so species.genus === genus and the UI can
+  // show the candidates the wingbeat is consistent with.
+  static claimLevel(spP, genusP, cfg) {
+    const reach = (p, th) => typeof th === 'number' && Number.isFinite(th) && p >= th;
+    return reach(spP, cfg.SPECIES_P) ? 'species' : reach(genusP, cfg.GENUS_P) ? 'genus' : 'presence';
+  }
+  _identification(post) {
+    const top = post.post[0], sp = top.sp;
+    const gTop = post.genus[0];
+    const taxonLevel = MosquitoClassifier.claimLevel(top.p, gTop ? gTop.p : 0, this.cfg);
+    let spOut = sp;
+    if (taxonLevel !== 'species' && gTop && gTop.genus !== sp.genus) spOut = post.post.find(o => o.sp.genus === gTop.genus).sp;
+    const genusP = (post.genus.find(g => g.genus === spOut.genus) || { p: 0 }).p;
+    return {
+      species: spOut, genus: spOut.genus, taxonLevel, genusP,
       posterior: post.post.filter(o => o.p >= 0.01).map(o => ({ id: o.id, p: o.p })),
       genusPosterior: post.genus.filter(g => g.p >= 0.01).map(g => ({ genus: g.genus, p: g.p })),
-      taxonLevel, genusP, trackId: t.id,
-      // P(the insect is male | f0): males do not bite; the UI says so.
       maleP: Number.isFinite(post.maleP) ? post.maleP : 0,
     };
+  }
+
+  // The context analyze() evaluates the species posterior in: the enabled
+  // species, the location and time of day of the priors, and the room
+  // temperature — left out (the default N(26, 3.5²)) with { temperature: false }.
+  context({ temperature = true } = {}) {
+    const ctx = { disabled: this._disabled, lat: this._lat, lng: this._lng, tod: this._timeOfDay() };
+    if (temperature && this._temp) { ctx.tempC = this._temp.tempC; ctx.tempSD = this._temp.tempSD; }
+    return ctx;
+  }
+
+  // Identify a wingbeat f0 in a given context (default: this.context()) by the
+  // rules of analyze(): the identification fields of a Detection — species,
+  // genus, taxonLevel, genusP, posterior, genusPosterior, maleP — plus zMin
+  // (analyze() reports nothing above 3.5), or null when no enabled species has
+  // any probability.
+  identify(f0, ctx) {
+    const post = this.model.posterior(f0, ctx || this.context());
+    if (!post || !post.post.length) return null;
+    return { ...this._identification(post), zMin: post.zMin };
   }
 
   // Learned flight-plausibility probability (PLAUS_MODEL) of a feature set.
@@ -1021,7 +1197,7 @@ class MosquitoClassifier {
   // Burst accumulation: K bursts within W whose f0 agree within ±TOL fire a
   // detection that is held for BURST_HOLD_S after the last agreeing burst.
   // Not emitted when the lock path already reports the same insect.
-  _burstDetection(ctx, out) {
+  _burstDetection(ctx, out, gctx = ctx) {
     const now = this.ff.frames, W = Math.round(this.cfg.BURST_W_S / this.hopSec);
     const L = this._burstList;
     while (L.length && now - L[0].fr > W) L.shift();
@@ -1041,8 +1217,11 @@ class MosquitoClassifier {
     const bl = this._burstLock;
     if (!bl || now > bl.until) return null;
     if (out.some(d => Math.abs(d.f0 - bl.f) <= 0.1 * bl.f)) return null;   // the lock path has it
-    const post = this.model.posterior(bl.f, ctx);
-    if (!post || !post.post.length || post.zMin > 3.5) return null;
+    // The species-range gate in the temperature-free context, as for a lock.
+    const gate = this.model.posterior(bl.f, gctx);
+    if (!gate || !gate.post.length || gate.zMin > 3.5) return null;
+    const post = gctx === ctx ? gate : this.model.posterior(bl.f, ctx);
+    if (!post || !post.post.length) return null;
     // Pseudo-track for _detection(): f0 history = the cluster's f0.
     const pseudo = { id: bl.id, hist: [], voteFraction: 1, T: this.ff.TAU, feat: {}, lockedFrames: now - bl.first, busy: 0 };
     const d = this._detection(pseudo, bl.f, post);

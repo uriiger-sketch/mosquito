@@ -41,6 +41,9 @@ class Harness:
             'PSEUDONYM_SECRET': 'test-secret',
             'PUBLIC_GEO_OFFSET': '0',       # exact coordinates; offset tests turn it on
             'PUBLIC_COORD_STEP': '0',       # no public grid either; grid tests turn it on
+            'PUBLIC_TIME_STEP': '0',        # rows public at once; release tests turn the hour on
+            'PRESENCE_MIN_INSTALLS': '1',   # every presence square public; k tests turn it on
+            'RETENTION_DAYS': '0',          # fixtures are dated 2026-10-22; retention tests turn it on
         }
 
     def start(self, **env):
@@ -75,11 +78,14 @@ class Harness:
     def state_path(self):
         return os.path.join(self.data_dir, 'mosquitonet_state.json')
 
-    def log_lines(self):
+    def log_lines(self, releases=False):
+        """The JSONL's records; without the release records ({"op":"rel"},
+        one per released batch) unless `releases`."""
         if not os.path.exists(self.log_path):
             return []
         with open(self.log_path, encoding='utf-8') as f:
-            return [json.loads(l) for l in f if l.strip()]
+            recs = [json.loads(l) for l in f if l.strip()]
+        return recs if releases else [r for r in recs if r.get('op') != 'rel']
 
 
 @pytest.fixture
