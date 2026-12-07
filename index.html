@@ -1032,7 +1032,7 @@ legend { padding: 0; }
 @media (min-width: 900px) { .dim-veil span { bottom: calc(var(--sp-8) + var(--safe-b)); } }
 .dim-veil.on { opacity: 1; visibility: visible; transition: opacity 1.2s var(--ease-in-out), visibility 0s; }
 
-/* ── Proximity: placement guide, listening conditions ──────────────────── */
+/* ── Proximity: placement guide, listening conditions, station mode ─────── */
 .hero-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--sp-5); }
 .hero-links .link-btn { gap: var(--sp-2); font-size: var(--fs-sm); text-decoration: none; }
 .hero-links .link-btn span { text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
@@ -1050,6 +1050,50 @@ legend { padding: 0; }
 .place-range { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-2); line-height: 1.5; }
 .room .readout-val { font-size: 1.125rem; text-wrap: balance; }
 
+/* Station mode: full screen, black (OLED pixels off), nothing moves. Text is
+   never below 4.5:1 on black, dimmed or not (#6f7c82 ≈ 4.9:1). */
+dialog.station {
+  width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0;
+  border: 0; border-radius: 0; box-shadow: none; background: #000; color: var(--text-2);
+}
+dialog.station::backdrop { background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Under it, nothing is painted or animated (the dial's rings would keep the GPU busy all night). */
+body:has(> dialog.station[open]) .app { visibility: hidden; }
+body:has(> dialog.station[open]) .app * { animation-play-state: paused; }
+.st-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto;
+           padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+.st-view { width: 100%; max-width: 32rem; margin: 0 auto; display: flex; flex-direction: column; }
+.st-view[hidden] { display: none; }
+.st-setup .dlg-body, .st-sum .dlg-body { overflow: visible; }
+.st-setup .dlg-foot, .st-sum .dlg-foot { border-top-color: rgba(196, 226, 232, 0.12); }
+.st-wl-note { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-1); color: var(--text-1); line-height: 1.5; }
+.st-wl-note[data-ok="false"] { box-shadow: inset 3px 0 0 var(--warn); }
+.st-lure > summary { min-height: 48px; }
+.st-toggle { min-height: 48px; cursor: pointer; }
+.st-lure .acc-body { padding: 0 var(--sp-4) var(--sp-4); }
+.st-run { flex: 1; justify-content: center; align-items: center; text-align: center; gap: var(--sp-2); padding: var(--sp-8) var(--sp-5); }
+.st-view:focus { outline: none; }
+.st-over { font-size: var(--fs-over); font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: #8b989e; }
+.st-count { font-size: clamp(4.5rem, 24vw, 8rem); font-weight: 600; line-height: 1; letter-spacing: -0.04em; color: #b4c0c4; font-variant-numeric: tabular-nums; }
+.st-count-l { font-size: var(--fs-body); color: #8b989e; margin-top: calc(-1 * var(--sp-1)); }
+.st-time { font-size: 1.75rem; font-weight: 550; color: #a3afb3; margin-top: var(--sp-6); font-variant-numeric: tabular-nums; }
+.st-line { font-size: var(--fs-sm); color: #8b989e; max-width: 24rem; line-height: 1.45; }
+.st-line[data-tone="warn"] { color: #d9a24f; }
+.st-end { margin-top: var(--sp-8); min-width: 12rem; background: transparent; color: #a3afb3; border-color: #3a464b; }
+.st-end:hover { background: #10181b; color: #c9d3d6; }
+dialog.station.dim .st-over, dialog.station.dim .st-count, dialog.station.dim .st-count-l,
+dialog.station.dim .st-time, dialog.station.dim .st-line, dialog.station.dim .st-end { color: #6f7c82; }
+dialog.station.dim .st-end { border-color: #1c2427; }
+.st-run > *, .st-end { transition: color 1.2s var(--ease-in-out), border-color 1.2s var(--ease-in-out); }
+.st-hours { list-style: none; padding: 0; display: grid; gap: var(--sp-1); }
+.st-hours li { margin: 0; display: grid; grid-template-columns: 4.5rem 1fr 2rem; gap: var(--sp-3); align-items: center; font-size: var(--fs-sm); color: var(--text-1); }
+.st-hours .bar { height: 8px; border-radius: var(--r-full); background: var(--surface-3); overflow: hidden; }
+.st-hours .bar i { display: block; height: 100%; width: var(--w, 0%); background: var(--accent); border-radius: inherit; }
+.st-hours .n { text-align: right; }
+.st-times { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); color: var(--text-1); }
+.st-times li { margin: 0; }
+.st-sum h3 { font-size: var(--fs-over); font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+@media (forced-colors: active) { .st-hours .bar i { forced-color-adjust: none; background: Highlight; } }
 
 /* ── Responsive ────────────────────────────────────────────────────────── */
 @media (max-width: 374px) {
@@ -1253,6 +1297,7 @@ legend { padding: 0; }
                 </p>
                 <div class="hero-links">
                   <button class="link-btn" id="btn-place" aria-haspopup="dialog" aria-controls="dlg-place"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ruler"/></svg><span>Placement guide</span></button>
+                  <button class="link-btn" id="btn-station" aria-haspopup="dialog" aria-controls="dlg-station"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-moon"/></svg><span>Station mode</span></button>
                 </div>
               </div>
               <p class="hero-tip" id="hero-tip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bed"/></svg>Screen up, within about <span style="white-space:nowrap">30 cm</span> of the sleeper’s head.</p>
@@ -1506,6 +1551,7 @@ legend { padding: 0; }
                 <li><strong>Quiet room</strong> — fans, air-conditioning, TV and music off. The Listening conditions card on the Listen screen says when the room is too noisy to hear a mosquito at 30 cm.</li>
                 <li><strong>Microphone uncovered</strong> — remove a case that covers it.</li>
                 <li><strong>Right time</strong> — night for <em>Anopheles</em> and <em>Culex</em>, daytime for <em>Aedes</em>.</li>
+                <li><strong>Station mode</strong> — for leaving the phone in place overnight: a dark screen that stays on where the browser allows it, a count of detections, and an optional summary at the end. It listens, saves to History and shares exactly as normal listening does; nothing new leaves the phone.</li>
               </ul>
             </div>
           </details>
@@ -1720,6 +1766,72 @@ legend { padding: 0; }
   </div>
 </dialog>
 
+<!-- Station mode: the phone left in place overnight. One full-screen dialog,
+     three views: setup → running (dark, minimal) → optional summary. -->
+<dialog class="station" id="dlg-station" aria-labelledby="st-title">
+  <div class="st-wrap">
+    <section class="st-view st-setup" id="st-setup" aria-labelledby="st-title">
+      <div class="dlg-head">
+        <h2 id="st-title">Station mode</h2>
+        <button class="icon-btn" data-close aria-label="Close station mode"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p>Leave the phone in place overnight. The screen goes dark and shows only a count of detections; each one is saved in History as usual.</p>
+        <ul class="place-list">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg><span><strong>Within about 30 cm of the sleeper’s head</strong>, screen up, microphone uncovered.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-fan"/></svg><span><strong>Away from fans, air-conditioning and TV.</strong></span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span><strong>On its charger.</strong> The screen stays on all night. How much battery that uses has not been measured on phones; the dark screen and the paused spectrogram keep it down.</span></li>
+        </ul>
+        <p class="st-wl-note" id="st-wl-setup" data-ok="true">This browser can keep the screen on.</p>
+        <details class="plat st-lure" id="st-lure">
+          <summary>Attract mosquitoes to the phone (untested)<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <div class="acc-body">
+            <p>Mosquitoes find people by their breath (carbon dioxide), warmth and smell.</p>
+            <ul>
+              <li><strong>A person sleeping nearby is the best lure.</strong> Put the phone within about 30 cm of their head.</li>
+              <li><strong>No one in the room?</strong> A spoon of yeast and some sugar stirred into lukewarm water gives off carbon dioxide for a day or two; mosquito traps use lures like it. It is far weaker than a person’s breath. Put it in a stable cup about 10 cm from the phone.</li>
+            </ul>
+            <p><strong>Untested:</strong> whether a lure brings mosquitoes close enough for this app to hear them has not been measured.</p>
+            <p><strong>Safety:</strong> no flames, candles, dry ice, heaters or hot water. Keep liquids away from the phone and the charger, and lures out of reach of children and pets.</p>
+          </div>
+        </details>
+        <label class="setting-row st-toggle">
+          <span class="setting-label">Show a summary when I end</span>
+          <input class="switch" type="checkbox" role="switch" id="st-sum-on" checked>
+        </label>
+        <p class="setting-help">Nothing new leaves the phone: station mode listens, saves and shares detections exactly as normal listening does (About → Privacy).</p>
+      </div>
+      <div class="dlg-foot">
+        <button class="btn btn-secondary" data-close>Cancel</button>
+        <button class="btn btn-primary" id="st-go"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>Start station</button>
+      </div>
+    </section>
+
+    <section class="st-view st-run" id="st-run" tabindex="-1" aria-labelledby="st-run-h" hidden>
+      <h2 class="st-over" id="st-run-h">Station · listening</h2>
+      <p class="st-count" id="st-count">0</p>
+      <p class="st-count-l" id="st-count-l">detections</p>
+      <p class="st-time" id="st-time">00:00</p>
+      <p class="st-line" id="st-since"></p>
+      <p class="st-line" id="st-last">Nothing heard yet</p>
+      <p class="st-line" id="st-cond"></p>
+      <p class="st-line" id="st-wl"></p>
+      <p class="st-line" id="st-gap" hidden></p>
+      <button class="btn st-end" id="st-end"><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>End station</button>
+      <p class="sr-only" id="st-live" aria-live="polite" aria-atomic="true"></p>
+    </section>
+
+    <section class="st-view st-sum" id="st-sum" tabindex="-1" aria-labelledby="st-sum-h" hidden>
+      <div class="dlg-head"><h2 id="st-sum-h">Station summary</h2></div>
+      <div class="dlg-body" id="st-sum-body"></div>
+      <div class="dlg-foot">
+        <button class="btn btn-secondary" id="st-history">Open History</button>
+        <button class="btn btn-primary" data-close>Done</button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
 <!-- Settings -->
 <dialog class="sheet" id="dlg-settings" aria-labelledby="settings-title">
   <div class="sheet-grab" aria-hidden="true"></div>
@@ -1745,7 +1857,7 @@ legend { padding: 0; }
         <label class="setting-label" for="set-dim">Dim screen while listening</label>
         <input class="switch" type="checkbox" role="switch" id="set-dim" checked>
       </div>
-      <p class="setting-help">Darkens after 30 seconds. Tap once to wake it.</p>
+      <p class="setting-help">Darkens after 30 seconds, in station mode too. Tap once to wake it.</p>
     </div>
     <div class="setting">
       <div class="setting-row">
@@ -3592,7 +3704,7 @@ const SENS_HINTS  = {
 };
 
 /* ════════════════════════════════════════════════════════════
-   Proximity — placement guide, listening conditions.
+   Proximity — placement guide, listening conditions, station mode.
    Pure helpers (tests/station.test.js); the App wires them to the page.
 ════════════════════════════════════════════════════════════ */
 // "It hears a mosquito within about 30 cm (about 10 cm to 1 m)". Sources:
@@ -3610,6 +3722,9 @@ const SENS_HINTS  = {
 // them together.
 const PLACE_RANGE = { cm: 30, lowCm: 10, highCm: 100 };
 const PLACE_SEEN_KEY = 'mosquitonet_placement_seen';   // '1' once the guide was dismissed
+const STATION_KEY    = 'mosquitonet_station_v1';       // { summary: boolean } — this device only
+const STATION_GAP_MS = 5000;   // no analysis for this long = not listening (screen locked, app in background)
+const STATION_WAKE_MS = 700;   // the tap that wakes the dimmed station screen never also ends it
 const COND_HYST_DB   = 2;      // leave 'noisy' only once the margin is back above +2 dB (no flicker)
 
 // Listening conditions from the engine's own signals only (EngineState: phase,
@@ -3631,6 +3746,43 @@ const CONDITIONS_TEXT = {
   noisy:     ['Noisy — a mosquito must be very close', 'Move the phone closer to the sleeper, or switch off fans, AC or TV.'],
   paused:    ['Too loud — detection paused', 'It resumes when the room is quieter.'],
 };
+
+// The screen wake lock as station mode reports it: 'unsupported' (no Wake Lock
+// API), 'on' (a lock is held), 'pending' (asked for less than 5 s ago) or
+// 'off' (refused or released: battery saver, or the browser said no).
+function wakeLockStatus(supported, sentinel, sinceMs) {
+  if (!supported) return 'unsupported';
+  if (sentinel && !sentinel.released) return 'on';
+  return sinceMs < 5000 ? 'pending' : 'off';
+}
+const WAKE_TEXT = {
+  on:          'Screen kept on. Keep the phone on its charger.',
+  pending:     'Keeping the screen on…',
+  off:         'This browser did not keep the screen on (battery saver can stop it). Set auto-lock to Never while charging, or listening stops when the screen locks.',
+  unsupported: 'This browser can’t keep the screen on. Set auto-lock to Never while charging, or listening stops when the screen locks.',
+};
+
+// End-of-station summary from the detection times (ms): the count, the
+// detections in each local clock hour from the start's hour to the end's, the
+// time actually listened (minus pausedMs) and, from one hour listened, the
+// mean rate per hour.
+function stationSummary(times, start, end, pausedMs = 0) {
+  const t = (Array.isArray(times) ? times : []).filter(x => Number.isFinite(x) && x >= start && x <= end).sort((a, b) => a - b);
+  const hours = [];
+  const d = new Date(start);
+  d.setMinutes(0, 0, 0);
+  while (d.getTime() <= end && hours.length < 48) {
+    const from = d.getTime();
+    d.setHours(d.getHours() + 1);
+    if (d.getTime() <= from) d.setTime(from + 3600e3);           // never stall on a clock change
+    hours.push({ from, to: d.getTime(), n: 0 });
+    if (d.getTime() >= end) break;
+  }
+  for (const x of t) { const h = hours.find(b => x < b.to) || hours[hours.length - 1]; if (h) h.n++; }
+  const listenedMs = Math.max(0, end - start - Math.max(0, pausedMs || 0));
+  return { total: t.length, times: t, hours, start, end, listenedMs, pausedMs: Math.max(0, end - start - listenedMs),
+           perHour: listenedMs >= 3600e3 ? t.length / (listenedMs / 3600e3) : null };
+}
 
 class App {
   constructor() {
@@ -3671,6 +3823,7 @@ class App {
     this._sensLevel = this.settings.sens;
     this._onboarded = store.get('mosquitonet_onboarded') === '1';
     this._placeSeen = store.get(PLACE_SEEN_KEY) === '1';
+    this.station    = null;       // { start, times, … } while station mode runs (startStation)
 
     this._detectionCooldown = {};
     this._serverCooldown    = {};
@@ -3743,6 +3896,7 @@ class App {
     this.wireInstall();
     this.wireDim();
     this.wirePlacement();
+    this.wireStation();
     this.initCanvases();
     $('#btn-test-server').addEventListener('click', () => testServerConnection());
 
@@ -4216,7 +4370,7 @@ class App {
     $$('dialog').forEach(d => {
       $$('[data-close]', d).forEach(b => b.addEventListener('click', () => d.close()));
       // Click on the backdrop closes (the dialog element itself is the backdrop hit area).
-      d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+      d.addEventListener('click', (e) => { if (e.target === d && !d.classList.contains('station')) d.close(); });
     });
     // Platform-specific recovery steps: open the user's platform by default.
     $$('details.plat').forEach(dt => { dt.open = dt.dataset.platform === this.platform; });
@@ -4761,7 +4915,11 @@ class App {
     const veil = $('#dim-veil');
     // The veil swallows the tap that wakes it, so a sleepy hand can't hit Stop.
     veil.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
-    const activity = () => { this._lastActivity = Date.now(); if (this._dimmed) this.undim(); };
+    const activity = () => {
+      this._lastActivity = Date.now();
+      if (this._dimmed) this.undim();
+      if (this.station && this.station.dimmed) this.stationWake();
+    };
     ['pointerdown', 'keydown', 'wheel'].forEach(ev =>
       document.addEventListener(ev, activity, { passive: true, capture: true }));
   }
@@ -4798,6 +4956,173 @@ class App {
     this.openDialog('dlg-place');
   }
   markPlaceSeen() { if (!this._placeSeen) { this._placeSeen = true; store.set(PLACE_SEEN_KEY, '1'); } }
+
+  // ═══ Station mode (the phone left in place overnight) ═════════════════════
+  // Normal listening underneath — the same engine, History, uploads and screen
+  // wake lock (startListening). On top: a black full-screen view with the count
+  // and the time, no spectrogram (_frame), its own dimming, and an optional
+  // summary. It adds no request and no field to anything that leaves the phone.
+  wireStation() {
+    const dlg = $('#dlg-station'), sumOn = $('#st-sum-on');
+    const saved = store.getJSON(STATION_KEY, null);
+    sumOn.checked = !(saved && saved.summary === false);
+    sumOn.addEventListener('change', () => store.setJSON(STATION_KEY, { summary: sumOn.checked }));
+    $('#btn-station').addEventListener('click', () => this.openStation());
+    $('#st-go').addEventListener('click', () => this.startStation());
+    $('#st-end').addEventListener('click', () => {
+      if (this.station && Date.now() - this.station.wokeAt < STATION_WAKE_MS) return;   // that tap only woke the screen
+      this.endStation();
+    });
+    $('#st-history').addEventListener('click', () => { dlg.close(); this.selectTab('history'); });
+    // Escape while it runs: the same as End (unless that key press only woke the screen).
+    dlg.addEventListener('cancel', (e) => {
+      if (!this.station) return;
+      e.preventDefault();
+      if (Date.now() - this.station.wokeAt >= STATION_WAKE_MS) this.endStation();
+    });
+    // Closed any other way while running (a browser may force a dialog shut): end it cleanly.
+    dlg.addEventListener('close', () => {
+      if (this.station) this.endStation({ summary: false });
+      dlg.classList.remove('dim');
+      this._stView = null;
+    });
+  }
+
+  openStation() {
+    if (!this._onboarded) { this.openOnboarding(); return; }
+    this.showStationView('setup');
+    const ok = 'wakeLock' in navigator, note = $('#st-wl-setup');
+    setAttr(note, 'data-ok', String(ok));
+    setText(note, ok ? 'This browser can keep the screen on while it listens.' : WAKE_TEXT.unsupported);
+    this.openDialog('dlg-station');
+  }
+
+  showStationView(view) {
+    this._stView = view;
+    setHidden($('#st-setup'), view !== 'setup');
+    setHidden($('#st-run'), view !== 'run');
+    setHidden($('#st-sum'), view !== 'sum');
+    setAttr($('#dlg-station'), 'aria-labelledby', { setup: 'st-title', run: 'st-run-h', sum: 'st-sum-h' }[view]);
+  }
+
+  // Must run inside the Start click: iOS grants the microphone only in a gesture.
+  // Started while listening, the station takes over that session: its start,
+  // and its detections so far (from History).
+  startStation() {
+    if (this.station) return;
+    const now = Date.now();
+    const start = this.running && this.session ? this.session.start : now;
+    const times = start < now ? this.history.events().filter(e => e.t >= start).map(e => e.t) : [];
+    this.station = { start, opened: now, times, pausedMs: 0, lastFrame: now, dimmed: false, wokeAt: 0,
+                     summary: $('#st-sum-on').checked };
+    store.setJSON(STATION_KEY, { summary: this.station.summary });
+    this.markPlaceSeen();                    // the setup said where to put the phone
+    this._lastActivity = now;
+    this.showStationView('run');
+    if (!this.running && !this._starting) this.startFromGesture();   // asks for the screen wake lock too
+    else if ('wakeLock' in navigator && !(this._wakeLock && !this._wakeLock.released)) {
+      // Already listening without a lock (refused earlier, or released): ask once more, in this gesture.
+      navigator.wakeLock.request('screen').then((lock) => {
+        if (this.running && this.station) this._wakeLock = lock; else lock.release().catch(() => {});
+      }).catch(() => { /* refused: the station says so */ });
+    }
+    this.hideDetToast();
+    this.renderStation(now);
+    $('#st-run').focus();
+    this.announce(`Station mode on. ${this.running ? 'Listening.' : 'Starting to listen.'} The count of detections is announced as it changes.`);
+  }
+
+  // Once per analysis while the station runs: a gap in the analyses is time
+  // not listened (the screen locked, the app went to the background).
+  stationFrame(now) {
+    const s = this.station;
+    if (now - s.lastFrame > STATION_GAP_MS) s.pausedMs += now - s.lastFrame;
+    s.lastFrame = now;
+  }
+
+  stationEvent(conf, now) {
+    const s = this.station, n = s.times.length;
+    this.renderStation(now);
+    this.announce(`${presenceLabel(conf)} at ${fmtTime(now)}. ${n} detection${n === 1 ? '' : 's'} since ${fmtTime(s.start)}.`);
+  }
+
+  renderStation(now) {
+    const s = this.station;
+    if (!s) return;
+    const n = s.times.length, last = s.times[n - 1];
+    setText($('#st-count'), String(n));
+    setText($('#st-count-l'), n === 1 ? 'detection' : 'detections');
+    setText($('#st-time'), fmtClock(now - s.start));
+    setText($('#st-since'), `listening since ${fmtTime(s.start)}`);
+    setText($('#st-last'), n ? `Last heard ${fmtTime(last)} · ${fmtAgo(now - last)}` : 'Nothing heard yet');
+    const cond = $('#st-cond'), wl = $('#st-wl');
+    if (this.running) {
+      const c = this._cond || 'measuring';
+      setText(cond, CONDITIONS_TEXT[c][0]);
+      setAttr(cond, 'data-tone', c === 'noisy' || c === 'paused' ? 'warn' : null);
+      const w = wakeLockStatus('wakeLock' in navigator, this._wakeLock, now - s.opened);
+      setText(wl, WAKE_TEXT[w]);
+      setAttr(wl, 'data-tone', w === 'off' || w === 'unsupported' ? 'warn' : null);
+    } else {
+      setText(cond, this._starting ? 'Starting the microphone…' : this._micError ? 'Microphone unavailable — not listening' : 'Not listening');
+      setAttr(cond, 'data-tone', this._starting ? null : 'warn');
+      setText(wl, '');
+    }
+    const gap = $('#st-gap');
+    setHidden(gap, s.pausedMs < 60000);
+    if (s.pausedMs >= 60000) setText(gap, `Not listening for ${fmtDuration(s.pausedMs)} so far: the screen locked or the app was in the background.`);
+  }
+
+  stationDim() {
+    if (!this.station || this.station.dimmed) return;
+    this.station.dimmed = true;
+    $('#dlg-station').classList.add('dim');
+  }
+  stationWake() {
+    const s = this.station;
+    if (!s) return;
+    s.dimmed = false;
+    s.wokeAt = Date.now();
+    $('#dlg-station').classList.remove('dim');
+  }
+
+  endStation({ summary = true } = {}) {
+    const s = this.station;
+    if (!s) return;
+    const end = Date.now();
+    if (end - s.lastFrame > STATION_GAP_MS) s.pausedMs += end - s.lastFrame;
+    this.station = null;
+    $('#dlg-station').classList.remove('dim');
+    if (this.running) this.stopListening();
+    const sum = stationSummary(s.times, s.start, end, s.pausedMs);
+    if (summary && s.summary) {
+      $('#st-sum-body').innerHTML = this.stationSummaryHTML(sum);
+      this.showStationView('sum');
+      $('#st-sum').focus();
+    } else {
+      this.closeDialog('dlg-station');
+      this.showToast(`Station ended · ${sum.total} detection${sum.total === 1 ? '' : 's'} in ${fmtDuration(end - s.start)}`);
+    }
+  }
+
+  stationSummaryHTML(sum) {
+    const n = sum.total, max = Math.max(1, ...sum.hours.map(h => h.n));
+    let html = `<p><strong>${n} detection${n === 1 ? '' : 's'}</strong> in ${esc(fmtDuration(sum.end - sum.start))}, ` +
+               `${esc(fmtTime(sum.start))}–${esc(fmtTime(sum.end))}.</p>`;
+    if (sum.pausedMs >= 60000) html += `<p>Not listening for ${esc(fmtDuration(sum.pausedMs))} of it: the screen locked or the app was in the background.</p>`;
+    html += `<h3 id="st-hours-h">Detections per hour</h3><ul class="st-hours" aria-labelledby="st-hours-h">` +
+      sum.hours.map(h => `<li><span class="num">${esc(fmtTime(h.from))}</span>` +
+        `<span class="bar" aria-hidden="true"><i style="--w:${Math.round((100 * h.n) / max)}%"></i></span>` +
+        `<span class="n num">${h.n}<span class="sr-only"> detection${h.n === 1 ? '' : 's'}</span></span></li>`).join('') + `</ul>`;
+    if (sum.perHour !== null) html += `<p>On average ${sum.perHour < 10 ? sum.perHour.toFixed(1) : Math.round(sum.perHour)} per hour listened.</p>`;
+    if (n) {
+      const shown = sum.times.slice(0, 40);
+      html += `<h3 id="st-times-h">Times</h3><ul class="st-times num" aria-labelledby="st-times-h">${shown.map(t => `<li>${esc(fmtTime(t))}</li>`).join('')}</ul>`;
+      if (n > shown.length) html += `<p class="setting-help">And ${n - shown.length} more.</p>`;
+    }
+    html += `<p class="setting-help">A detection means a mosquito was probably heard, not confirmed: fans, music and other insects can cause false alarms. Every one is also in History.</p>`;
+    return html;
+  }
 
   // ═══ Server: heartbeat, stats, upload queue ════════════════════════════
   initServer() {
@@ -5255,16 +5580,18 @@ class App {
   _frame() {
     const eng = this.engine;
     if (!eng) return;
-    const freqData = eng.getFrequencyData();
-    const rawFreq  = eng.getRawFrequencyData();
-    const timeData = eng.getTimeDomainData();
-    if (!freqData || !rawFreq) return;
 
-    // Pixels: only while the Listen tab is showing.
-    const visible = this.activeTab === 'listen';
-    if (visible && this.spectrogram) { try { this.spectrogram.pushColumn(freqData, eng); } catch (e) {} }
+    // Pixels: only while the Listen tab is showing, and never in station mode
+    // (its screen stays dark). Without them nothing is read between analyses:
+    // every read is an FFT, ~11 a second instead of two or three per display frame.
+    const visible = this.activeTab === 'listen' && !this.station;
     this._frameNo++;
-    if (visible && this.waveform && timeData && (this._frameNo & 1) === 0) { try { this.waveform.draw(timeData); } catch (e) {} }
+    if (visible) {
+      const freqData = eng.getFrequencyData();
+      if (freqData && this.spectrogram) { try { this.spectrogram.pushColumn(freqData, eng); } catch (e) {} }
+      const wave = this.waveform && (this._frameNo & 1) === 0 ? eng.getTimeDomainData() : null;
+      if (wave) { try { this.waveform.draw(wave); } catch (e) {} }
+    }
 
     // Classifier at ~10.75 independent frames/s (≥ 4096 new samples = 50 % overlap).
     // rAF delivers ~735 new samples per frame; analysing every frame would cast
@@ -5281,10 +5608,14 @@ class App {
     this._lastAnalysisTime = (this._lastAnalysisTime == null || ctxNow - this._lastAnalysisTime > 2 * hopSec)
       ? ctxNow : this._lastAnalysisTime + hopSec;
     if (!this.classifier) return;
+    const rawFreq  = eng.getRawFrequencyData();
+    const timeData = eng.getTimeDomainData();
+    if (!rawFreq) return;
 
     const dets = this.classifier.analyze(rawFreq, timeData) || [];
     this.sampleCount++;
     const now = Date.now();
+    if (this.station) this.stationFrame(now);
     this.handleDetections(dets, now);
     this._lastState = this.classifier.getState();
     this.renderLive(this._lastState, now);
@@ -5341,6 +5672,7 @@ class App {
         this._recentEvents.push(ev);
         if (sp) this.sessionCounts[sp.id]++;
         if (this.session) this.session.detections++;
+        if (this.station) this.station.times.push(now);
 
         // Map marker — optional; must never abort the handler
         if (sp && this.deviceLat !== null && this.deviceLng !== null) {
@@ -5442,6 +5774,7 @@ class App {
   }
 
   onNewEvent(det, conf, now) {
+    if (this.station) { this.stationEvent(conf, now); return; }
     const f0 = f0Of(det);
     const top = this.candidatesOf(det.posterior, det.species)[0];
     this.announce(`${presenceLabel(conf)}, ${Math.round(conf * 100)} percent confidence.` +
@@ -5472,6 +5805,7 @@ class App {
     const state = this.computeHeroState(st, now);
     this.renderHeroState(state, st, now);
     this.renderRoom(st, slow);
+    if (this.station) return;                   // under the station screen: nothing more to draw
     this.renderSpecies(st, slow);
     this.renderMarker(state, st);
   }
@@ -5829,6 +6163,10 @@ class App {
       const n = this._lastSession.detections;
       setText(this.ro.sessionSub, `Last session · ${n} detection${n === 1 ? '' : 's'}`);
     }
+    if (this.station) {
+      this.renderStation(now);
+      if (this.settings.dim && !this.station.dimmed && now - this._lastActivity > DIM_AFTER) this.stationDim();
+    }
     this.history.flush();
     if (this.activeTab === 'about') this.updateFedStatus();
   }
@@ -5939,7 +6277,8 @@ class App {
   }
 
   announce(msg) {
-    const el = $('#announcer');
+    // A modal dialog makes the rest of the page inert: station mode speaks from inside it.
+    const el = this.station && this._stView === 'run' ? $('#st-live') : $('#announcer');
     if (!el) return;
     el.textContent = '';
     clearTimeout(this._annTimer);
