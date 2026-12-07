@@ -78,6 +78,36 @@ test('steady machine tone, constant-level tone and voiced speech produce no dete
   assert.equal(H.runClassifier(H.mix(noise, sp)).frames.flat().length, 0, 'speech detected');
 });
 
+test('a constant-level tone is rejected however its onset falls on the analysis frames', () => {
+  // The test above passed by luck: there the 500 Hz track was born 0.6 s after
+  // the tone began, because noise tracks held all four slots. A track born at
+  // the onset carried one partly filled window (2–20 dB low) in its 4-s
+  // history, which read as level modulation, and the tone locked. These noise
+  // seeds and onsets each produced a detection before run-edge frames were
+  // left out of the lock path's steadiness test (docs/CATALOGUE.md §7).
+  const cases = [[2, 7.1], [3, 7.1], [5, 5], [6, 7.1], [7, 5], [7, 5.3], [7, 7.1], [11, 5]];
+  for (const [seed, onset] of cases) {
+    const len = 15 * H.SR;
+    const sig = H.mix(H.whiteNoise(len, 0.01, H.rng(seed)),
+                      H.mosquitoTone(len, 500, 0.02, H.rng(9), Math.round(onset * H.SR), H.SR, { am: false }));
+    assert.equal(H.runClassifier(sig).frames.flat().length, 0, `constant-level tone detected (noise seed ${seed}, onset ${onset} s)`);
+  }
+});
+
+test('steadiness leaves out the frames at the ends of a run (partly filled windows)', () => {
+  const clf = new eng.MosquitoClassifier({ sampleRate: H.SR, fftSize: H.N, binHz: H.BIN_HZ });
+  // A constant-level, constant-pitch tone after an onset frame 6 dB low, and a
+  // last frame before a gap 10 dB low; SNR ≈ 30 dB throughout.
+  const fr = (lv) => ({ f: 500, lv, s1: 1000, n1: 1 });
+  const hist = [null, fr(-51), ...Array.from({ length: 20 }, () => fr(-45)), fr(-55), null, null];
+  const kept = clf._steadiness(hist, 8, 8, 0), cut = clf._steadiness(hist, 8, 8, 2);
+  assert.ok(kept.ubl > clf.cfg.STEADY_LEVEL, `edge frames kept: level bound ${kept.ubl} dB`);
+  assert.ok(cut.ubl < clf.cfg.STEADY_LEVEL, `edge frames left out: level bound ${cut.ubl} dB`);
+  assert.equal(cut.n, 18);
+  // The burst path's model features keep the edge frames (the model was fitted on them).
+  assert.equal(clf._steadiness(hist, 4, 5).n, 22);
+});
+
 test('posterior: location prior, disabled species, genus fallback', () => {
   const m = new eng.SpeciesModel();
   // Clean 617 Hz with all species enabled: honest overlap (Cx. pipiens, refit

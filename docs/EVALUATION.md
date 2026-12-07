@@ -236,6 +236,10 @@ reduction — the 2 s/70 % vote was the better trade.
 
 ## Key results (test split)
 
+These results, and the generated tables below, are for build `d79f1de`
+(October 2026). The engine and the corpus have changed since; the README
+gives the headline figures of a full re-run on the current engine.
+
 * **False alarms −68 %** pooled over 33 adversary classes (55 → 17 /h). The
   in-band voice/music/whistle/phone-tone classes that dominated the baseline
   fall 5–25× (humming 282 → 45 /h, violin 255 → 15, singing 225 → 9, flute

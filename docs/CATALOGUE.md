@@ -94,6 +94,41 @@ species, and males (1.4–1.6 × the female) at 750–1000 Hz.
 
 Otherwise F_HI stays 900 Hz.
 
+### 1.4 Detector band, F_LO (stated before it was measured)
+
+Candidate: lower the f0 search band's lower edge `MN_DSP.F_LO` from 262 Hz
+to **225 Hz**, everything else equal (the engine after the onset-frame fix of
+§7.1, with the current burst operating points). Reason: in the identifier's
+own population model (log-normal, refit spreads, room temperature unknown:
+26 ± 3.5 °C), 262 Hz is −0.80σ of *Toxorhynchites* (21 % of its females
+below the band), −2.14σ of *Cs. annulata* (1.6 %), −2.25σ of
+*Cx. quinquefasciatus* (1.2 %) and −2.60σ of *Ae. aegypti* (0.5 %); 225 Hz
+is −2.0σ of *Toxorhynchites* (2.3 % below), the same σ the F_HI candidate
+aimed at. The risk: mains harmonics (200, 240, 250 Hz), the blade-pass tones
+of fans and air conditioners, and voices (adult fundamentals ≈ 85–255 Hz)
+live there. Their false alarms are measured, not assumed.
+
+225 Hz ships only if ALL of these hold at the default sensitivity (level 3),
+each compared with 262 Hz on the same engine:
+
+1. **ESC-50** (all 2,000 clips): detection events in the 1,960 non-insect
+   clips rise by at most 10 %, or stay inside the exact Poisson 95 % interval
+   of the 262 Hz count.
+2. **Real backgrounds, leave-one-site-out** (`tools/real/tune.js sweep
+   --scheme loso --side test`, fold plausibility models): the same test on
+   the false-alarm events pooled over the held-out folds.
+3. **Labelled Culex** (`tools/real/labelled.js`): episode recall does not
+   fall.
+4. **`npm run eval:quick`**: `--check` passes and no detection metric gets
+   worse (mean SNR50 not higher, pDetectLoud not lower, pre-onset false
+   frames not higher, pooled false-alarm events not higher).
+5. **`npm test`** passes (the known symlink failure aside) — the standing
+   gate that stopped F_HI, now stated.
+
+Otherwise F_LO stays 262 Hz. Reported, not criteria: the same comparisons at
+levels 1 and 2 (where a low-pitched source would show first), and the f0 and
+class of every false-alarm event that one band has and the other has not.
+
 Every number in §2–§6 was printed by one run of `tools/real/catalogue-fit.js`
 (command in §10); its machine-readable summary is
 `tools/real/results/catalogue-fit.json`. Fitted and assumed numbers are kept
@@ -462,13 +497,115 @@ only if"), and the repository's own tests are a standing gate: at 1100 Hz,
 `tests/detector-p1.test.js` fails — a constant-level, non-flying 500 Hz tone
 with slow pitch wander, which the detector must reject, becomes a detection
 (32 frames, confidence 0.98; at 900 Hz none). None of the four criteria
-contains such a tone. **F_HI stays 900 Hz.** Why the upper edge changes the
-handling of a 500 Hz tone was not investigated (a plausible route: its second
-harmonic, 1000 Hz, now lies inside the search band); that, not the band, is
-what a future attempt has to fix first. With the refit spreads, 900 Hz sits
-at +1.6σ of *Ae. japonicus* (was +2.6σ) and below most male centres of the
-*Aedes* entries (806–922 Hz; *Ae. japonicus* 1,168 Hz), so some females and
-many males of the fastest species are outside the band.
+contains such a tone. **F_HI stays 900 Hz.** With the refit spreads, 900 Hz
+sits at +1.6σ of *Ae. japonicus* (was +2.6σ) and below most male centres of
+the *Aedes* entries (806–922 Hz; *Ae. japonicus* 1,168 Hz), so some females
+and many males of the fastest species are outside the band.
+
+### 7.1 Why 1100 Hz made the 500 Hz tone a detection: an onset frame, not the band
+
+Investigated afterwards, with the engine of this section. The test tone has
+a constant level and a pitch that wanders ±4 Hz at 0.6 Hz, so its pitch is
+not "steady"; the one rule that rejects it is level steadiness (the level's
+modulation bound `ubl` below `STEADY_LEVEL` = 0.3 dB: "steadier than any
+flying insect").
+
+- **The detection was the 500 Hz track itself** (f0 501 Hz, lock path), not
+  its second harmonic and not a frequency near the band edge.
+- **At 1100 Hz** that track was born on the tone's first analysis frame
+  (5.11 s), whose 8192-sample window held the tone for only 58 % of its
+  length and read 2.1 dB low. With that frame in the track's 4-s history the
+  level bound was 0.38–0.57 dB and the level-modulation significance 22–30
+  (`Z_MOD` = 2): the onset ramp read as flight modulation. The track voted,
+  locked at 7.5 s, and was rejected (`machine-level`) at 9.1 s, the frame at
+  which the onset frame left the 4-s history.
+- **At 900 Hz** noise peaks held all four track slots when the tone began;
+  its track was born 0.6 s later, never held the onset frame, and its first
+  eight frames marked it a machine (pitch bound 5.7 × 10⁻⁴ < 6 × 10⁻⁴, level
+  0.10 dB).
+- So the band edge mattered only by changing which noise peaks occupied the
+  track slots, hence when the tone's track was born. **The same failure
+  happens at 900 Hz**: the same tone with 12 noise seeds × 4 onsets (5, 5.3,
+  6.2, 7.1 s) was detected in 8 of 48 runs at 900 Hz (10 of 48 at 1100 Hz).
+  The regression test had passed by luck.
+
+**Fix** (`MosquitoClassifier._steadiness`, `STEADY_EDGE` = 2). A window of N
+samples moved by N/2 holds a sound that starts or stops inside it in at most
+two frames, which read low by up to tens of dB (2–20 dB here). The rejections
+"steadier than any flying insect" (`machine`, `machine-decay`,
+`machine-level`) are now also judged with the first and last two frames of
+every run of test frames (in-bin SNR ≥ 8) left out. The evidence *for*
+modulation still uses every frame, so the change can only add rejections; the
+burst path's model features are unchanged (the model was fitted on them).
+Leaving the edge frames out of the whole test instead was tried first and
+rejected: weak tones cross the SNR-8 gate often, so their runs are short and
+almost nothing was left (synthetic SNR50 −19.7 → −14.7 dB).
+
+| | before the fix | after |
+|---|---|---|
+| constant 500 Hz tone, 48 runs, F_HI 900 Hz | 8 detected | **0** |
+| the same, F_HI 1100 Hz | 10 detected | 2 (below) |
+| `eval:quick` (test seeds) | SNR50 −19.7 dB, pDetectLoud 1, 5 FA events | identical (all detection metrics and locked frames) |
+| synthetic dev seeds (`eval.js --quick --split dev`) | SNR50 −20.1 dB | identical |
+| `bench:quick` | — | identical output |
+
+`tests/detector-p1.test.js` now runs the eight failing (seed, onset) cases
+and checks the steadiness statistic on a constructed history.
+
+**What remains at 1100 Hz** is a second, separate route: in 2 of the 48 runs a
+*burst* detection at ≈ 1036 Hz, 30 s after the onset, from short tracks in the
+neighbourhood of the tone's second harmonic (1000 Hz, inside an 1100 Hz band)
+that the harmonic test (a simultaneous track at 2.00 ± 0.05 × f) does not
+catch. At 900 Hz no constant tone at 380, 400 or 430 Hz (second harmonic in
+the band) produced it in 96 runs. A future attempt to raise F_HI has to deal
+with this first.
+
+### 7.2 F_LO: 225 Hz measured, not adopted
+
+Measured as §1.4 states, after the onset-frame fix of §7.1 and with the
+burst operating points current then (before the level-3 re-choice of
+`docs/REAL_DATA.md`, which was made at 262 Hz), with a copy of the engine
+that differs only in `F_LO` (same tools as §7):
+
+| criterion (§1.4), level 3 | 262 Hz | 225 Hz | met |
+|---|---|---|---|
+| 1. ESC-50, all 2,000 clips run; events in the 1,960 non-insect clips (insect clips: 0 at both edges) | 6 (1.84/h; Poisson 95 % 2.2–13.1 events) | 7 (2.14/h) | yes: +17 %, inside the 262 Hz interval |
+| 2. Real backgrounds, leave-one-site-out test folds (fold models): events | 9 in 1.10 h (8.2/h; 95 % 4.1–17.1 events) | 11 (10.0/h) | yes: +22 %, inside the interval |
+| 3. Labelled *Culex*, 94 episodes: recall | 12.8 % (12) | 17.0 % (16) | yes |
+| 4. `eval:quick --check` | passes | passes | — |
+| — mean SNR50 / pDetectLoud / pre-onset false frames | −19.7 dB / 1.0 / 0 | the same | yes |
+| — pooled false-alarm events | 5 | **8** | **no** |
+| 5. `npm test` (symlink failure aside) | passes | **2 failures** | **no** |
+
+**F_LO stays 262 Hz.** The two failures are the predicted risk. Synthetic
+voiced speech (f0 gliding over 150–280 Hz, 12 harmonics;
+`tests/detector-p1.test.js`) became a detection (115 frames), and short
+tones at scattered pitches of 350–800 Hz (`tests/detector-robustness.test.js`)
+were accumulated into a burst detection (33 frames, sensitivity 2) — a tone at
+450–524 Hz has its f0/2 inside a 225 Hz band. The extra synthetic false alarms
+were speech_child, singing, music_flute, tv and one more humming event
+(fan_small went from 3 to 1).
+
+Reported, not criteria. ESC-50 events that one band has and the other has
+not, at level 3 (class, median f0 of the class's event frames, genus):
+262 Hz only — glass breaking (389 Hz, *Culex*); 225 Hz only — one more
+snoring event (300 Hz, *Toxorhynchites*) and a door creak (881 Hz, *Aedes*).
+Leave-one-site-out, fold models, 262 → 225 Hz:
+
+| level | field recall | CDC recall | real-background events (1.10 h) |
+|---|---|---|---|
+| 1 | 33.8 → 28.2 % | 4.9 → 9.3 % | 31 → 34 |
+| 2 | 24.6 → 22.5 % | 5.6 → 8.0 % | 20 → 21 |
+| 3 | 9.2 → 7.7 % | 0 → 0 % | 9 → 11 |
+
+Labelled *Culex* at levels 1 / 2: 36 → 38 and 35 → 34 of 94 episodes, with
+unlabelled events 23 → 27 and 17 → 22. ESC-50 at levels 1 / 2: 20 → 21
+and 15 → 18 events (new at 225 Hz: chainsaw, train, keyboard typing,
+fireworks, and more snoring, church-bell and clock-tick events; gone: cow,
+airplane, glass breaking, one door creak). The lower edge therefore stays at −0.8σ of *Toxorhynchites*
+(21 % of its females below the band, about 1–2 % of *Cs. annulata*,
+*Cx. quinquefasciatus* and *Ae. aegypti*). Lowering it needs a voice and
+sub-harmonic defence that holds in 225–262 Hz first.
 
 ## 8. The synthetic regression gate (`npm run eval:quick`)
 
@@ -531,7 +668,9 @@ reference values) and leaves every detection limit unchanged.
   users as an identification, but it trains on labels that are no better than
   chance; this is left for the federated-learning owner.
 - F_LO (262 Hz) now sits at −0.8σ of *Toxorhynchites*' widened spread (was
-  −1.4σ); unlike F_HI it was not re-examined.
+  −1.4σ): about a fifth of its females fly below the band. 225 Hz (−2.0σ) was
+  measured under a stated rule (§1.4, §7.2) and not adopted: it detected
+  synthetic voiced speech and accumulated sub-harmonic bursts.
 - The species fixtures of the end-to-end tests now assert presence, not a
   genus (tests/e2e/detection.e2e.js).
 
@@ -542,6 +681,19 @@ reference values) and leaves every detection limit unchanged.
 mkdir -p /tmp/base && git archive 2f46b07 | tar -x -C /tmp/base
 node tools/real/catalogue-fit.js --baseline-root /tmp/base \
      --json tools/real/results/catalogue-fit.json      # ≈ 10 min; --cache DIR keeps the f0s
+
+# §7.2 (F_LO): an engine copy that differs only in F_LO
+mkdir -p /tmp/flo225/js && cp js/species.js /tmp/flo225/js/
+sed 's/^  F_LO: 262,/  F_LO: 225,/' js/detector.js > /tmp/flo225/js/detector.js
+node tools/real/realdata.js --only esc50 --level 3 --root /tmp/flo225          # criterion 1
+echo '[{"level":3},{"level":3,"F_LO":225}]' > /tmp/flo.json                     # criterion 2
+node tools/real/tune.js sweep /tmp/flo.json --scheme loso --side test --plaus folds-loso.json
+node tools/real/labelled.js --root /tmp/flo225 --levels 1,2,3                  # criterion 3
+node tools/eval/eval.js --quick --check --root /tmp/flo225                      # criterion 4
+# criterion 5: npm test in a checkout with F_LO 225
 ```
+
+(`folds-loso.json`: `tools/real/train.js --cv site --folds-out`, as in
+docs/REAL_DATA.md, *Reproduce*.)
 
 Data locations and fetching: tools/real/SOURCES.md and tools/real/benchmark.js.

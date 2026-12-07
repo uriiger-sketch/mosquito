@@ -166,6 +166,11 @@ function confusionMd(cm, title) {
 }
 
 // ── report ───────────────────────────────────────────────────────────────
+
+// The claims rule as text. A null threshold is never reached (claims disabled).
+const claimRule = (th) => (typeof th === 'number' && Number.isFinite(th)
+  ? `species posterior ≥ ${th}` : 'no threshold, species claims disabled');
+
 function evaluateSet(set, items, idf, B, say) {
   const S = items.filter(set.filter);
   const withF0 = S.filter(it => it.f0);
@@ -234,7 +239,7 @@ function evaluateSet(set, items, idf, B, say) {
   res.reportable = rep.length / withF0.length; res.named = named.length / withF0.length;
   const g = withF0.filter(it => it.genus), gRep = g.filter(it => it.idNone.reportable);
   res.genusAccReportable = gRep.length ? gRep.filter(it => it.idNone.genus === it.genus).length / gRep.length : NaN;
-  say(`\nReportable by the app (f0 in ${idf.cfg.F_LO}–${idf.cfg.F_HI} Hz and zMin ≤ 3.5): ${pct(res.reportable)} % of clips; genus accuracy among them (no location) ${pct(res.genusAccReportable)} %. A species would be NAMED (the claims rule, MosquitoClassifier.claimLevel: species posterior ≥ ${idf.cfg.SPECIES_P ?? "never"}) for ${pct(res.named)} % of clips.`);
+  say(`\nReportable by the app (f0 in ${idf.cfg.F_LO}–${idf.cfg.F_HI} Hz and zMin ≤ 3.5): ${pct(res.reportable)} % of clips; genus accuracy among them (no location) ${pct(res.genusAccReportable)} %. A species would be NAMED (the claims rule, MosquitoClassifier.claimLevel: ${claimRule(idf.cfg.SPECIES_P)}) for ${pct(res.named)} % of clips.`);
   // Per-site table.
   say('\n| site | clips | recordings | genus acc. (location) | genus acc. (none) | genera present | catalogue-species acc. (none) | f0 median [IQR] Hz |');
   say('|---|---:|---:|---:|---:|---|---:|---|');
@@ -450,4 +455,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = { measure, buckets, evaluateSet, distributions, catalogueScore, fittedScore, prepareItems, DEFAULT_SETS, VERSION };
+module.exports = { measure, buckets, evaluateSet, distributions, catalogueScore, fittedScore, prepareItems, claimRule, DEFAULT_SETS, VERSION };

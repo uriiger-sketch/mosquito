@@ -40,6 +40,11 @@ function locConfig(name) {
 // Hard, in-band adversaries used for the quick FA check and the sensitivity-level ROC.
 const HARD_FA = ['quiet_room', 'fan_small', 'whine_electrical', 'speech_child', 'humming', 'whistling', 'singing',
   'music_violin', 'music_flute', 'birds_low', 'insect_midge', 'insect_housefly', 'phone_tones', 'tv'];
+// Tonal in-band adversaries for the sensitivity-order check: hummed, sung,
+// whistled and played notes, voiced speech inside the band, TV. A stricter
+// level must not raise more false alarms on them (docs/REAL_DATA.md,
+// "Strictness order").
+const TONAL_FA = ['humming', 'singing', 'whistling', 'music_violin', 'music_flute', 'speech_child', 'tv'];
 const MIX_CLASSES = ['fan_desk', 'fan_small', 'hum_ac', 'hum_fridge', 'tv', 'speech_female', 'speech_child',
   'music_pop', 'traffic', 'rain', 'whine_electrical'];
 
@@ -50,6 +55,8 @@ const MODES = {
     fa:     { classes: HARD_FA, runs: 1, minutes: 1 },
     mix:    { classes: ['fan_small', 'tv', 'speech_child', 'fan_desk'], trials: 2, snr: -12 },
     levels: null,
+    // Strictness order: run 0 of BOTH splits (whatever --split says), 1 min each.
+    order:  { levels: [2, 3, 4, 5], classes: TONAL_FA, splits: ['dev', 'test'], minutes: 1 },
     compute: { seconds: 30 },
   },
   // Tuning mode (use with --split dev): every adversary class, moderate trials.
@@ -119,6 +126,13 @@ function buildJobs(mode, split, opts = {}) {
         jobs.push({ kind: 'fa', exp: 'levels-fa', cls, run: r, level, minutes: M.levels.fa.minutes,
           seed: seedFrom(split, 'fa', cls, r), sr, N: n, cost: 60 * M.levels.fa.minutes });
       }
+    }
+  }
+  if (want('order') && M.order) {
+    const O = M.order;
+    for (const sp of O.splits) for (const level of O.levels) for (const cls of O.classes) {
+      jobs.push({ kind: 'fa', exp: 'order', split: sp, cls, run: 0, level, minutes: O.minutes,
+        seed: seedFrom(sp, 'fa', cls, 0), sr, N: n, cost: 60 * O.minutes });
     }
   }
   return jobs;
@@ -199,7 +213,7 @@ function runFA(job, eng) {
       ev.push(t, dets, c);
     },
   });
-  return { exp: job.exp, cls: job.cls, run: job.run, level: job.level, seconds: job.minutes * 60, frames, locked, calLocked,
+  return { exp: job.exp, split: job.split, cls: job.cls, run: job.run, level: job.level, seconds: job.minutes * 60, frames, locked, calLocked,
            events: ev.events, perSpecies, maxLevel: +maxLvl.toFixed(3), fracLevel30: +(lvl30 / Math.max(1, frames)).toFixed(5) };
 }
 
@@ -226,4 +240,4 @@ function computeBench(eng, seconds = 60, sr = SR, n = N) {
            p95Ms: +q(0.95).toFixed(3), maxMs: +ts[ts.length - 1].toFixed(3) };
 }
 
-module.exports = { MODES, LOCATIONS, HARD_FA, MIX_CLASSES, locConfig, buildJobs, execute, computeBench, SR, N, _scene: (job) => mosquitoTrialScene(job).scene, _sceneFull: mosquitoTrialScene };
+module.exports = { MODES, LOCATIONS, HARD_FA, TONAL_FA, MIX_CLASSES, locConfig, buildJobs, execute, computeBench, SR, N, _scene: (job) => mosquitoTrialScene(job).scene, _sceneFull: mosquitoTrialScene };

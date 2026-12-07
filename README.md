@@ -96,9 +96,13 @@ The engine ⇄ UI contract is documented at the top of `js/detector.js`.
 ## Accuracy — current status
 
 Measured with the seeded evaluation harness in `tools/eval/` (full method,
-tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)).
+tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)). The
+table is that full evaluation, of build `d79f1de` (October 2026); the engine
+has changed since (catalogue refit, burst path, re-chosen level-3 burst
+point), and so has the corpus, which draws each female at the catalogue
+centre.
 
-| Metric (synthetic test split, sensitivity 3) | Previous engine | This engine |
+| Metric (synthetic test split, sensitivity 3) | Previous engine (`e46de8d`) | Build `d79f1de` |
 |---|---|---|
 | False alarms / hour, pooled over 33 adversary classes | 55.2 | **17.5** |
 | P(detect), loud mosquito | 0.86 | **0.99** |
@@ -106,6 +110,15 @@ tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)).
 | Confidence calibration (Brier / ECE) | 0.225 / 0.190 | **0.044 / 0.058** |
 | Reported frequency | catalogue value | **measured f0** |
 | `analyze()` cost (mean, Node) | 5.6 ms | **2.5 ms** |
+
+Re-run in full on the engine of `e8b82a2` (`npm run eval`, same split and
+level, current corpus): **18.5 false alarms/h** pooled over the 33 classes
+(16.1–21.3), P(detect) for a loud mosquito **0.99**, mean SNR50 −20.0 dB,
+confidence Brier **0.060** / ECE **0.042**. On the 14 hard in-band
+adversaries, false alarms fall at every step of sensitivity: 63, 41, 20, 8.6
+and 3.4 per hour at levels 1 to 5. The previous engine was not re-run on
+this corpus, and `analyze()` cost depends on the machine, so neither is
+compared here.
 
 **On real recordings** ([`docs/REAL_DATA.md`](docs/REAL_DATA.md); HumBug/MozzBNN
 phone recordings from CDC cultures, Tanzania and the DRC, plus two sources
@@ -122,16 +135,21 @@ the HumBug group pointed out is optimistic; the old figures are kept in
 - Real mosquito flight is mostly audible in **sub-second bursts**; the previous
   engine detected none of 53 min of CDC culture recordings. A burst-accumulation
   path with a plausibility model learned from the real recordings finds, on
-  field sites it was not fitted to, about **9 %** of audible mosquito windows
-  at the default sensitivity, **25 %** at sensitivity 2 and **34 %** at
-  sensitivity 1, at 8, 21 and 35 false alarms/h on street, construction-site
-  and speech audio. Brief culture-cup bursts are almost all missed (0–6 %).
+  field sites it was not fitted to, about **14 %** (95 %: 9–21 %) of audible
+  mosquito windows at the default sensitivity, at **9 false alarms/h**
+  (4–17) on street, construction-site and speech audio. That figure is fully
+  held out: the site being scored was used neither for the plausibility model
+  nor for the default level's burst operating point (nested leave-one-site-out,
+  under a rule stated before measuring). Sensitivities 2 and 1 find about
+  **25 %** and **34 %** at 18 and 28 false alarms/h, but their burst points
+  were chosen on part of every MozzBNN recording, so those two figures are not
+  fully held out. Brief culture-cup bursts are almost all missed (0–6 %).
 - The plausibility model ranks a mosquito track above a non-mosquito one with
   out-of-fold AUC **0.68** when whole sites are held out (0.60–0.74 per site),
   not the 0.78 published before. Refitting it under that scheme did no better
   on held-out data, so the shipped weights are unchanged.
 - **Held-out, human-labelled test** (94 Culex flight episodes in 36
-  recordings): the default sensitivity detects **12.8 %** (95 %: 5.9–20.0) of
+  recordings): the default sensitivity detects **19.1 %** (95 %: 8.9–29.2) of
   labelled episodes vs 4.3 % for the previous engine; sensitivity 2 detects
   **37.2 %** (25.4–47.4).
 - **Identification**, on public lab-colony recordings (HumBugDB, Abuzz,
@@ -148,13 +166,19 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   this set; with it switched off, detection on the set is unchanged.
 - How uncertain this is: there are only three mosquito sites (two field, one
   culture), so each held-out figure rests on one or two sites and could differ
-  widely at a new one. The burst operating points were chosen on part of every
-  MozzBNN recording, so even the held-out site figures may be optimistic.
+  widely at a new one. At sensitivities 1, 2 and 4 the burst operating
+  points were chosen on part of every MozzBNN recording, so those figures may
+  be optimistic: the leakage-free choice failed its stated rule at 1 and a
+  regression test at 2, and at 4 it raised more false alarms on hummed, sung
+  and played notes than the default does. A stricter sensitivity must never
+  do that; `npm run eval:quick` now checks it.
 - The synthetic figures above are an upper bound; real-world performance must be
   re-measured on phone recordings of free-flying mosquitoes in bedrooms.
 - Known weak spots: hummed notes, pop-music pads, AC units, traffic and small
   fans still produce false alarms (church bells and snoring occasionally, in
-  ESC-50); non-biting midges are detected as mosquitoes; male mosquitoes are
+  ESC-50); at the default level a run of syllables near one pitch can add up
+  to a burst detection (synthetic voiced speech, `npm run bench:quick`);
+  non-biting midges are detected as mosquitoes; male mosquitoes are
   flagged but still counted;
   loud TV or speech masks a mosquito.
 
