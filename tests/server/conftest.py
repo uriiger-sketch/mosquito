@@ -41,6 +41,9 @@ class Harness:
             'PSEUDONYM_SECRET': 'test-secret',
             'PUBLIC_GEO_OFFSET': '0',       # exact coordinates; offset tests turn it on
             'PUBLIC_COORD_STEP': '0',       # no public grid either; grid tests turn it on
+            'PUBLIC_TIME_STEP': '0',        # rows public at once; release tests turn the hour on
+            'PRESENCE_MIN_INSTALLS': '1',   # every presence square public; k tests turn it on
+            'RETENTION_DAYS': '0',          # fixtures are dated 2026-10-22; retention tests turn it on
         }
 
     def start(self, **env):

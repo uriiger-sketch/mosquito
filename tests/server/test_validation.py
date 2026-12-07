@@ -175,7 +175,8 @@ def test_naive_timestamp_accepted(client, srv):
     from datetime import datetime, timezone
     ts = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
     body = _ok(post_det(client, ts=ts))
-    assert 'dropped' not in body and _last_row(client)['ts'] == ts
+    assert 'dropped' not in body and _last_row(client)['ts'] == ts[:13] + ':00:00Z'   # public: the hour
+    assert srv.detection_log[-1]['ts'] == ts                                         # stored: as sent
 
 
 # ── Optional v3 fields ────────────────────────────────────────────────────────
@@ -195,7 +196,9 @@ def test_v3_fields_accepted_stored_and_exposed(client, harness):
     assert 'dropped' not in body
     row = _last_row(client)
     assert row['f0'] == 612.4 and row['genus'] == 'Aedes' and row['range'] == 'far'
-    assert row['snr'] == 14.3 and row['appVersion'] == '3.0.0-rc.1+b7'
+    # Public: major.minor (the build is a deploy cohort); stored: in full.
+    assert row['snr'] == 14.3 and row['appVersion'] == '3.0'
+    assert harness.log_lines()[-1]['appVersion'] == '3.0.0-rc.1+b7'
     assert row['posterior'] == [{'id': 'aedes_albopictus', 'p': 0.71},
                                 {'id': 'aedes_aegypti', 'p': 0.2}, {'id': 'culex', 'p': 0.05}]
     stored = harness.log_lines()[-1]
@@ -255,10 +258,14 @@ def test_invalid_v3_field_is_dropped_but_detection_kept(client, harness, field, 
      [{'id': 'culex', 'p': 0.6}, {'id': 'anopheles', 'p': 0.405}]),
     ('posterior', [{'id': 'culex', 'p': 1, 'extra': 'ignored'}], [{'id': 'culex', 'p': 1.0}]),
 ])
-def test_v3_boundaries_accepted(client, field, value, stored):
+def test_v3_boundaries_accepted(client, harness, field, value, stored):
     body = _ok(post_det(client, **{field: value}))
     assert 'dropped' not in body
-    assert _last_row(client)[field] == stored
+    assert harness.log_lines()[-1][field] == stored
+    if field != 'appVersion':
+        assert _last_row(client)[field] == stored
+    else:                                  # public as major.minor, and only that
+        assert 'appVersion' not in _last_row(client)
 
 
 def test_multiple_invalid_fields_all_reported(client, srv):

@@ -4,8 +4,8 @@ import json
 from conftest import FIRST_PARTY, detection, post, post_det, weights
 
 STATS_KEYS = {'active_now', 'unique_devices', 'ever_connected', 'total_sessions',
-              'total_uploads', 'total_rounds', 'total_detections', 'presence_detections', 'hotspot_count',
-              'log_size', 'uptime_seconds'}
+              'total_uploads', 'total_rounds', 'total_detections', 'presence_detections', 'levels',
+              'hotspot_count', 'log_size', 'uptime_seconds'}
 
 
 def test_index_lists_endpoints(client):
@@ -95,7 +95,8 @@ def test_detection_happy_path_and_log(client):
     assert set(row) == {'id', 'ts', 'device', 'lat', 'lng', 'species', 'name', 'disease',
                         'freq', 'conf', 'risk', 'asymptomatic'}
     assert row['species'] == 'aedes_albopictus' and row['conf'] == 0.83 and row['freq'] == 668.0
-    assert row['ts'] == '2026-10-22T10:00:00.000Z'
+    # The time to the UTC hour only (the stored row keeps the client's).
+    assert row['ts'] == '2026-10-22T10:00:00Z'
 
 
 def test_log_filters_and_limits(client):

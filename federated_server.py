@@ -45,6 +45,18 @@ v13 — launch hardening (security + reliability audit):
     ('presence_detections') and mapped on their public grid point
     (/hotspots 'presence'); per-species aggregates never see them. Rows without
     `level` (clients before 3.3) are species rows, as before.
+  - Public timeline (3.3.x privacy review): every public row shows its time
+    to the UTC hour only, and is released only once the hour it arrived in has
+    ended (PUBLIC_TIME_STEP): /log, /log.txt and /hotspots serve rows up to a
+    public watermark, so polling them no longer gives an install's bedtime,
+    waking or nights away. A presence square is published only once
+    PRESENCE_MIN_INSTALLS installs have been heard there within
+    PRESENCE_WINDOW_DAYS (k-anonymity); below it a presence row is published
+    without its point. Presence rows carry a per-row pseudonym and
+    `appVersion` is published as major.minor. Rows older than RETENTION_DAYS
+    are rewritten without device hash or eventId, at the hour and the public
+    point. A per-address budget limits new presence squares (ip:pcell) and
+    /hotspots publishes at most PRESENCE_PUBLIC_MAX of them, busiest first.
 
 Kept from v12: append-only JSONL with {"op":"conf"} records replayed at load,
 bounded deque in RAM, batched fsync/state saves by a background flusher, O(1)
@@ -200,7 +212,8 @@ _stop = threading.Event()
 # and storage trouble are visible without grepping logs.
 counters = {k: 0 for k in ('rejected_detections', 'rejected_uploads', 'rejected_origin',
                            'rate_limited', 'clipped_updates', 'dropped_fields',
-                           'write_errors', 'admin_logins', 'admin_login_failures')}
+                           'write_errors', 'admin_logins', 'admin_login_failures',
+                           'presence_unmapped', 'compacted_rows')}
 _counter_lock = threading.Lock()
 
 def _count(name, n=1):
@@ -286,13 +299,17 @@ def _state_snapshot():
     at 20k cells + 20k eventIds that is ~40 ms, plus an fsync that can take far
     longer on a network volume, which v12 made every request wait behind.
     (Cell dicts are only ever mutated by replacing an int value, which is safe
-    to serialise concurrently.)"""
+    to serialise concurrently; a presence cell's 'devs' dict is replaced, never
+    mutated: _add_install.)"""
     return {
         'stats':           dict(stats),
         'next_id':         next_detection_id[0],
         'detection_cells': dict(detection_cells),
         'hotspot_cells':   dict(hotspot_cells),
         'presence_cells':  dict(presence_cells),
+        'presence_cells_v': 2,                  # squares carry their installs ('devs', 'pub')
+        'install_tag_key': _install_tag_key(),  # … tagged with this key (_install_tag)
+        'public_watermark': public_watermark[0],
         'seen_events':     dict(seen_events),
         'global_W':        global_W.tolist(),
         'global_b':        global_b.tolist(),
@@ -327,6 +344,7 @@ def _save_state(payload=None):
 
 def _flush_once(lock_timeout=-1):
     """One maintenance pass (the flusher's body; also the exit flush):
+      • release the rows whose arrival hour has ended (_release_due)
       • evict devices idle beyond ACTIVE_SEC, keeping active_now() O(1)
       • evict recent_log entries past RECENT_WINDOW (they were retained forever)
       • fsync the append log and save state at most once per FLUSH_INTERVAL
@@ -342,6 +360,7 @@ def _flush_once(lock_timeout=-1):
             return False
         try:
             now = time.time()
+            _release_due(now)          # an hour ended: its rows go public within FLUSH_INTERVAL
             while device_registry:
                 h = next(iter(device_registry))
                 if now - device_registry[h] <= ACTIVE_SEC:
@@ -368,6 +387,147 @@ def _flush_once(lock_timeout=-1):
         if snap is not None and not _save_state(snap):
             _dirty = True       # retried on the next pass instead of forgotten
         return True
+
+
+# ── Retention (RETENTION_DAYS) ────────────────────────────────────────────────
+# The JSONL kept every row's stable device hash, eventId, client time and
+# client point forever. A row older than RETENTION_DAYS is rewritten to what
+# /log already publishes of it: no device hash, no eventId, its time to the
+# hour, its public point, its public pseudonym ('pdev') and app version — so
+# every public output is unchanged — plus the science fields (frequency,
+# confidence, f0, snr, range, the taxon of a species row, and the room
+# temperature tempC/tempSource: science data, with no hash left to tie it to
+# an install). Its conf-update lines lose their eventId and time. Ids stay, so
+# counters, /log paging and the boot recount work as before; the idempotency
+# map lives in the state file, and the log keeps eventIds for RETENTION_DAYS.
+_COMPACT_KEEP = ('level', 'species', 'name', 'disease', 'risk', 'asymptomatic', 'freq', 'conf',
+                 'f0', 'genus', 'posterior', 'range', 'snr', 'tempC', 'tempSource', 'unmapped')
+_TS_FIELD_RE = re.compile(rb'"ts":"([^"\\]{1,40})"')
+_ID_FIELD_RE = re.compile(rb'"id":(\d{1,19})')
+
+def _expired(rec, cutoff):
+    if rec.get('compacted'):
+        return False
+    t = _ts_epoch(rec.get('ts'))
+    return t is None or t < cutoff
+
+def _compacted(rec):
+    """The minimal form of a stored row (see above)."""
+    out = {'id': rec['id'], 'ts': _public_ts(rec.get('ts')), 'compacted': True,
+           'pdev': _public_device(rec)}
+    pt = _public_point(rec)
+    out['lat'], out['lng'] = pt if pt else (None, None)
+    for k in _COMPACT_KEEP:
+        if k in rec:
+            out[k] = rec[k]
+    version = _public_version(rec.get('appVersion'))
+    if version:
+        out['appVersion'] = version
+    return out
+
+def _compact_lines(src, dst, limit, cutoff, ids):
+    """Copy JSONL lines from `src` (binary, from where it stands to byte `limit`,
+    or to EOF) to `dst`, rows past retention compacted. `ids` (bounded set +
+    order) collects compacted row ids, so their conf lines are stripped too.
+    With dst None it only looks, and stops at the first line to rewrite.
+    Returns how many lines were (or would be) rewritten."""
+    n = 0
+    seen, order = ids
+    while limit is None or src.tell() < limit:
+        line = src.readline()
+        if not line:
+            break
+        out = line
+        if b'"op":' in line:
+            if b'"eid"' in line or b'"at"' in line:
+                m = _ID_FIELD_RE.search(line)
+                if m and int(m.group(1)) in seen:
+                    try:
+                        rec = json.loads(line)
+                        out = (json.dumps({'op': rec['op'], 'id': rec['id'], 'conf': rec.get('conf')},
+                                          separators=(',', ':')) + '\n').encode()
+                    except Exception:
+                        pass
+        elif b'"compacted":true' in line:
+            m = _ID_FIELD_RE.search(line)
+            if m:
+                seen.add(int(m.group(1))); order.append(int(m.group(1)))
+        else:
+            m = _TS_FIELD_RE.search(line)
+            t = _ts_epoch(m.group(1).decode('utf-8', 'replace')) if m else None
+            if t is None or t < cutoff:
+                try:
+                    rec = json.loads(line)
+                except Exception:
+                    rec = None
+                if (isinstance(rec, dict) and rec.get('op') is None and _is_int(rec.get('id'))
+                        and rec['id'] >= 1 and _expired(rec, cutoff)):
+                    if dst is None:
+                        return 1
+                    out = (json.dumps(_compacted(_bounded_record(rec)), separators=(',', ':')) + '\n').encode()
+                    seen.add(rec['id']); order.append(rec['id'])
+        while len(order) > 200_000:
+            seen.discard(order.popleft())
+        if out is not line:
+            n += 1
+            if dst is None:
+                return n
+        if dst is not None:
+            dst.write(out)
+    return n
+
+def _compact_log(now=None):
+    """Rewrite the JSONL with every row older than RETENTION_DAYS compacted.
+    Atomic like the state save: a temp file, fsynced, renamed over the log.
+    Lines appended meanwhile are copied over under write_lock just before the
+    rename (and the append fd reopened), so no row is lost. The same rows are
+    compacted in RAM. Returns the number of lines rewritten. At boot, then
+    every RETENTION_EVERY by the flusher."""
+    global _log_fd, _log_unsynced
+    if RETENTION_DAYS <= 0:
+        return 0
+    now = time.time() if now is None else now
+    cutoff = now - RETENTION_DAYS * 86400
+    tmp = LOG_FILE + '.compact'
+    with _io_lock:
+        try:
+            with write_lock:                       # a line boundary: appends are whole lines
+                size0 = os.path.getsize(LOG_FILE)
+            with open(LOG_FILE, 'rb') as src:
+                if not _compact_lines(src, None, size0, cutoff, (set(), deque())):
+                    return 0
+            ids = (set(), deque())
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, 'wb') as dst, open(LOG_FILE, 'rb') as src:
+                n = _compact_lines(src, dst, size0, cutoff, ids)
+                with write_lock:
+                    n += _compact_lines(src, dst, None, cutoff, ids)    # what arrived meanwhile
+                    dst.flush()
+                    os.fsync(dst.fileno())
+                    os.replace(tmp, LOG_FILE)
+                    _fsync_dir(DATA_DIR)
+                    if _log_fd is not None:                # it points at the old file
+                        try: os.close(_log_fd)
+                        except OSError: pass
+                        _log_fd = None
+                    _log_unsynced = False
+                    if any(_expired(e, cutoff) for e in detection_log):
+                        kept = [_compacted(e) if _expired(e, cutoff) else e for e in detection_log]
+                        detection_log.clear()
+                        detection_log.extend(kept)
+        except FileNotFoundError:
+            return 0
+        except Exception as e:
+            try: os.remove(tmp)
+            except OSError: pass
+            _count('write_errors')
+            _log(f'[Retention] compaction FAILED, log unchanged: {type(e).__name__}: {e}', 'error',
+                 event='write_failed', stack=_stack(e))
+            return 0
+    _count('compacted_rows', n)
+    _log(f'[Retention] {n} log line(s) older than {RETENTION_DAYS} days compacted '
+         '(no device hash or eventId; hour; public point)', event='retention', compacted=n)
+    return n
 
 
 # ── Load-time type checking ───────────────────────────────────────────────────
@@ -404,7 +564,8 @@ def _bounded_record(rec):
     out = {'id': rec['id']}
     for k, n in (('ts', 40), ('device', 16), ('species', 40), ('name', 64),
                  ('disease', 128), ('risk', 16), ('conf_updated', 40),
-                 ('genus', 24), ('range', 8), ('appVersion', 16), ('eid', 64), ('tempSource', 8)):
+                 ('genus', 24), ('range', 8), ('appVersion', 16), ('eid', 64), ('tempSource', 8),
+                 ('pdev', 16)):
         if k in rec:
             out[k] = _bstr(rec[k], n)
     for k in ('lat', 'lng', 'freq', 'conf', 'f0', 'snr', 'tempC'):
@@ -412,6 +573,9 @@ def _bounded_record(rec):
             out[k] = _finite(rec[k])
     if 'asymptomatic' in rec:
         out['asymptomatic'] = rec['asymptomatic'] is True
+    for k in ('compacted', 'unmapped'):          # retention form; refused by the new-square budget
+        if rec.get(k) is True:
+            out[k] = True
     post = rec.get('posterior')
     if isinstance(post, list):
         clean = [{'id': p['id'][:40], 'p': _finite(p.get('p'))}
@@ -488,10 +652,26 @@ def _load_state_file():
                 continue
             lat, lng = _finite(v.get('lat')), _finite(v.get('lng'))
             if lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180:
-                out[k] = {'lat': lat, 'lng': lng, 'total': v['total']}
+                cell = {'lat': lat, 'lng': lng, 'total': v['total'], 'devs': {}, 'pub': 0}
+                devs = v.get('devs')
+                if isinstance(devs, dict):
+                    for tag, t in itertools.islice(devs.items(), 64):
+                        if isinstance(tag, str) and 1 <= len(tag) <= 16 and _is_int(t) and t >= 0:
+                            _add_install(cell, tag, t)     # re-derives 'pub' for today's threshold
+                out[k] = cell
         return out
-    presence_cells = _pcells(d.get('presence_cells'))
+    # Squares written before format 2 (a 3.3.0 server) do not say which
+    # installs were heard in them, and a server before 3.3 writes none at all
+    # (a rollback, then forward again): both are recounted from the log
+    # (load_all), never left empty or published without the threshold.
+    # Install tags made with another PSEUDONYM_SECRET would count each install
+    # twice towards the threshold: recount those too.
+    _state_has['presence_v2'] = (d.get('presence_cells_v') == 2
+                                 and d.get('install_tag_key') == _install_tag_key())
+    presence_cells = _pcells(d.get('presence_cells')) if _state_has['presence_v2'] else {}
     _trim(presence_cells, DETECTION_CELLS_MAX)
+    wm = d.get('public_watermark')
+    _state_has['watermark'] = wm if _is_int(wm) and wm >= 0 else None
 
     se = d.get('seen_events')
     seen_events = {k: v for k, v in se.items() if isinstance(k, str) and len(k) <= 64 and _is_int(v)} \
@@ -515,15 +695,24 @@ def _trim(d, cap):
     while len(d) > cap:
         d.pop(next(iter(d)), None)
 
-def _load_log(rebuild_cells):
+def _load_log(rebuild_cells, rebuild_presence=None, watermark=None):
     """Stream the JSONL. `detection_log` is a bounded deque, so a huge file can
     never blow up RAM at boot — only the tail is kept. {"op":"conf"} lines are
     confidence updates replayed onto the entry they refer to. Records carry
     their eventId ('eid'), so the idempotency map is rebuilt from the durable
     log rather than trusting a state file that may be up to FLUSH_INTERVAL old.
-    If the state file was missing/corrupt, hotspot cells are recounted too."""
+    If the state file was missing/corrupt, hotspot cells are recounted too;
+    presence squares also when the state file's predate format 2
+    (rebuild_presence). `watermark`: the state file's public watermark — rows
+    after it were not public yet, so they are held again (released at the end
+    of this hour) instead of counted; without one (no state, or a server
+    before the watermark, which published at once) every row is public."""
+    if rebuild_presence is None:
+        rebuild_presence = rebuild_cells
     conf_updates = {}
     eid_tail = deque(maxlen=SEEN_EVENTS_MAX)
+    held = []
+    now = time.time()
     n_read = n_bad = max_id = n_presence = 0
     try:
         with open(LOG_FILE, encoding='utf-8', errors='replace') as f:
@@ -567,9 +756,13 @@ def _load_log(rebuild_cells):
                 detection_log.append(rec)     # deque(maxlen) evicts the head
                 if isinstance(rec.get('eid'), str):
                     eid_tail.append((rec['eid'], rid))
+                if watermark is not None and rid > watermark:
+                    held.append(rec)
+                    continue
                 if rebuild_cells:
                     _count_cell(rec)
-                    _count_presence(rec)
+                if rebuild_presence:
+                    _count_logged_presence(rec, now)
     except FileNotFoundError:
         _log(f'[Log] starting fresh at {LOG_FILE}')
         return
@@ -600,18 +793,33 @@ def _load_log(rebuild_cells):
             stats['total_detections'] = max_id
     # The log keeps every row ever stored, so it counts presence rows exactly.
     stats['presence_detections'] = max(stats['presence_detections'], n_presence)
+    public_watermark[0] = max(public_watermark[0], max_id if watermark is None else watermark)
+    for rec in held:                          # stored, not yet public: public at this hour's end
+        place = _presence_place(rec) if _row_level(rec) == 'presence' else None
+        dev = rec.get('device')
+        _hold(rec, now, place, _install_tag(dev) if isinstance(dev, str) and not rec.get('compacted') else None)
     if n_bad:
         _log(f'[Log] skipped {n_bad} unparseable/invalid line(s)', 'warn')
     _log(f'[Log] {n_read} entries on disk; kept most recent {len(detection_log)} '
           f'(cap {DETECTION_LOG_MAX}), {len(conf_updates)} conf-updates replayed, '
-          f'{len(eid_tail)} eventIds recovered'
-          + (f', {len(detection_cells)} cells and {len(presence_cells)} presence cells rebuilt'
-             if rebuild_cells else ''))
+          f'{len(eid_tail)} eventIds recovered, {len(held)} held for release'
+          + (f', {len(detection_cells)} cells rebuilt' if rebuild_cells else '')
+          + (f', {len(presence_cells)} presence cells rebuilt' if rebuild_presence else ''))
+
+def _count_logged_presence(rec, now):
+    """Count a presence row read back from the log into its square (a rebuild).
+    The install is heard at the row's own time — the server's arrival time is
+    not stored — never later than now; a compacted row has no install."""
+    dev, t = rec.get('device'), _ts_epoch(rec.get('ts'))
+    tag = _install_tag(dev) if isinstance(dev, str) and not rec.get('compacted') and t is not None else None
+    _count_presence(rec, None, tag, None if tag is None else min(t, now), now)
 
 def load_all():
     state_ok = _load_state_file()
-    _load_log(rebuild_cells=not state_ok)
-    if not state_ok and detection_log:
+    rebuild_presence = not (state_ok and _state_has['presence_v2'])
+    _load_log(rebuild_cells=not state_ok, rebuild_presence=rebuild_presence,
+              watermark=_state_has['watermark'] if state_ok else None)
+    if (not state_ok or rebuild_presence) and detection_log:
         _mark_dirty()          # persist the rebuilt state on the first flush
 
 def _acquire_single_writer_lock():
@@ -720,11 +928,20 @@ pending_updates   = {}     # device hash → latest update this round (one vote 
 detection_log     = deque(maxlen=DETECTION_LOG_MAX)   # bounded live window
 detection_cells   = {}     # LRU by last detection: hot cells stay, cold ones age out
 hotspot_cells     = {}
-presence_cells    = {}     # public grid point → {lat, lng, total} of presence rows, LRU
+presence_cells    = {}     # public grid point → {lat, lng, total, devs, pub} of presence rows, LRU
 next_detection_id = [1]
-recent_log        = {}     # rkey → {det_id, ts, conf, entry}, oldest first (swept by _flusher)
+recent_log        = {}     # rkey → {det_id, ts, cts, conf, entry}, oldest first (swept by _flusher)
 RECENT_WINDOW     = 60     # seconds: conf update allowed (exactly 1 minute)
 seen_events       = {}     # clientEventId → det_id (idempotency: retries never double-count)
+# Release (see _release_due): every row with id ≤ public_watermark is public;
+# the rest wait in _held, in id order, until the hour they arrived in ends.
+public_watermark  = [0]
+_held             = deque()   # (arrival, entry, place, tag) of rows not yet public
+_held_presence    = [0]       # how many of them are presence rows
+_held_places      = {}        # presence square key → held mappable rows there
+# What the state file said about itself (load_all reads it): whether its
+# presence squares carry their installs (format 2), and its watermark.
+_state_has        = {'presence_v2': False, 'watermark': None}
 
 # Hard caps on every per-key structure. All keys (device ids, coordinates,
 # eventIds) are chosen by anonymous clients, so without a cap an attacker who
@@ -733,6 +950,11 @@ ACTIVE_MAX          = 200_000
 KNOWN_DEVICES_MAX   = 200_000
 RECENT_MAX          = 100_000
 DETECTION_CELLS_MAX = _env_num('DETECTION_CELLS_MAX', 20000, 100, 1_000_000, int)
+# Presence squares /hotspots publishes: the busiest. Every map open fetches
+# /hotspots every 30 s and draws each square, so the answer is bounded however
+# many squares are tracked (a client rotating device ids used to fill all
+# DETECTION_CELLS_MAX: a 1.2 MB answer).
+PRESENCE_PUBLIC_MAX = _env_num('PRESENCE_PUBLIC_MAX', 2000, 100, 1_000_000, int)
 
 # ── Detection validation (defence in depth; the client also gates at 0.70) ──────
 MIN_CONF     = 0.5         # reject anything below this — well under the client's 0.70 gate,
@@ -789,24 +1011,42 @@ start_time        = time.time()
 
 
 # ── Public-output privacy ─────────────────────────────────────────────────────
-# Clients jitter coordinates by up to ±~1.4 km, but independently per report, so
-# the mean of one device's reports converges on its true location — and that
-# works even without a device id, by clustering reports around a home. Rounding
-# alone doesn't help: the jitter is wider than any useful grid, so it acts as
-# dither and the mean of rounded values still converges. Public endpoints
-# therefore show each report shifted by a SECRET, PER-DEVICE, CONSTANT offset
-# (±PUBLIC_GEO_OFFSET degrees: ≈ ±2.2 km north–south, less east–west away from
-# the equator) before rounding: averaging any number of reports, over any number
-# of days, converges on true + offset, which an outsider cannot remove. The
-# device itself appears as a keyed per-day pseudonym, which stops linking days
-# BY ID — but a phone's public point is the same every day, so its days link by
-# location. The point is therefore snapped to a PUBLIC_COORD_STEP grid (0.05°,
-# the hotspot cell size): many phones share each grid point, and cross-day
-# linkage drops from ~80 % to ~20-35 % in a simulated city. The raw jittered
-# values and the stable hash stay in the private JSONL for the operator.
+# Clients before v13 jittered each report independently, so the mean of one
+# device's reports converged on its true location — even without a device id,
+# by clustering reports around a home. Since then the client sends one constant
+# point per install (its ~2 km grid cell centre moved by a secret offset kept
+# on the phone; no per-report jitter since 3.3.x), and this server adds a
+# second SECRET, PER-DEVICE, CONSTANT offset (±PUBLIC_GEO_OFFSET degrees:
+# ≈ ±2.2 km north–south, less east–west away from the equator) before
+# rounding: averaging any number of reports, over any number of days, converges
+# on that offset point, which an outsider cannot remove. A phone's public point
+# is the same every day, so it is snapped to a PUBLIC_COORD_STEP grid (0.05°,
+# the hotspot cell size) that many phones share. Devices appear as a keyed
+# pseudonym: per row for presence rows, per UTC day for species rows. The
+# stored client point and the stable hash stay in the private JSONL for the
+# operator, until RETENTION_DAYS.
 PUBLIC_COORD_DECIMALS = _env_num('PUBLIC_COORD_DECIMALS', 2, 0, 4, int)
 PUBLIC_GEO_OFFSET     = _env_num('PUBLIC_GEO_OFFSET', 0.02, 0.0, 0.5)
 PUBLIC_COORD_STEP     = _env_num('PUBLIC_COORD_STEP', 0.05, 0.0, 1.0)
+# When a row becomes public. Polling /log or /hotspots every minute used to
+# give each install's nightly timeline — bedtime, waking, nights away — from
+# millisecond timestamps and live counts at a point that is fixed per install.
+# Now a row is published only once the PUBLIC_TIME_STEP interval (UTC-aligned)
+# it ARRIVED in has ended, and shows its time to the UTC hour only. 0 publishes
+# at once (tests, and the e2e suites that poll the live server); the time is
+# still shown to the hour.
+PUBLIC_TIME_STEP      = _env_num('PUBLIC_TIME_STEP', 3600, 0, 86400, int)
+# k-anonymity of the presence map: a square is published only once this many
+# distinct installs were heard there within PRESENCE_WINDOW_DAYS (counted when
+# their rows are released). Below it, the square is not on /hotspots and its
+# presence rows are in /log without lat/lng (still counted). 1 turns it off.
+PRESENCE_MIN_INSTALLS = _env_num('PRESENCE_MIN_INSTALLS', 3, 1, 1000, int)
+PRESENCE_WINDOW_DAYS  = _env_num('PRESENCE_WINDOW_DAYS', 30, 1, 3650, int)
+# Rows older than this (by their time) are rewritten in the private JSONL to
+# what /log already publishes of them: no device hash, no eventId, the time to
+# the hour, the public point (see _compact_log). 0 keeps everything.
+RETENTION_DAYS        = _env_num('RETENTION_DAYS', 30, 0, 36500, int)
+RETENTION_EVERY       = 24 * 3600     # seconds between compaction passes (and one at boot)
 
 def _public_coord(v, lo, hi):
     if PUBLIC_COORD_STEP:
@@ -861,35 +1101,134 @@ def _geo_offset(device):
     u = [int.from_bytes(d[i:i + 8], 'big') / 2.0 ** 64 for i in (0, 8)]
     return tuple((2.0 * x - 1.0) * PUBLIC_GEO_OFFSET for x in u)
 
+@functools.lru_cache(maxsize=65536)
+def _install_tag(device):
+    """A short keyed tag that tells installs apart in a presence square's
+    k-anonymity count (presence_cells[…]['devs']) without putting the device
+    hash itself in the state file."""
+    return hmac.new(_PSEUDO_KEY, f'k|{device}'.encode(), hashlib.sha256).hexdigest()[:8]
+
+def _install_tag_key():
+    """Names the key the install tags are made with (not the key itself)."""
+    return hmac.new(_PSEUDO_KEY, b'install-tag-key', hashlib.sha256).hexdigest()[:12]
+
 def _public_device(e):
+    """The pseudonym a row is published under. A presence row gets its own, per
+    row: grouping one install's rows for a day (their point set, mean f0, app
+    version, first and last time) linked its days. A species row keeps the
+    per-UTC-day pseudonym. A compacted row (RETENTION_DAYS) keeps the one it
+    was published with."""
+    if e.get('compacted') and isinstance(e.get('pdev'), str):
+        return e['pdev']
+    device = str(e.get('device', ''))
+    if _row_level(e) == 'presence':
+        return _pseudonym(device, f'row|{e.get("id")}')
     ts = e.get('ts')
     day = ts[:10] if isinstance(ts, str) and _DAY_RE.match(ts) else 'na'
-    return _pseudonym(str(e.get('device', '')), day)
+    return _pseudonym(device, day)
 
-# Never public: 'device', 'eid', and the room temperature ('tempC', 'tempSource'
-# — a manual reading says something about the home; kept for the admin only).
-_PUBLIC_KEYS = ('id', 'ts', 'level', 'species', 'name', 'disease', 'freq', 'conf', 'risk',
-                'asymptomatic', 'conf_updated',
-                'f0', 'genus', 'posterior', 'range', 'snr', 'appVersion')
+def _ts_epoch(ts):
+    """A stored ISO-8601 time → epoch seconds, or None. Naive times are UTC (as
+    _valid_ts reads them)."""
+    if not isinstance(ts, str) or not (10 <= len(ts) <= 40):
+        return None
+    try:
+        dt = datetime.fromisoformat(ts.replace('Z', '+00:00'))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except (ValueError, OverflowError, OSError):
+        return None
+
+def _hour_iso(t):
+    return datetime.fromtimestamp(t // 3600 * 3600, timezone.utc).strftime('%Y-%m-%dT%H:00:00Z')
+
+def _public_ts(ts):
+    """A row's public time: the UTC hour it falls in ('2026-11-03T02:00:00Z'),
+    or None when it cannot be read. Never the minute: one install's rows at a
+    fixed point would otherwise give its bedtime and waking."""
+    t = _ts_epoch(ts)
+    return None if t is None else _hour_iso(t)
+
+_VERSION_RE = re.compile(r'(\d{1,4})\.(\d{1,4})(?![0-9])')
+
+def _public_version(v):
+    """'3.3.141' → '3.3'. The build number is a deploy cohort (which page load
+    a phone runs), so it would link one install's rows; the operator keeps the
+    full value. None when it does not start with major.minor."""
+    m = _VERSION_RE.match(v) if isinstance(v, str) else None
+    return f'{int(m.group(1))}.{int(m.group(2))}' if m else None
+
+# Never public: 'device', 'eid', 'conf_updated' (a second detection's time,
+# to the microsecond), the room temperature ('tempC', 'tempSource' — a manual
+# reading says something about the home; kept for the admin only) and the
+# retention bookkeeping ('compacted', 'pdev', 'unmapped').
+_PUBLIC_KEYS = ('id', 'level', 'species', 'name', 'disease', 'freq', 'conf', 'risk',
+                'asymptomatic', 'f0', 'genus', 'posterior', 'range', 'snr')
 
 def _public_point(e):
     """A stored entry's public location — its device's secret constant offset,
     then the public grid — or None. The one projection /log, /log.txt and the
-    presence map use, so the map can never show a row more precisely than /log."""
+    presence map use, so the map can never show a row more precisely than /log.
+    A compacted row stores this point already."""
     lat, lng = _finite(e.get('lat')), _finite(e.get('lng'))
     if lat is None or lng is None:
         return None
+    if e.get('compacted'):
+        return lat, lng
     dlat, dlng = _geo_offset(str(e.get('device', '')))
     return _public_coord(lat + dlat, -90.0, 90.0), _public_coord(lng + dlng, -180.0, 180.0)
 
-def _public_row(e):
-    """What /log may show of a stored entry: an allowlist of keys (private ones
-    such as 'eid' never leak), offset + rounded coordinates, pseudonymous device."""
-    out = {k: e[k] for k in _PUBLIC_KEYS if k in e}
-    out['device'] = _public_device(e)
+def _presence_place(e):
+    """(square key, lat, lng) of a presence row's public point, or None."""
     pt = _public_point(e)
+    if pt is None:
+        return None
+    return f'{pt[0]:.{PUBLIC_COORD_DECIMALS}f},{pt[1]:.{PUBLIC_COORD_DECIMALS}f}', pt[0], pt[1]
+
+def _public_row(e, point=True):
+    """What /log may show of a stored entry: an allowlist of keys (private ones
+    such as 'eid' never leak), the time to the hour, the app version as
+    major.minor, offset + rounded coordinates (None when `point` is false: a
+    presence row whose square is below PRESENCE_MIN_INSTALLS), and a
+    pseudonymous device."""
+    out = {k: e[k] for k in _PUBLIC_KEYS if k in e}
+    out['ts'] = _public_ts(e.get('ts'))
+    version = _public_version(e.get('appVersion'))
+    if version:
+        out['appVersion'] = version
+    out['device'] = _public_device(e)
+    pt = _public_point(e) if point else None
     out['lat'], out['lng'] = pt if pt else (None, None)
     return out
+
+def _cell_public(cell, now):
+    """Whether a presence square may be published now: PRESENCE_MIN_INSTALLS
+    distinct installs heard there within PRESENCE_WINDOW_DAYS ('pub' is when
+    that stops being true; see _add_install). Always, when the threshold is 1."""
+    if cell is None:
+        return False
+    return PRESENCE_MIN_INSTALLS <= 1 or cell.get('pub', 0) > now
+
+def _public_rows(rows, now):
+    """Project rows for /log and /log.txt. A presence row shows its point only
+    while its square is public. The square keys are computed outside the lock
+    (an HMAC per new device); their status is read under it, briefly."""
+    places = {}
+    for e in rows:
+        if _row_level(e) == 'presence':
+            place = _presence_place(e)
+            if place is not None:
+                places[e['id']] = place[0]
+    shown = {}
+    if places and PRESENCE_MIN_INSTALLS > 1:
+        keys = set(places.values())
+        with write_lock:
+            shown = {k: _cell_public(presence_cells.get(k), now) for k in keys}
+    elif places:
+        shown = dict.fromkeys(places.values(), True)
+    return [_public_row(e, _row_level(e) != 'presence' or shown.get(places.get(e['id']), False))
+            for e in rows]
 
 def _row_level(e):
     """'presence' or 'species': a stored row without `level` (written before
@@ -957,24 +1296,125 @@ def _count_cell(entry):
     except Exception as e:
         _log(f'[Cell] {e}', 'error', stack=_stack(e))
 
-def _count_presence(entry):
-    """Count a presence row into the cell of its PUBLIC point (_public_point:
-    the device's secret offset, then the PUBLIC_COORD_STEP grid) — the point
-    /log already shows for that row, so the presence map adds no precision and
-    needs no threshold. Called under write_lock (or single-threaded at boot)."""
-    if _row_level(entry) != 'presence':
+def _count_presence(entry, place=None, tag=None, t=None, now=None):
+    """Count a released presence row into the square of its PUBLIC point
+    (_public_point: the device's secret offset, then the PUBLIC_COORD_STEP grid)
+    — the point /log shows for that row, so the presence map adds no precision.
+    `tag` (_install_tag) heard at time `t` counts towards the square's
+    PRESENCE_MIN_INSTALLS. A row the new-square budget refused ('unmapped') is
+    never counted. Called under write_lock (or single-threaded at boot)."""
+    if _row_level(entry) != 'presence' or entry.get('unmapped'):
         return
     try:
-        pt = _public_point(entry)
-        if pt is None:
+        place = place or _presence_place(entry)
+        if place is None:
             return
-        ck = f'{pt[0]:.{PUBLIC_COORD_DECIMALS}f},{pt[1]:.{PUBLIC_COORD_DECIMALS}f}'
-        cell = presence_cells.pop(ck, None) or {'lat': pt[0], 'lng': pt[1], 'total': 0}
+        ck, lat, lng = place
+        cell = presence_cells.pop(ck, None)
+        if cell is None:
+            # Every key at creation: a state snapshot serialises these dicts
+            # outside the lock, so later updates only replace values.
+            cell = {'lat': lat, 'lng': lng, 'total': 0, 'devs': {}, 'pub': 0}
         presence_cells[ck] = cell                 # re-insert = most recently used
         cell['total'] += 1
-        _trim(presence_cells, DETECTION_CELLS_MAX)
+        if tag is not None and t is not None:
+            _add_install(cell, tag, t)
+        _trim_presence(time.time() if now is None else now)
     except Exception as e:
         _log(f'[Cell] {e}', 'error', stack=_stack(e))
+
+def _add_install(cell, tag, t):
+    """Note that install `tag` was heard in this square at time `t` (to the
+    hour). Only the PRESENCE_MIN_INSTALLS most recent installs are kept: k of
+    them within the window exist exactly when the k-th most recent is within
+    it, so 'pub' — until when the square may be published — is the oldest of
+    them plus the window. Copy-on-write: the old dict may be being serialised."""
+    t = int(t // 3600 * 3600)
+    old = cell.get('devs') or {}
+    if old.get(tag, -1) >= t:
+        return
+    devs = dict(old)
+    devs[tag] = t
+    while len(devs) > PRESENCE_MIN_INSTALLS:
+        del devs[min(devs, key=devs.get)]
+    cell['devs'] = devs
+    cell['pub'] = (min(devs.values()) + PRESENCE_WINDOW_DAYS * 86400
+                   if len(devs) >= PRESENCE_MIN_INSTALLS else 0)
+
+def _trim_presence(now):
+    """Evict presence squares down to DETECTION_CELLS_MAX: the least recently
+    heard square that is not public, among the 256 least recent, else the
+    least recent. A flood of one-install squares (each below the threshold)
+    then evicts its own squares, not the established ones."""
+    while len(presence_cells) > DETECTION_CELLS_MAX:
+        victim = next(iter(presence_cells))
+        if PRESENCE_MIN_INSTALLS > 1:
+            for k, c in itertools.islice(presence_cells.items(), 256):
+                if not _cell_public(c, now):
+                    victim = k
+                    break
+        presence_cells.pop(victim, None)
+
+def _hold(entry, arrival, place=None, tag=None):
+    """Queue a stored row for release (_release_due). `place`/`tag`: its
+    presence square and install tag, computed when it arrived (a compaction
+    may rewrite the stored row before it is released). Under write_lock."""
+    presence = _row_level(entry) == 'presence'
+    mappable = presence and place is not None and not entry.get('unmapped')
+    _held.append((arrival, entry, place if mappable else None, tag))
+    if presence:
+        _held_presence[0] += 1
+    if mappable:
+        _held_places[place[0]] = _held_places.get(place[0], 0) + 1
+
+def _release_due(now):
+    """Publish every held row whose arrival interval (PUBLIC_TIME_STEP,
+    UTC-aligned) has ended: it moves the public watermark and only now counts
+    into the species and presence squares, so /log, /log.txt and /hotspots all
+    show the same rows, and none before its interval is over. Rows leave in id
+    order, so the watermark only grows and from_id paging never skips a row.
+    Under write_lock."""
+    if not _held:
+        return
+    cutoff = math.inf if PUBLIC_TIME_STEP <= 0 else now // PUBLIC_TIME_STEP * PUBLIC_TIME_STEP
+    while _held and _held[0][0] < cutoff:
+        arrival, e, place, tag = _held.popleft()
+        public_watermark[0] = max(public_watermark[0], e['id'])
+        _count_cell(e)
+        if _row_level(e) == 'presence':
+            _held_presence[0] -= 1
+            if place is not None:
+                n = _held_places.get(place[0], 0) - 1
+                if n > 0:
+                    _held_places[place[0]] = n
+                else:
+                    _held_places.pop(place[0], None)
+                _count_presence(e, place, tag, arrival, now)
+        _mark_dirty()
+
+def _opens_new_square(place):
+    """Whether a presence row at `place` would open a square that neither
+    exists nor waits for release. Under write_lock."""
+    return place is not None and place[0] not in presence_cells and not _held_places.get(place[0])
+
+def _pcell_budget_spent(ip):
+    """Take a token from the address's budget for NEW presence squares
+    (RATE_LIMITS['ip:pcell']). IPv6 counts per /48: the other buckets' /64
+    would let one subscriber with a /56 open 256 times as many squares. The
+    row is stored, acknowledged and counted either way; only the map skips it."""
+    if RATE_LIMIT_SCALE <= 0:
+        return False
+    key = ip
+    if ':' in ip:
+        try:
+            key = str(ipaddress.ip_network(ip, strict=False).supernet(new_prefix=48))
+        except ValueError:
+            pass
+    cap, rate = RATE_LIMITS['ip:pcell']
+    if _ip_limiter.hit(f'ip:pcell|{key}', cap * RATE_LIMIT_SCALE, rate * RATE_LIMIT_SCALE):
+        _count('presence_unmapped')
+        return True
+    return False
 
 def _remember_event(event_id, det_id):
     """Record an eventId→det_id mapping for idempotency. Called under write_lock.
@@ -982,7 +1422,15 @@ def _remember_event(event_id, det_id):
     seen_events[event_id] = det_id
     _trim(seen_events, SEEN_EVENTS_MAX)
 
-def full_stats():
+def full_stats(private=False):
+    """Server counters. The detection counts are as of the public watermark
+    (rows not yet released are left out), like /log and /hotspots: a live
+    count polled every minute would date each detection to the minute again.
+    `private` (the operator's views and logs): the live counts. Under write_lock."""
+    if not private:
+        _release_due(time.time())
+    held = 0 if private else len(_held)
+    held_presence = 0 if private else _held_presence[0]
     return {
         'active_now':       active_now(),
         'unique_devices':   stats.get('ever_devices', 0),
@@ -990,10 +1438,13 @@ def full_stats():
         'total_sessions':   stats['total_sessions'],
         'total_uploads':    stats['total_uploads'],
         'total_rounds':     stats['total_rounds'],
-        'total_detections': stats['total_detections'],
-        'presence_detections': stats['presence_detections'],
+        'total_detections': stats['total_detections'] - held,
+        'presence_detections': stats['presence_detections'] - held_presence,
+        # The row levels this server accepts: a client sends a presence row
+        # only to a server that lists 'presence' (an older one refuses it).
+        'levels':           list(LEVELS),
         'hotspot_count':    len(hotspot_cells),
-        'log_size':         len(detection_log),
+        'log_size':         max(0, len(detection_log) - held),
         'uptime_seconds':   int(time.time() - start_time),
     }
 
@@ -1040,7 +1491,7 @@ def _log_stats():
     without logging every heartbeat. Level error while writes are failing."""
     global _stats_prev
     with write_lock:
-        snap = dict(full_stats())
+        snap = dict(full_stats(private=True))
         failing = _write_failing
     with _counter_lock:
         now = dict(counters)
@@ -1061,12 +1512,16 @@ def _log_stats():
 
 def _flusher():
     next_stats = time.monotonic() + STATS_LOG_INTERVAL
+    next_compact = time.monotonic() + RETENTION_EVERY      # the boot pass ran already
     while not _stop.wait(FLUSH_INTERVAL):
         try:
             _flush_once()
             if STATS_LOG_INTERVAL and time.monotonic() >= next_stats:
                 next_stats = time.monotonic() + STATS_LOG_INTERVAL
                 _log_stats()
+            if RETENTION_DAYS and time.monotonic() >= next_compact:
+                next_compact = time.monotonic() + RETENTION_EVERY
+                _compact_log()
         except Exception as e:
             _log(f'[flusher] {e}', 'error', stack=_stack(e))
 
@@ -1153,6 +1608,9 @@ RATE_LIMITS = {
     'ip:upload':     (10, 1 / 60),  # model uploads: honest phones send one per confident
                                     # detection; this caps how many FedAvg rounds one IP can drive
     'ip:health':     (120, 2.0),    # own bucket: probes must not starve behind other traffic
+    'ip:pcell':      (30, 1 / 120), # NEW presence squares per address (IPv6: per /48). The row
+                                    # is stored and counted either way, only not mapped: a
+                                    # phone's public point moves only with its ~2 km grid cell
     'dev:detection': (60, 0.25),    # burst = draining an offline queue; then 15/min
     'dev:heartbeat': (60, 1.0),     # ~9/min per open tab; leaves room for several tabs
     'dev:upload':    (6, 1 / 30),
@@ -1602,6 +2060,15 @@ def detection():
     # cooldown (index.html SERVER_CD) — so a modified client cannot multiply
     # them by varying f0. ('presence' is not a species id: the keys never meet.)
     rkey = f'{h}:presence' if presence else f'{h}:{species}'
+    # The time the phone heard it: rows queued offline overnight reach the
+    # server seconds apart in the morning, and must not merge on arrival time.
+    cts = _ts_epoch(f['ts'])
+    lat4 = round(f['lat'], 4) if f['lat'] is not None else None
+    lng4 = round(f['lng'], 4) if f['lng'] is not None else None
+    # A presence row's public square and install tag (HMACs: outside the lock).
+    place = _presence_place({'device': h, 'lat': lat4, 'lng': lng4}) if presence else None
+    tag = _install_tag(h) if place is not None else None
+    ip = _client_ip()
 
     with write_lock:
         touch(h)
@@ -1615,7 +2082,8 @@ def detection():
 
         # ── Conf update for recent detection? ─────────────────────────────────
         rec = recent_log.get(rkey)
-        if rec and (now - rec['ts']) < RECENT_WINDOW:
+        if (rec and (now - rec['ts']) < RECENT_WINDOW
+                and (cts is None or rec.get('cts') is None or abs(cts - rec['cts']) < RECENT_WINDOW)):
             improved = conf > rec['conf']
             if improved or event_id is not None:
                 # Record the change as a single appended line (replaced a
@@ -1653,8 +2121,8 @@ def detection():
             'id':           det_id,
             'ts':           f['ts'],
             'device':       h,
-            'lat':          round(f['lat'], 4) if f['lat'] is not None else None,
-            'lng':          round(f['lng'], 4) if f['lng'] is not None else None,
+            'lat':          lat4,
+            'lng':          lng4,
         }
         if presence:
             # Nothing about which mosquito: no species, name, disease, risk.
@@ -1674,6 +2142,11 @@ def detection():
         entry.update(f['extra'])
         if event_id is not None:
             entry['eid'] = event_id      # private: never served by /log
+        # A presence row that would open a NEW square spends one token of its
+        # address's budget; with none left it is stored, acknowledged and
+        # counted, but never mapped (persisted, so a rebuild agrees).
+        if _opens_new_square(place) and _pcell_budget_spent(ip):
+            entry['unmapped'] = True
 
         # Durable record FIRST, under the same lock. Only once it is on disk do
         # we consume the id and touch in-memory state, so a failed write leaves
@@ -1688,12 +2161,15 @@ def detection():
             stats['presence_detections'] += 1
         detection_log.append(entry)
         recent_log.pop(rkey, None)       # re-insert keeps recent_log oldest-first
-        recent_log[rkey] = {'det_id': det_id, 'ts': now, 'conf': conf, 'entry': entry}
+        recent_log[rkey] = {'det_id': det_id, 'ts': now, 'cts': cts, 'conf': conf, 'entry': entry}
         _trim(recent_log, RECENT_MAX)
         if event_id is not None:
             _remember_event(event_id, det_id)
-        _count_cell(entry)               # species hotspot (never a presence row)
-        _count_presence(entry)           # presence map (only a presence row)
+        # Public (/log, the species and presence squares) only once this hour
+        # has ended: _release_due. At once when PUBLIC_TIME_STEP is 0.
+        arrival = time.time()
+        _hold(entry, arrival, place, tag)
+        _release_due(arrival)
         _mark_dirty()
         snap = dict(full_stats())   # snapshot inside lock — consistent with what was written
 
@@ -1714,41 +2190,45 @@ def _int_arg(name, default, lo, hi):
         return default
 
 def _select_rows(from_id, limit, sp_filter=None, dev_filter=None, level_filter=None):
-    """Newest-first log entries → (rows, stats snapshot). Unfiltered, walk
+    """Newest-first PUBLIC log entries (id ≤ the public watermark, taken under
+    the lock with the stats) → (rows, stats snapshot, now). Unfiltered, walk
     newest→oldest and stop at `limit`, so the lock is held for O(limit) rather
     than O(entire log). A selective filter may have to walk the whole window
     (and HMAC every row for `device`), so then the deque's references are copied
     under the lock — a fast C-level copy — and filtered outside it: one picky
     query must not stall every detection behind the global lock."""
     with write_lock:
+        now = time.time()
+        _release_due(now)
+        top = public_watermark[0]
         snap = dict(full_stats())
-        newest = (e for e in reversed(detection_log) if e['id'] > from_id)
+        newest = (e for e in reversed(detection_log) if from_id < e['id'] <= top)
         if not (sp_filter or dev_filter or level_filter):
-            return list(itertools.islice(newest, limit)), snap
+            return list(itertools.islice(newest, limit)), snap, now
         pool = list(detection_log)
     rows = (e for e in reversed(pool)
-            if e['id'] > from_id
+            if from_id < e['id'] <= top
             and (not sp_filter or e.get('species') == sp_filter)
             and (not level_filter or _row_level(e) == level_filter)
             and (not dev_filter or _public_device(e) == dev_filter))
-    return list(itertools.islice(rows, limit)), snap
+    return list(itertools.islice(rows, limit)), snap, now
 
 @app.route('/log', methods=['GET'])
 def log_json():
     # Cap at 5000 (was 50000 → a 13 MB unauthenticated response per request).
-    rows, s = _select_rows(_int_arg('from_id', 0, 0, 2**62), _int_arg('limit', 500, 1, 5000),
-                           request.args.get('species'),
-                           request.args.get('device'),   # the public per-day pseudonym
-                           request.args.get('level'))    # 'species' (incl. legacy rows) | 'presence'
+    rows, s, now = _select_rows(_int_arg('from_id', 0, 0, 2**62), _int_arg('limit', 500, 1, 5000),
+                                request.args.get('species'),
+                                request.args.get('device'),   # the public pseudonym (_public_device)
+                                request.args.get('level'))    # 'species' (incl. legacy rows) | 'presence'
     # Project outside the lock (pure reads of dicts whose keys we only add).
     return jsonify({'total_ever': s['total_detections'], 'total_log': s['log_size'],
-                    'returned': len(rows), 'detections': [_public_row(e) for e in rows]})
+                    'returned': len(rows), 'detections': _public_rows(rows, now)})
 
 
 @app.route('/log.txt', methods=['GET'])
 def log_txt():
-    rows, s = _select_rows(_int_arg('from_id', 0, 0, 2**62), _int_arg('limit', 2000, 1, 5000),
-                           request.args.get('species'), level_filter=request.args.get('level'))
+    rows, s, now = _select_rows(_int_arg('from_id', 0, 0, 2**62), _int_arg('limit', 2000, 1, 5000),
+                                request.args.get('species'), level_filter=request.args.get('level'))
     total_ever, total_log = s['total_detections'], s['log_size']
 
     buf = io.StringIO()
@@ -1768,19 +2248,16 @@ def log_txt():
         # Strip control chars so a stored label can't fake extra log rows.
         return _CTRL_RE.sub(' ', str(v))[:n]
 
+    # Every value shown is the public projection (_public_rows): the time to
+    # the hour, the pseudonym, the public point (none below the threshold).
     cfmt = f'.{PUBLIC_COORD_DECIMALS}f'
-    for e in rows:
+    for e, p in zip(rows, _public_rows(rows, now)):
       try:
-        p       = _public_row(e)
         det_id  = e.get('id', '?')
         device  = p['device'][:8]
         lat     = _num(p['lat'], cfmt)
         lng     = _num(p['lng'], cfmt)
-        try:
-            dt = datetime.fromisoformat(str(e.get('ts','')).replace('Z','+00:00'))
-            ts = dt.strftime('%Y-%m-%d %H:%M:%S UTC')
-        except Exception:
-            ts = _txt(e.get('ts',''), 19)
+        ts      = (p['ts'][:10] + ' ' + p['ts'][11:16] + ' UTC') if p.get('ts') else 'n/a'
 
         if _row_level(e) == 'presence':
             # "A mosquito was heard": there is no species, and no risk, to show.
@@ -1793,10 +2270,9 @@ def log_txt():
             risk    = _txt(e.get('risk', '?'), 16)
         freq    = _num(e.get('freq'), '.1f') + ' Hz'
         conf    = _num(e.get('conf'), '.2f')
-        upd     = '  *(conf updated)' if e.get('conf_updated') else ''
 
         buf.write(f'#{det_id}  |  device: {device}  |  {lat}, {lng}  |  {ts}\n')
-        buf.write(f'  {sp_name}  |  risk: {risk}  |  {freq}  |  conf: {conf}{upd}\n')
+        buf.write(f'  {sp_name}  |  risk: {risk}  |  {freq}  |  conf: {conf}\n')
         buf.write('\n')
       except Exception:
         continue   # skip an unrenderable row rather than 500 the endpoint
@@ -1812,19 +2288,32 @@ def hotspots():
     # in place — it never adds or removes keys, so copying one can't fail.
     # Species cells (hotspots/approaching) count species rows only; presence
     # rows have their own bucket, 'presence': every public grid point with at
-    # least one presence row (see _count_presence), `presence_step` degrees on
-    # a side, no taxon.
+    # least one released presence row (see _count_presence) that
+    # PRESENCE_MIN_INSTALLS installs were heard in within PRESENCE_WINDOW_DAYS,
+    # at most PRESENCE_PUBLIC_MAX of them (the busiest), `presence_step`
+    # degrees on a side, no taxon. Everything is as of the public watermark:
+    # a row counts here when it shows in /log, not before.
     with write_lock:
+        now = time.time()
+        _release_due(now)
         hot_src  = list(hotspot_cells.items())
         near_src = [(k, v) for k, v in detection_cells.items()
                     if k not in hotspot_cells and v.get('total', 0) >= 50]
         pres_src = list(presence_cells.items())
-        pres_total = stats['presence_detections']
+        pres_total = stats['presence_detections'] - _held_presence[0]
     hot  = [{'key':k,**v} for k,v in hot_src]
     near = [{'key':k,**v,'approaching':True} for k,v in near_src]
-    pres = [{'key': k, **v} for k, v in pres_src]
+    # Filter and rank outside the lock ('pub' and 'total' are ints replaced in place).
+    pres_src = [(k, c) for k, c in pres_src if _cell_public(c, now)]
+    if len(pres_src) > PRESENCE_PUBLIC_MAX:
+        # The busiest; among equals the most recently heard (a stable sort of
+        # the newest-first list).
+        pres_src = sorted(reversed(pres_src), key=lambda kc: kc[1]['total'],
+                          reverse=True)[:PRESENCE_PUBLIC_MAX]
+    pres = [{'key': k, 'lat': c['lat'], 'lng': c['lng'], 'total': c['total']} for k, c in pres_src]
     return jsonify({'hotspots':hot,'approaching':near,'threshold':HOTSPOT_THRESHOLD,
                     'presence': pres, 'presence_total': pres_total,
+                    'presence_min_installs': PRESENCE_MIN_INSTALLS,
                     'presence_step': PUBLIC_COORD_STEP or 10.0 ** -PUBLIC_COORD_DECIMALS})
 
 def _reject_upload(msg, log_reason):
@@ -2023,7 +2512,7 @@ def admin_detections(_s):
     limit = _int_arg('limit', 200, 1, 2000)
     dev = (request.args.get('device') or '').strip().lower()[:16]
     with write_lock:
-        snap = dict(full_stats())
+        snap = dict(full_stats(private=True))
         rows = (e for e in reversed(detection_log)
                 if e['id'] > from_id and (not dev or str(e.get('device', '')).startswith(dev)))
         rows = [dict(e) for e in itertools.islice(rows, limit)]
@@ -2073,6 +2562,10 @@ def admin_server(s):
             'seen_events_max': SEEN_EVENTS_MAX, 'active_sec': ACTIVE_SEC,
             'rate_limit_scale': RATE_LIMIT_SCALE, 'trusted_proxy_hops': TRUSTED_PROXY_HOPS,
             'public_geo_offset': PUBLIC_GEO_OFFSET, 'public_coord_decimals': PUBLIC_COORD_DECIMALS,
+            'public_coord_step': PUBLIC_COORD_STEP, 'public_time_step': PUBLIC_TIME_STEP,
+            'presence_min_installs': PRESENCE_MIN_INSTALLS, 'presence_window_days': PRESENCE_WINDOW_DAYS,
+            'presence_public_max': PRESENCE_PUBLIC_MAX, 'retention_days': RETENTION_DAYS,
+            'held_rows': len(_held), 'public_watermark': public_watermark[0],
             'extra_origins': sorted(_EXTRA_ORIGINS), 'site_files': len(_SITE),
         },
         'admin': {'sessions': n_sessions, 'session_sec': ADMIN_SESSION_SEC,
@@ -2238,6 +2731,7 @@ EPHEMERAL_REASON = _ephemeral_reason(DATA_DIR)
 
 _acquire_single_writer_lock()
 load_all()
+_compact_log()          # retention: rows past RETENTION_DAYS lose their device hash and eventId
 # Started in the process that serves requests. (Under gunicorn do NOT use
 # --preload: the thread would live in the master and die at fork.)
 threading.Thread(target=_flusher, daemon=True, name='flusher').start()

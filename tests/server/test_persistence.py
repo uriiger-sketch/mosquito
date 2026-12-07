@@ -26,7 +26,10 @@ def test_redetection_within_window_updates_confidence(client, harness, srv):
     assert b['updated'] is True and b['detection_id'] == a['detection_id']
     assert b['total_detections'] == 1
     row = client.get('/log').get_json()['detections'][0]
-    assert row['conf'] == 0.9 and 'conf_updated' in row
+    # The update's time is stored for the operator, never public (it is a
+    # second detection's time, to the microsecond).
+    assert row['conf'] == 0.9 and 'conf_updated' not in row
+    assert 'conf_updated' in srv.detection_log[-1]
     # Lower confidence: still merged, conf unchanged.
     c = post_det(client, confidence=0.6, eventId='e3').get_json()
     assert c['updated'] is True
@@ -66,7 +69,8 @@ def test_graceful_restart_recovers_everything(harness, srv, client):
     assert srv2.global_W.tolist() == W_before
     log = c2.get('/log').get_json()
     assert [d['id'] for d in log['detections']] == [2, 1]
-    assert log['detections'][0]['conf'] == 0.95 and 'conf_updated' in log['detections'][0]
+    assert log['detections'][0]['conf'] == 0.95 and 'conf_updated' not in log['detections'][0]
+    assert 'conf_updated' in srv2.detection_log[-1]
     # Idempotency survives the restart, and ids continue.
     assert post(c2, '/detection', detection(eventId='e3', deviceId='d2')).get_json()['duplicate']
     assert post_det(c2, eventId='e4', deviceId='d3').get_json()['detection_id'] == 3
