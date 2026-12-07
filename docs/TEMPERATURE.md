@@ -123,10 +123,10 @@ version 3.01.
 copyright in the US (17 U.S.C. §105).
 
 - The netCDF file carries no usage restriction.
+- PSL's own record for the dataset (dataset 16, the data behind its page) lists
+  "Usage Restrictions: None" and "Caveats: None"; checked 2026-12-07.
 - PSL asks users to acknowledge PSL and cite the dataset. The data file's
   `source` block and this page do both.
-- **Open item:** the PSL dataset page itself could not be fetched from the
-  build environment. Its "Restrictions" line should be confirmed once by hand.
 
 **Why this dataset.** Its public-domain status is the clearest. It also covers
 the 1991–2020 WMO normal period at 0.5°.
