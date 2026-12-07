@@ -38,7 +38,7 @@ def test_health_fields(client, srv, harness):
     # Private: they move when a detection arrives (the admin view shows them).
     for k in ('seen_events', 'last_state_save', 'disk_free_mb'):
         assert k not in h, k
-    assert not {'presence_unmapped', 'dropped_fields', 'compacted_rows'} & set(h['counters'])
+    assert not {'presence_unmapped', 'dropped_fields', 'compacted_rows', 'clipped_updates'} & set(h['counters'])
     with srv.app.test_request_context():
         p = srv._health_body(private=True)
     assert isinstance(p['disk_free_mb'], int) and p['disk_free_mb'] > 0

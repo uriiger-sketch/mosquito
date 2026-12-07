@@ -71,8 +71,8 @@ v13 — launch hardening (security + reliability audit):
         A square's public total counts only those rows.
       · A square needs PRESENCE_MIN_INSTALLS installs AND as many networks
         (keyed tags of the client's /24, IPv6 /48; never published, pruned
-        after RETENTION_DAYS like the install tags); /hotspots ranks squares
-        by networks heard, then by total.
+        after RETENTION_DAYS like the install tags); past PRESENCE_PUBLIC_MAX,
+        /hotspots keeps the squares public longest, listed in key order.
       · Only a held row is merged into; at most DETECTION_LOG_MAX rows are
         held; compaction runs only in a process that is alone on DATA_DIR.
 
@@ -243,8 +243,10 @@ counters = {k: 0 for k in ('rejected_detections', 'rejected_uploads', 'rejected_
 # 'presence_unmapped' (it told whether anyone had ever posted in a square, even
 # one below the threshold, even this hour) nor 'compacted_rows' (it moves with
 # the rows a detection brought in); the admin view shows every counter.
+# Not 'clipped_updates': it moves at a FedAvg round, i.e. live after an
+# upload, while the model and its counters are published by the hour.
 _PUBLIC_COUNTERS = ('rejected_detections', 'rejected_uploads', 'rejected_origin', 'rate_limited',
-                    'clipped_updates', 'write_errors', 'admin_logins', 'admin_login_failures')
+                    'write_errors', 'admin_logins', 'admin_login_failures')
 _counter_lock = threading.Lock()
 
 def _count(name, n=1):
@@ -723,7 +725,9 @@ def _load_state_file():
                 continue
             lat, lng = _finite(v.get('lat')), _finite(v.get('lng'))
             if lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180:
-                cell = {'lat': lat, 'lng': lng, 'total': v['total'], 'devs': {}, 'nets': {}, 'pub': 0}
+                since = v.get('since')
+                cell = {'lat': lat, 'lng': lng, 'total': v['total'], 'devs': {}, 'nets': {}, 'pub': 0,
+                        'since': since if _is_int(since) and since >= 0 else 0}
                 for field, keep in (('devs', PRESENCE_MIN_INSTALLS), ('nets', NETS_KEEP)):
                     tags = v.get(field)
                     if isinstance(tags, dict):
@@ -1016,6 +1020,8 @@ def _count_logged_presence(rec, now, shown):
         _heard(cell, _install_tag(dev) if isinstance(dev, str) else None, _logged_net(rec), min(t, now))
     if shown:
         cell['total'] += 1
+        if not cell.get('since'):
+            cell['since'] = int(min(t, now)) if own else int(now)
     _trim_presence(now)
 
 def load_all():
@@ -1584,10 +1590,10 @@ def _count_cell(entry):
     except Exception as e:
         _log(f'[Cell] {e}', 'error', stack=_stack(e))
 
-# Networks a presence square remembers: PRESENCE_MIN_INSTALLS of them decide
-# whether it is public (like its installs); a few more rank the squares
-# /hotspots publishes when there are too many (_nets_heard).
-NETS_KEEP = max(PRESENCE_MIN_INSTALLS, 8)
+# Networks a presence square remembers: the PRESENCE_MIN_INSTALLS most recent,
+# which decide whether it is public (like its installs). No more are kept:
+# nothing else uses them.
+NETS_KEEP = PRESENCE_MIN_INSTALLS
 # Starts every network tag: names the key it was made with. A row's tag is
 # stored with the row (the address is not), so after a PSEUDONYM_SECRET
 # change a recount from the log must tell old tags apart, or each network
@@ -1626,7 +1632,7 @@ def _square(place):
     ck, lat, lng = place
     cell = presence_cells.pop(ck, None)
     if cell is None:
-        cell = {'lat': lat, 'lng': lng, 'total': 0, 'devs': {}, 'nets': {}, 'pub': 0}
+        cell = {'lat': lat, 'lng': lng, 'total': 0, 'devs': {}, 'nets': {}, 'pub': 0, 'since': 0}
     presence_cells[ck] = cell
     return cell
 
@@ -1668,11 +1674,6 @@ def _heard(cell, tag, net, t):
         changed = _add_tag(cell, 'nets', net, t, NETS_KEEP) or changed
     if changed:
         cell['pub'] = _pub_until(cell)
-
-def _nets_heard(cell, now):
-    """How many networks were heard in a square within the window (≤ NETS_KEEP)."""
-    edge = now - PRESENCE_WINDOW_DAYS * 86400
-    return sum(1 for t in (cell.get('nets') or {}).values() if t > edge)
 
 def _trim_presence(now):
     """Evict presence squares down to DETECTION_CELLS_MAX: the least recently
@@ -1740,32 +1741,28 @@ def _pid(e):
 def _batch_key(lo, hi):
     return hmac.new(_PSEUDO_KEY, f'pid|{lo}|{hi}'.encode(), hashlib.sha256).digest()
 
-def _batch_pid(lo, hi, rid):
-    """The public id of row `rid` in the release batch of ids lo..hi: a keyed
-    permutation of lo..hi (a 4-round Feistel network on the smallest even
-    number of bits that covers the batch, cycle-walked into it), so the
-    public ids of a batch say nothing about the order its rows arrived in,
-    yet every public id stays in lo..hi: above everything public before the
-    batch, below everything after it. Computed per row from (lo, hi) alone —
-    after a restart, from the batch's release record — and the same on every
-    Python."""
-    n = hi - lo + 1
-    if n <= 1:
-        return rid
-    bits = max(2, (n - 1).bit_length())
-    bits += bits & 1
-    half = bits // 2
-    mask = (1 << half) - 1
+@functools.lru_cache(maxsize=8)
+def _batch_order(lo, hi):
+    """rid → public id for the release batch lo..hi: the rows ranked by a keyed
+    HMAC of their id (_batch_key), so the order is a pseudorandom permutation
+    with the full key behind it, not one of a few billion small-domain tables
+    that matching in the middle can search (red-team A2, a 4-round Feistel on
+    2-bit halves). Cached: a batch is computed once, at release and at boot."""
     key = _batch_key(lo, hi)
-    x = rid - lo
-    while True:
-        left, right = x >> half, x & mask
-        for rnd in range(4):
-            f = hashlib.sha256(key + bytes((rnd,)) + right.to_bytes(8, 'big')).digest()
-            left, right = right, left ^ (int.from_bytes(f[:8], 'big') & mask)
-        x = (left << half) | right
-        if x < n:
-            return lo + x
+    ranked = sorted(range(lo, hi + 1),
+                    key=lambda r: hmac.new(key, r.to_bytes(8, 'big'), hashlib.sha256).digest())
+    return {rid: lo + i for i, rid in enumerate(ranked)}
+
+def _batch_pid(lo, hi, rid):
+    """The public id of row `rid` in the release batch of ids lo..hi: its rank
+    among the batch's rows ordered by a keyed HMAC of their ids (_batch_order),
+    so the public ids of a batch say nothing about the order its rows arrived
+    in, yet every public id stays in lo..hi: above everything public before the
+    batch, below everything after it. Computed from (lo, hi) alone — after a
+    restart, from the batch's release record — and the same on every Python."""
+    if hi <= lo:
+        return rid
+    return _batch_order(lo, hi)[rid]
 
 def _release_due(now, force=0):
     """Publish every held row whose arrival interval (PUBLIC_TIME_STEP,
@@ -1807,11 +1804,13 @@ def _release_batch(n, now):
         if cell is None:
             old = presence_cells.get(place[0])
             cell = dict(old) if old is not None else {
-                'lat': place[1], 'lng': place[2], 'total': 0, 'devs': {}, 'nets': {}, 'pub': 0}
+                'lat': place[1], 'lng': place[2], 'total': 0, 'devs': {}, 'nets': {}, 'pub': 0, 'since': 0}
             cells[place[0]] = cell
         _heard(cell, tag, net, arrival)
         if _cell_public(cell, now):
             cell['total'] += 1
+            if not cell.get('since'):
+                cell['since'] = int(now)
             i = e['id'] - lo
             bits[i >> 3] |= 1 << (i & 7)
     rec = {'op': 'rel', 'lo': lo, 'hi': hi}
@@ -2817,8 +2816,8 @@ def hotspots():
     # public now (PRESENCE_MIN_INSTALLS installs and as many networks heard
     # within PRESENCE_WINDOW_DAYS: _cell_public) with at least one row shown
     # at it ('total' counts only those: _release_batch), at most
-    # PRESENCE_PUBLIC_MAX of them — those heard from the most networks, then
-    # the busiest — `presence_step` degrees on a side, no taxon. Everything is
+    # PRESENCE_PUBLIC_MAX of them (those public longest: 'since'), in key
+    # order, `presence_step` degrees on a side, no taxon. Everything is
     # as of the public watermark: a row counts here when it shows in /log,
     # not before.
     with write_lock:
@@ -2834,12 +2833,15 @@ def hotspots():
     # Filter and rank outside the lock.
     pres_src = [(k, c) for k, c in pres_src if c.get('total', 0) >= 1 and _cell_public(c, now)]
     if len(pres_src) > PRESENCE_PUBLIC_MAX:
-        # Heard from the most networks, then the busiest; among equals the
-        # most recently heard (a stable sort of the newest-first list). Rows
-        # are cheap to add from one network, networks are not: a flood from a
-        # few addresses no longer pushes the real squares off the map.
-        pres_src = sorted(reversed(pres_src), key=lambda kc: (_nets_heard(kc[1], now), kc[1]['total']),
-                          reverse=True)[:PRESENCE_PUBLIC_MAX]
+        # The squares public longest first ('since': when a square first
+        # showed a row). Every public square already has k networks, so more
+        # networks or more rows (both cheap for an attacker with k networks:
+        # red-team A6v3) must not outrank it: a flood can add squares after
+        # the real ones, never push them off the map.
+        pres_src = sorted(pres_src, key=lambda kc: kc[1].get('since') or now)[:PRESENCE_PUBLIC_MAX]
+    # In key order: the order of the answer says nothing about which square
+    # was heard most recently.
+    pres_src.sort(key=lambda kc: kc[0])
     pres = [{'key': k, 'lat': c['lat'], 'lng': c['lng'], 'total': c['total']} for k, c in pres_src]
     return jsonify({'hotspots':hot,'approaching':near,'threshold':HOTSPOT_THRESHOLD,
                     'presence': pres, 'presence_total': pres_total,

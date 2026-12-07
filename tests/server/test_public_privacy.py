@@ -292,7 +292,7 @@ def test_the_installs_of_a_square_survive_a_restart_and_a_change_of_k(harness):
     st = json.load(open(harness.state_path))
     assert st['presence_cells_v'] == 3
     (cell,) = st['presence_cells'].values()
-    assert len(cell['devs']) == 3 and len(cell['nets']) == 4      # the 3 most recent installs only
+    assert len(cell['devs']) == 3 and len(cell['nets']) == 3      # the 3 most recent installs and networks only
     assert cell['total'] == 2                                      # c's and d's rows: shown
     assert not any(h in json.dumps(st) for h in {e['device'] for e in harness.log_lines()})
     srv2 = harness.start(PRESENCE_MIN_INSTALLS='3')

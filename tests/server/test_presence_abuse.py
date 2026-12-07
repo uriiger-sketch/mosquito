@@ -1,7 +1,7 @@
 """The presence map under abuse, and across versions (3.3.x server review).
 
-  S1 /hotspots publishes at most PRESENCE_PUBLIC_MAX squares (those heard
-     from the most networks, then the busiest); one address can open only so
+  S1 /hotspots publishes at most PRESENCE_PUBLIC_MAX squares (those public
+     longest, in key order); one address can open only so
      many NEW squares ('ip:pcell'): further rows are stored, acknowledged and
      counted, but not mapped.
   S2 a presence row is never refused as an 'unknown species' (the 3.3 client
@@ -12,6 +12,7 @@
 import datetime as dt
 import json
 import os
+import time as _time
 import uuid
 
 import pytest
@@ -27,40 +28,76 @@ def _pres(dev, lat, lng, **over):
     return d
 
 
+class _Clock:
+    """Stands in for the module's `time`: time() steps one second per call
+    to tick(), the rest is real."""
+    def __init__(self, t):
+        self.t = t
+
+    def time(self):
+        return self.t
+
+    def tick(self):
+        self.t += 1
+
+    def __getattr__(self, k):
+        return getattr(_time, k)
+
+
+def _clocked(srv):
+    srv.time = clock = _Clock(_time.time())
+    return clock
+
+
+def _keys_sorted(presence):
+    return [p['key'] for p in presence] == sorted(p['key'] for p in presence)
+
+
 # ── S1: bounded answer, bounded squares per address ──────────────────────────
-def test_hotspots_publishes_only_the_busiest_presence_squares(harness):
+def test_hotspots_keeps_the_squares_public_longest(harness):
     srv = harness.start(PRESENCE_PUBLIC_MAX='100')
     c = srv.app.test_client()
+    clock = _clocked(srv)
     for i in range(3):                                   # a real square: three phones
         _ok(post(c, '/detection', _pres(f'real{i}', 32.08, 34.79)))
+        clock.tick()
     for i in range(150):                                 # spam: one row per square
         _ok(post(c, '/detection', _pres(f'spam{i}', -50 + i * 0.1, 10.0)))
+        clock.tick()
     hs = c.get('/hotspots').get_json()
     assert hs['presence_total'] == 153
     assert len(hs['presence']) == 100                    # bounded answer
-    assert hs['presence'][0]['total'] == 3 and hs['presence'][0]['lat'] == 32.08   # busiest first
-    # Among equals, the most recently heard squares are kept.
-    assert {p['lat'] for p in hs['presence'][1:]} == {round(-50 + i * 0.1, 2) for i in range(51, 150)}
+    assert _keys_sorted(hs['presence'])                  # the order says nothing about recency
+    real = [p for p in hs['presence'] if p['lat'] == 32.08]
+    assert len(real) == 1 and real[0]['total'] == 3      # public first: kept
+    # The squares that became public first are kept; later ones wait.
+    assert {p['lat'] for p in hs['presence'] if p['lat'] != 32.08} == {round(-50 + i * 0.1, 2) for i in range(99)}
 
 
-def test_squares_heard_from_more_networks_are_kept_first(harness):
-    """A flood from a few networks — busier squares, as many rows as it
-    likes — no longer pushes the real squares (fewer rows, more networks)
-    off the map."""
+@pytest.mark.parametrize('spam_nets', [2, 8])
+def test_a_flood_cannot_push_the_real_squares_off_the_map(harness, spam_nets):
+    """A flood that comes later — busier squares, from as many networks as it
+    likes (red-team A6v3: 8 networks beat squares heard from 3 when squares
+    were ranked by networks) — adds squares after the real ones but never
+    pushes them off the map."""
     srv = harness.start(PRESENCE_PUBLIC_MAX='100', PRESENCE_MIN_INSTALLS='2')
     c = srv.app.test_client()
+    clock = _clocked(srv)
     for s in range(5):                                   # real squares: 3 phones on 3 networks
         for i in range(3):
             _ok(post(c, '/detection', _pres(f'real{s}-{i}', 10.0 + s, 10.0),
                      **{'X-Forwarded-For': f'203.0.{s * 3 + i}.1'}))
-    for s in range(150):                                 # spam: 2 networks, 6 rows per square
+            clock.tick()
+    for s in range(150):                                 # spam: 6 rows per square
         for i in range(6):
             _ok(post(c, '/detection', _pres(f'spam{s}-{i}', -50 + s * 0.1, 20.0),
-                     **{'X-Forwarded-For': f'198.51.{i % 2}.1'}))
+                     **{'X-Forwarded-For': f'198.51.{i % spam_nets}.1'}))
+            clock.tick()
     hs = c.get('/hotspots').get_json()
-    assert len(hs['presence']) == 100
-    assert [(p['lng'], p['total']) for p in hs['presence'][:5]] == [(10.0, 2)] * 5
-    assert {p['lng'] for p in hs['presence'][5:]} == {20.0} and hs['presence'][5]['total'] == 5
+    assert len(hs['presence']) == 100 and _keys_sorted(hs['presence'])
+    real = sorted((p['lat'], p['total']) for p in hs['presence'] if p['lng'] == 10.0)
+    assert real == [(10.0 + s, 2) for s in range(5)]
+    assert sum(p['lng'] == 20.0 for p in hs['presence']) == 95
 
 
 def test_one_address_cannot_open_unbounded_presence_squares(harness):

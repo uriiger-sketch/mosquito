@@ -154,8 +154,23 @@ def test_batch_public_ids_are_a_keyed_permutation(srv):
         assert sorted(out) == list(range(lo, hi + 1))
         if n >= 17:
             assert out != list(range(lo, hi + 1))
+    before = [srv._batch_pid(7, 23, r) for r in range(7, 24)]
     srv._batch_key.cache_clear()
-    assert [srv._batch_pid(7, 23, r) for r in range(7, 24)] == [srv._batch_pid(7, 23, r) for r in range(7, 24)]
+    srv._batch_order.cache_clear()
+    assert [srv._batch_pid(7, 23, r) for r in range(7, 24)] == before      # from (lo, hi) alone
+
+
+def test_small_batches_draw_from_every_permutation(srv):
+    """Red-team A2 on a 4-round Feistel: for a batch of 5-16 rows every round
+    was a 2-bit table, so only 2^32 permutations existed and a matching in the
+    middle placed a victim's row in its hour. Ranked by a keyed HMAC, a batch
+    of 4 takes each of its 24 orders about equally often across batches."""
+    seen = {}
+    for lo in range(1, 4 * 2400, 4):
+        perm = tuple(srv._batch_pid(lo, lo + 3, r) - lo for r in range(lo, lo + 4))
+        seen[perm] = seen.get(perm, 0) + 1
+    assert len(seen) == 24
+    assert min(seen.values()) > 50 and max(seen.values()) < 160          # ~100 each
 
 
 def test_public_ids_hide_the_arrival_order_within_an_hour(harness):

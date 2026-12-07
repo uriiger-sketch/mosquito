@@ -398,7 +398,8 @@ uploaded once again; the table's last column counts species rows only.
   is written to the log at each release (`{"op":"rel"}`), so a restart, a
   rebuild or compaction shows exactly what was released; the square's count
   is of those rows. At most `PRESENCE_PUBLIC_MAX` (2000) squares are listed,
-  those heard from the most networks, then the most rows, and one address
+  those public longest, in key order (a later flood adds squares after them,
+  never in their place), and one address
   opens at most 30 new squares (then one per 2 min; IPv6 per /48): over that
   a row is stored and counted but not mapped. A state file without the
   squares' installs and networks (3.3.0, 3.3.x before the networks, a server
