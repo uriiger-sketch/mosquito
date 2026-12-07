@@ -308,8 +308,8 @@ uploaded once again; the table's last column counts species rows only.
 
 - **Schema.** Every row now carries `level`. A presence row (`level:
   'presence'`) carries `eventId`, `deviceId`, `confidence` (3 dp),
-  `frequency` and `f0` (0.1 Hz), `ts`, `lat`/`lng` (the shared point plus a
-  fresh ± 0.001° jitter, as before), `range`, `snr`, `appVersion` and the
+  `frequency` and `f0` (0.1 Hz), `ts`, `lat`/`lng` (the shared point to 4 dp:
+  the per-report ± 0.001° jitter was dropped in 3.3.x, see invariant 6), `range`, `snr`, `appVersion` and the
   private `tempC`/`tempSource` — and **no** `species`, `speciesName`,
   `disease`, `risk`, `asymptomatic`, `genus` or `posterior`. A species row is
   unchanged apart from `level: 'species'`. There are no genus rows: a
@@ -328,24 +328,47 @@ uploaded once again; the table's last column counts species rows only.
 - **Server** (federated_server.py, tests/server/test_presence.py).
   `_parse_detection` accepts a missing `species` iff `level == 'presence'`;
   a presence row carrying any taxon field (non-null) is a 400; an unknown
-  `level` is a 400; rows without `level` (every client before 3.3) are
+  `level` is a 400 (never "unknown species": a 3.3.x client keeps a presence
+  row refused with that reason, which only a server before 3.3 gives, and
+  sends presence rows only to a server whose stats list `presence` in
+  `levels`); rows without `level` (every client before 3.3) are
   species rows, exactly as before. `level` is stored and public
   (`_PUBLIC_KEYS`); `KNOWN_SPECIES`, the confidence floor, the f0 bounds,
-  idempotency, rate limits and CORS are unchanged.
-  **Merge key:** a second row within `RECENT_WINDOW` (60 s) updates the first;
+  idempotency and CORS are unchanged.
+  **Merge key:** a second row within `RECENT_WINDOW` (60 s) of arrival, whose
+  own `ts` is also within 60 s of the first's, updates the first;
   species rows merge per device and species (`<device>:<species>`), presence
   rows per device (`<device>:presence`) — the client's own cooldown, so a
-  modified client cannot multiply presence rows by varying f0.
+  modified client cannot multiply presence rows by varying f0. (A night
+  queued offline reaches the server seconds apart in the morning: its rows
+  are kept apart by their own times.)
   **Aggregates:** `presence_detections` in every stats body (persisted, and
   recounted from the append-only log at boot); `/hotspots` gains `presence`
-  (cells), `presence_total` and `presence_step`. A presence cell is the row's
-  PUBLIC point — the per-device secret offset, then the public grid — the
-  very point `/log` already shows for that row, so the cell layer adds no
-  precision and needs no count threshold (species hotspots, on the
-  un-offset point, keep theirs). Species cells and `?species=` filters never
-  see presence rows; `/log` and `/log.txt` take `?level=presence|species`;
-  `/log.txt` labels a presence row "mosquito heard (no species)" with no
-  risk; the admin view labels it "presence (no species)".
+  (cells), `presence_total`, `presence_step` and `presence_min_installs`. A
+  presence cell is the row's PUBLIC point — the per-device secret offset,
+  then the public grid — the very point `/log` shows for that row, so the
+  cell layer adds no precision. It is published only once
+  `PRESENCE_MIN_INSTALLS` (3) distinct installs were heard there within
+  `PRESENCE_WINDOW_DAYS` (30); below that its presence rows are in `/log`
+  with `lat`/`lng` null (still counted), so no install is ever alone at a
+  public point. At most `PRESENCE_PUBLIC_MAX` (2000) squares are listed, the
+  busiest, and one address opens at most 30 new squares (then one per 2 min;
+  IPv6 per /48): over that a row is stored and counted but not mapped. A
+  state file without the squares' installs (3.3.0, or a server before 3.3
+  after a rollback) has them recounted from the log at boot. (Species
+  hotspots, on the un-offset point, keep their count threshold.) Species
+  cells and `?species=` filters never see presence rows; `/log` and
+  `/log.txt` take `?level=presence|species`; `/log.txt` labels a presence
+  row "mosquito heard (no species)" with no risk; the admin view labels it
+  "presence (no species)".
+  **Public time and identity (3.3.x privacy review):** every public row shows
+  its time to the UTC hour and is released only once the hour it arrived in
+  has ended (`PUBLIC_TIME_STEP`; one watermark for `/log`, `/log.txt`,
+  `/hotspots` and the public counts); presence rows carry a pseudonym per row
+  (species rows: per UTC day); `appVersion` is published as major.minor;
+  rows older than `RETENTION_DAYS` (30) are kept only in that public form
+  plus their acoustic fields and room temperature (tests/server/
+  test_public_privacy.py, test_presence_abuse.py).
 - **Map.** A separate, taxon-free "mosquitoes heard" layer: one neutral
   colour shaded by count, a popup with the count and "no species is claimed",
   every server value checked and escaped; species squares stay as they are
@@ -393,14 +416,25 @@ tests/temperature-privacy.test.js and tests/location-privacy.test.js:
 6. **No new linkability.** A presence row carries a strict subset of the
    fields a species row carried; the f0 is a property of the insect heard
    (it varies with the individual, its size and the air temperature; two
-   installs hearing the same mosquito send the same fields apart from ids,
-   time and location), not of the phone; `level` is constant in a build.
+   installs hearing the same mosquito at one shared point send the same
+   fields apart from ids and time — the same coordinates too, as there is no
+   per-report jitter), not of the phone; `level` is constant in a build.
+   Rows cannot be grouped by install in public: the pseudonym is per row,
+   the time is the hour, the version is major.minor, and the point is
+   withheld where fewer than 3 installs were heard. (Grouping by the daily
+   pseudonym, then linking days by point set, version and mean f0, linked
+   34–56 % of a simulated city's install-days in 3.3.0; tested in
+   tests/server/test_public_privacy.py and tests/presence-privacy.test.js
+   (f).)
 
 What remains: the native-species list is set at the shared point of the
 first fix and kept if the user moves; which detections exist at all depends
 on the enabled species (shared data); in a build that names species, Auto
 (climate) and the default temperature can change a row's level (both shared
-data); `appVersion`, `snr` and `confidence` were already published.
+data); `appVersion` (now major.minor), `snr` and `confidence` were already
+published. A public row still dates a detection to its hour at a ~5 km point
+shared by at least 3 installs, so nights without rows at a busy point are not
+tied to any one install; `active_now` (heartbeats, no location) is live.
 
 ## 7. Detector band: F_HI
 

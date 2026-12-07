@@ -36,7 +36,7 @@
     "@type": "WebApplication",
     "name": "MosquitoNet",
     "url": "https://uriiger-sketch.github.io/mosquito/",
-    "description": "Free acoustic mosquito screening app. Listens for mosquito wingbeats through your phone's microphone and reports when a mosquito is probably present. It shows which catalogued species (malaria, dengue and West Nile vectors among them) the wingbeat is consistent with, labelled unconfirmed: sound alone cannot tell species, genus or sex. Maps documented vector sites and anonymous community detections. A screening and awareness tool, not a replacement for traps or professional surveillance.",
+    "description": "Free acoustic mosquito screening app. Listens for mosquito wingbeats through your phone's microphone and reports when a mosquito is probably present. It shows which catalogued species (malaria, dengue and West Nile vectors among them) the wingbeat is consistent with, labelled unconfirmed: sound alone cannot tell species, genus or sex. Maps documented vector sites and pseudonymous community detections. A screening and awareness tool, not a replacement for traps or professional surveillance.",
     "applicationCategory": "HealthApplication",
     "operatingSystem": "Any (browser-based PWA)",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -1577,9 +1577,10 @@ dialog.station.dim .st-end { border-color: #1c2427; }
             <div class="acc-body">
               <ul>
                 <li><strong>No audio is stored or sent.</strong> Sound is analysed in real time and discarded.</li>
-                <li><strong>Shared:</strong> confident detections (70% or more), at most one per minute, only with a location: “a mosquito was heard here”, with its wingbeat frequency, confidence, signal strength and near/far estimate, and the app version — no species, genus or disease, as this version names none (a version that names a species shares it too). The location is rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km. Whether a detection is shared, and everything it says, depends only on the sound, that coarse location and your own settings (sensitivity, species) — never your exact position or a temperature you enter. Also shared: while the app is open, a heartbeat (no location). Model updates are paused: the shared model would learn from the genus the app names, and this version names none.</li>
+                <li><strong>Shared:</strong> confident detections (70% or more), at most one per minute, only with a location: “a mosquito was heard here”, with its wingbeat frequency, confidence, signal strength and near/far estimate, and the app version — no species, genus or disease, as this version names none (a version that names a species shares it too). The location is rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km. Whether a detection is shared, and everything it publishes, depends only on the sound, that coarse location and your own settings (sensitivity, species) — never your exact position or a temperature you enter. Also shared: while the app is open, a heartbeat (no location). Model updates are paused: the shared model would learn from the genus the app names, and this version names none.</li>
+                <li><strong>Published:</strong> the public map and log show a detection only once the hour it reached the server in has ended, with its time to the hour, the app version without its build number, a pseudonym of its own (so detections cannot be grouped by phone), and its location shifted again and rounded to a ~5 km square. A square appears on the map, and its detections show a location, only once at least 3 phones have heard mosquitoes there within 30 days: the map fills in as more phones join. Your own detections are always on your own map.</li>
                 <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never decides whether a detection is shared or changes what it says on the public map. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
-                <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash. The public map and log never show it; the service's operator can see the stored detections and the locations shared with them.</li>
+                <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash, and only for 30 days: after that a stored detection keeps no device hash, its time only to the hour and its location only as published. The public map and log never show it; until then the service's operator can see the stored detections and the locations shared with them.</li>
                 <li><strong>Your history stays in this browser.</strong></li>
               </ul>
             </div>
@@ -1711,7 +1712,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
-        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. A confident detection is shared anonymously as “a mosquito was heard here” — no species, as this version names none — with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
+        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. A confident detection is shared pseudonymously as “a mosquito was heard here” — no species, as this version names none — with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
@@ -1946,7 +1947,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
     <button class="icon-btn" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div class="dlg-body">
-    <p id="geo-desc">Location is optional. It lets MosquitoNet focus on the species found in your region and place your anonymous detections on the map (rounded to about 2 km and offset by up to about 1.5 km). Detection works without it.</p>
+    <p id="geo-desc">Location is optional. It lets MosquitoNet focus on the species found in your region and place your pseudonymous detections on the public map (rounded to about 2 km and offset by up to about 1.5 km; a square shows once 3 phones have heard mosquitoes there). Detection works without it.</p>
     <details class="plat" data-platform="ios">
       <summary>iPhone or iPad<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
       <ol class="steps">
