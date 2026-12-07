@@ -295,7 +295,16 @@ test('station mode: enters, counts and logs a detection from the microphone, dim
         assert.ok(['GET api/federated/stats', 'GET site/assets/climate-normals.json'].includes(kind), `new request in station mode: ${kind}`);
       }
     }
-    assert.ok(kinds.has('POST api/detection'), `the presence row was not attempted: ${[...kinds]}`);
+    // The presence row is queued for upload. Here every API request is
+    // aborted, so no server has said it takes presence rows ('levels'): the
+    // row waits in the queue (FederatedLearningClient._sendable) — kept, not
+    // lost — and goes once one does.
+    const queued = await page.evaluate(() => JSON.parse(JSON.stringify(window._app.fedClient._loadQueue())));
+    assert.ok(queued.length >= 1 || kinds.has('POST api/detection'), `no presence row queued or attempted: ${[...kinds]}`);
+    for (const row of queued) {
+      assert.equal(row.level, 'presence', 'a queued row that is not a presence row');
+      for (const k of Object.keys(row)) assert.ok(PRESENCE_KEYS.has(k), `unexpected field ${k} in a queued row`);
+    }
     console.log(`station mode, ${Math.round((tEnd - t0) / 1000)} s: ${during.length} requests, ${[...kinds].sort().join(', ')}`);
 
     // End: listening stops, the session is in History, the summary shows.

@@ -37,7 +37,9 @@ test('a heard mosquito is queued as a presence row, stored, served by /log and d
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-data-'));
   const apiPort = await freePort();
   const live = `http://127.0.0.1:${apiPort}`;
-  const api = await startServer(apiPort, dataDir, log);
+  // One phone here: its square is public at once (in production a square needs
+  // PRESENCE_MIN_INSTALLS phones; tests/server/test_public_privacy.py).
+  const api = await startServer(apiPort, dataDir, log, { PRESENCE_MIN_INSTALLS: '1' });
   const siteRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-site-'));
   writeSite(siteRoot, [live]);
   const srv = await serve(siteRoot);
@@ -85,10 +87,12 @@ test('a heard mosquito is queued as a presence row, stored, served by /log and d
       for (const k of Object.keys(body)) assert.ok(PRESENCE_KEYS.has(k), `unexpected field ${k}`);
       assert.ok(body.confidence >= 0.7, `sent below the upload gate: ${body.confidence}`);
       assert.ok(Math.abs(body.f0 - fx.f0) <= 10, `sent f0 ${body.f0} vs ${fx.f0} Hz`);
-      // The shared point (a grid cell, offset) plus jitter: near the fix, never the fix.
+      // The shared point (a grid cell, offset), to 4 decimals: near the fix, never the fix.
       assert.ok(Number.isFinite(body.lat) && Number.isFinite(body.lng), 'no shared location');
       assert.ok(Math.abs(body.lat - fx.loc.lat) < 0.05 && Math.abs(body.lng - fx.loc.lng) < 0.05, 'location far from the fix');
       assert.ok(body.lat !== fx.loc.lat || body.lng !== fx.loc.lng, 'the precise fix was sent');
+      // No per-report jitter: every row of this install carries the same point.
+      assert.deepEqual([body.lat, body.lng], [sent[0].lat, sent[0].lng], 'rows from one shared point differ');
     }
 
     // 2. /log serves it with level 'presence' and none of the taxon fields
@@ -97,6 +101,10 @@ test('a heard mosquito is queued as a presence row, stored, served by /log and d
     assert.equal(row.level, 'presence');
     for (const k of [...TAXON, 'tempC', 'tempSource', 'eid']) assert.ok(!(k in row), `/log row carries ${k}`);
     assert.ok(Math.abs(row.f0 - fx.f0) <= 10, `stored f0 ${row.f0}`);
+    // Public: the time to the UTC hour, the app version as major.minor.
+    assert.match(row.ts, /^\d{4}-\d\d-\d\dT\d\d:00:00Z$/, `public time ${row.ts}`);
+    assert.ok(!('conf_updated' in row));
+    if (row.appVersion !== undefined) assert.match(row.appVersion, /^\d+\.\d+$/, `public version ${row.appVersion}`);
     const all = await getJSON(`${live}/log`);
     assert.ok(all.detections.every(r => r.level === 'presence'), 'a species row from a build that names none');
     const hs = await getJSON(`${live}/hotspots`);

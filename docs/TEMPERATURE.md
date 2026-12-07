@@ -259,7 +259,10 @@ lower, warmer ground than the city, which is about 9.5 °C in January.
 - Invalid values are dropped like any optional field and listed in `dropped`.
   The detection is kept.
 - Valid values are stored with the detection and survive restarts. They are
-  visible in the operator's admin view.
+  visible in the operator's admin view. After `RETENTION_DAYS` (30) a stored
+  row loses its device hash, eventId, exact time and sent location
+  (DEPLOY.md); `tempC` and `tempSource` stay with it as science data, which,
+  with no device hash left, no longer ties to an install.
 - They are **never published**: not in `/log`, `/log.txt`, `/hotspots` or the
   map, because the public row is an allowlist.
 
@@ -299,8 +302,9 @@ from them. (A presence row, below, carries none of them.) So they are computed f
 - **Manual.** The published species, genus and probabilities are computed for
   the same wingbeat and context **without** the temperature (the default
   26 ± 3.5 °C). Otherwise a distinctive reading such as 23.7 °C could be read
-  back from the probabilities and link one user's public rows across days,
-  despite the daily pseudonyms. The device keeps the sharper, conditioned
+  back from the probabilities and link one user's public rows across days
+  (species rows carry a pseudonym per UTC day, presence rows one per row:
+  neither links days, a readable reading would). The device keeps the sharper, conditioned
   result for its own display, History and exports. The reading itself is kept
   and shared to 0.5 °C, and only the operator sees it.
 
@@ -384,9 +388,9 @@ or default temperature and without a shared location; with manual readings
 from 22 to 30 °C the reading never decides whether a row is sent or what it
 says; with no shared location two fixes either side of a native range's edge
 publish the same rows; the 0.5 °C step) and `tests/location-privacy.test.js`
-(`sharedPoint` is the report's location without its jitter, null when storage
-throws, and moves the grid cell only on a report; a presence row's exact
-fields).
+(`sharedPoint` is exactly the report's location, to 4 decimals — there is no
+per-report jitter — null when storage throws, and moves the grid cell only on
+a report; a presence row's exact fields).
 
 **Data file.** The climate data is fetched from the app's own origin and
 looked up on the device. No third party, and no request carries the location.

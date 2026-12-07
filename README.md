@@ -7,7 +7,7 @@ catalogued species the measured wingbeat is *consistent with*, labelled
 unconfirmed: tested on recordings from other labs, the wingbeat could not tell
 the species, or even the genus, better than chance, so the app names neither
 (see [What sound can and cannot tell you](#what-sound-can-and-cannot-tell-you)).
-Confident detections are added anonymously to a global map (with a coarsened
+Confident detections are added pseudonymously to a global map (with a coarsened
 location, if the user allows location): as species where the app names one,
 otherwise as "a mosquito was heard here" with no species at all — which, in
 this version, is every detection.
@@ -169,17 +169,33 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   at most one per minute per device. Both kinds carry the confidence, wingbeat
   frequency, signal-to-noise ratio, near/far estimate, app version and a
   location **snapped to a
-  fixed ~2 km grid and moved by a secret per-device offset of up to ~1.5 km**,
+  fixed ~2 km grid and moved by a secret per-device offset of up to ~1.5 km**
+  (the same point for every report from that cell: no per-report jitter),
   so many reports from home never average back to the
   home — not even across wiped browser storage, except that a home within a few
   hundred metres of a cell edge can then alternate between two cells. Before anything is published the
-  server adds a second secret offset, snaps to its ~5 km grid and rotates device
-  pseudonyms daily. A phone's public point stays the same each day, but the grid
-  makes many phones share it.
+  server adds a second secret offset and snaps to its ~5 km grid. A phone's
+  public point stays the same each day, but the grid makes many phones share it.
+- What the server publishes (`/log`, `/log.txt`, `/hotspots`) of a row: its
+  time **to the UTC hour** only, and only once that hour (of its arrival) has
+  ended — polling the public outputs no longer dates a detection to the minute,
+  so it does not give a phone's bedtime, waking or nights away; the app version
+  as major.minor; a **pseudonym per row** for presence rows (per UTC day for
+  species rows), so one phone's rows cannot be grouped; and a ~5 km square on
+  the presence map only once **3 phones** have been heard there within 30 days
+  (`PRESENCE_MIN_INSTALLS`, `PRESENCE_WINDOW_DAYS`). Below that, the square is
+  not drawn and its presence rows are published without a location, but still
+  counted in the totals: the map fills in as more phones join. A phone's own
+  detections are always drawn on its own map.
+- The server keeps a row's stable device hash, eventId, exact time and sent
+  location for **30 days** (`RETENTION_DAYS`); after that the row is rewritten
+  to what was published (the hour, the public point, the pseudonym) plus its
+  acoustic fields and the room temperature, which, with no device hash left,
+  no longer ties to a phone.
 - It also carries the room temperature the identifier assumed and its source
   (manual, climate or default), to 0.5 °C. The server stores it for the
   operator's admin view but never publishes it. Whether a detection is
-  uploaded, and everything it says, depend on shared data only — the sound,
+  uploaded, and everything it publishes, depend on shared data only — the sound,
   the shared point, the user's own settings (sensitivity, species toggles) —
   never on the precise fix, the native-species list at the fix or a manual
   reading (tests/presence-privacy.test.js):
@@ -211,8 +227,8 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   JSON, with the species marked `acoustic_unconfirmed`) or cleared.
 - The operator's admin view (server `ADMIN_PASSWORD`, see `DEPLOY.md` → *Admin
   view*) shows the stored detections and the locations shared with them, as
-  sent; there is no list of connected or listening devices. Heartbeats carry
-  no location.
+  sent (as published, once older than `RETENTION_DAYS`); there is no list of
+  connected or listening devices. Heartbeats carry no location.
 
 ## Repository layout
 
