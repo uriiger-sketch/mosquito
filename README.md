@@ -93,9 +93,13 @@ The engine ⇄ UI contract is documented at the top of `js/detector.js`.
 ## Accuracy — current status
 
 Measured with the seeded evaluation harness in `tools/eval/` (full method,
-tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)).
+tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)). The
+table is that full evaluation, of build `d79f1de` (October 2026); the engine
+has changed since (catalogue refit, burst path, re-chosen level-3 burst
+point), and so has the corpus, which draws each female at the catalogue
+centre.
 
-| Metric (synthetic test split, sensitivity 3) | Previous engine | This engine |
+| Metric (synthetic test split, sensitivity 3) | Previous engine (`e46de8d`) | Build `d79f1de` |
 |---|---|---|
 | False alarms / hour, pooled over 33 adversary classes | 55.2 | **17.5** |
 | P(detect), loud mosquito | 0.86 | **0.99** |
@@ -103,6 +107,15 @@ tables and limitations: [`docs/EVALUATION.md`](docs/EVALUATION.md)).
 | Confidence calibration (Brier / ECE) | 0.225 / 0.190 | **0.044 / 0.058** |
 | Reported frequency | catalogue value | **measured f0** |
 | `analyze()` cost (mean, Node) | 5.6 ms | **2.5 ms** |
+
+Re-run in full on the engine of `e8b82a2` (`npm run eval`, same split and
+level, current corpus): **18.5 false alarms/h** pooled over the 33 classes
+(16.1–21.3), P(detect) for a loud mosquito **0.99**, mean SNR50 −20.0 dB,
+confidence Brier **0.060** / ECE **0.042**. On the 14 hard in-band
+adversaries, false alarms fall at every step of sensitivity: 63, 41, 20, 8.6
+and 3.4 per hour at levels 1 to 5. The previous engine was not re-run on
+this corpus, and `analyze()` cost depends on the machine, so neither is
+compared here.
 
 **On real recordings** ([`docs/REAL_DATA.md`](docs/REAL_DATA.md); HumBug/MozzBNN
 phone recordings from CDC cultures, Tanzania and the DRC, plus two sources
