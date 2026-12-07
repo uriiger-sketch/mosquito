@@ -1032,6 +1032,25 @@ legend { padding: 0; }
 @media (min-width: 900px) { .dim-veil span { bottom: calc(var(--sp-8) + var(--safe-b)); } }
 .dim-veil.on { opacity: 1; visibility: visible; transition: opacity 1.2s var(--ease-in-out), visibility 0s; }
 
+/* ── Proximity: placement guide, listening conditions ──────────────────── */
+.hero-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--sp-5); }
+.hero-links .link-btn { gap: var(--sp-2); font-size: var(--fs-sm); text-decoration: none; }
+.hero-links .link-btn span { text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+.place-fig { width: 100%; height: auto; max-height: 11rem; border-radius: var(--r-md); background: var(--surface-2); }
+.place-fig .pf-line  { fill: none; stroke: var(--text-3); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.place-fig .pf-fill  { fill: var(--surface-4); stroke: var(--text-3); stroke-width: 1.5; }
+.place-fig .pf-range { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.place-fig .pf-phone { fill: var(--accent); }
+.place-fig .pf-no    { stroke: var(--warn); stroke-width: 2.2; stroke-linecap: round; }
+.place-fig text { font: 600 11px var(--font-ui); fill: var(--text-2); }
+.place-fig .pf-acc { fill: var(--accent); }
+.place-list { list-style: none; padding: 0; display: grid; gap: var(--sp-3); }
+.place-list li { margin: 0; display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--sp-3); align-items: start; color: var(--text-1); line-height: 1.45; }
+.place-list .icon { color: var(--accent); margin-top: 1px; }
+.place-range { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-2); line-height: 1.5; }
+.room .readout-val { font-size: 1.125rem; text-wrap: balance; }
+
+
 /* ── Responsive ────────────────────────────────────────────────────────── */
 @media (max-width: 374px) {
   :root { --gutter: 0.75rem; }
@@ -1232,8 +1251,11 @@ legend { padding: 0; }
                   <span class="live-dot" id="live-dot" hidden></span>
                   <span id="live-text">Audio is analysed on this device only</span>
                 </p>
+                <div class="hero-links">
+                  <button class="link-btn" id="btn-place" aria-haspopup="dialog" aria-controls="dlg-place"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ruler"/></svg><span>Placement guide</span></button>
+                </div>
               </div>
-              <p class="hero-tip" id="hero-tip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bed"/></svg>Lay the phone flat, <span style="white-space:nowrap">20–40 cm</span> from the sleeper’s head.</p>
+              <p class="hero-tip" id="hero-tip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bed"/></svg>Screen up, within about <span style="white-space:nowrap">30 cm</span> of the sleeper’s head.</p>
             </section>
 
             <!-- Detection detail -->
@@ -1279,7 +1301,7 @@ legend { padding: 0; }
             <!-- Readouts -->
             <div class="readouts">
               <section class="card readout readout-wide room" id="ro-room" data-room="idle" aria-labelledby="ro-room-h">
-                <div class="readout-row"><h3 class="overline" id="ro-room-h">Room noise</h3><span class="readout-sub num" id="ro-room-db">—</span></div>
+                <div class="readout-row"><h3 class="overline" id="ro-room-h">Listening conditions</h3><span class="readout-sub num" id="ro-room-db">—</span></div>
                 <div class="readout-val" id="ro-room-val">Not measured</div>
                 <div class="meter" aria-hidden="true"><div class="meter-fill" id="ro-room-meter"></div></div>
                 <div class="readout-sub" id="ro-room-sub">Measured while listening</div>
@@ -1479,8 +1501,9 @@ legend { padding: 0; }
             </summary>
             <div class="acc-body">
               <ul>
-                <li><strong>Close to the sleeper</strong> — phone flat, 20–40 cm from the head.</li>
-                <li><strong>Quiet room</strong> — fans, air-conditioning, TV and music off.</li>
+                <li><strong>Close to the sleeper</strong> — screen up, within about 30 cm of the head: on the edge of the pillow or the mattress, not on a bedside table a metre away. Mosquitoes come to the sleeper, and the closer they come to the phone, the louder their wingbeat.</li>
+                <li><strong>How far it hears</strong> — in a quiet room, a mosquito within about 30 cm of the phone. That is an estimate from models, not yet measured on real phones: depending on the mosquito, the phone and the room it could be anywhere from about 10 cm to 1 m. At 1 m it is expected to miss most mosquitoes.</li>
+                <li><strong>Quiet room</strong> — fans, air-conditioning, TV and music off. The Listening conditions card on the Listen screen says when the room is too noisy to hear a mosquito at 30 cm.</li>
                 <li><strong>Microphone uncovered</strong> — remove a case that covers it.</li>
                 <li><strong>Right time</strong> — night for <em>Anopheles</em> and <em>Culex</em>, daytime for <em>Aedes</em>.</li>
               </ul>
@@ -1646,7 +1669,7 @@ legend { padding: 0; }
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
-        <div><h3>Place it by the bed</h3><p>Lay the phone flat, 20–40 cm from the sleeper’s head, and switch off fans. The screen dims itself while it listens.</p></div>
+        <div><h3>Place it by the bed</h3><p>Lay the phone screen up, within about 30 cm of the sleeper’s head, and switch off fans. It hears a mosquito only close by. The screen dims itself while it listens.</p></div>
       </li>
     </ul>
   </div>
@@ -1654,6 +1677,46 @@ legend { padding: 0; }
     <button class="btn btn-primary btn-lg btn-block" id="onb-start"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Allow microphone &amp; start</button>
     <button class="btn btn-ghost btn-block" id="onb-later">Explore first</button>
     <p class="onb-fine">You’ll also be asked for location, used only to pick the species found in your region. It’s optional.</p>
+  </div>
+</dialog>
+
+<!-- Placement guide: at the first listen, and from the Listen screen. The
+     range wording and its sources: PLACE_RANGE in the script. -->
+<dialog class="sheet" id="dlg-place" aria-labelledby="place-title" aria-describedby="place-range">
+  <div class="sheet-grab" aria-hidden="true"></div>
+  <div class="dlg-head">
+    <h2 id="place-title">Put the phone close</h2>
+    <button class="icon-btn" data-close aria-label="Close the placement guide"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="dlg-body">
+    <svg class="place-fig" viewBox="0 0 320 160" role="img" aria-labelledby="place-fig-t">
+      <title id="place-fig-t">Seen from above: the phone lies screen up on the bed within 30 cm of the sleeper’s head — not on a bedside table a metre away, and away from a fan.</title>
+      <text class="pf-acc" x="58" y="16" text-anchor="middle">within 30 cm</text>
+      <rect class="pf-fill" x="18" y="28" width="6" height="114" rx="3"/>
+      <rect class="pf-line" x="24" y="24" width="182" height="122" rx="10"/>
+      <rect class="pf-line" x="92" y="32" width="106" height="106" rx="8"/>
+      <path class="pf-line" d="M92 56h106"/>
+      <rect class="pf-line" x="32" y="46" width="40" height="78" rx="12"/>
+      <circle class="pf-range" cx="56" cy="85" r="48"/>
+      <circle class="pf-fill" cx="56" cy="85" r="14"/>
+      <rect class="pf-phone" x="76" y="96" width="12" height="22" rx="3"/>
+      <rect class="pf-line" x="222" y="24" width="40" height="40" rx="4"/>
+      <rect class="pf-fill" x="236" y="33" width="12" height="22" rx="3"/>
+      <path class="pf-no" d="M229 30l26 30M255 30l-26 30"/>
+      <text x="242" y="80" text-anchor="middle">1 m: too far</text>
+      <use class="pf-line" href="#i-fan" x="226" y="96" width="32" height="32"/>
+      <path class="pf-no" d="M226 96l32 32M258 96l-32 32"/>
+      <text x="242" y="146" text-anchor="middle">fans off</text>
+    </svg>
+    <ul class="place-list">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg><span><strong>Within about 30 cm of where you sleep</strong> — the edge of the pillow or mattress, not the bedside table.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span><strong>Screen up, microphone uncovered</strong> — no case, blanket or pillow over the phone’s bottom edge, where the microphone usually is.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-fan"/></svg><span><strong>Away from fans and air-conditioning</strong>, with TV and music off.</span></li>
+    </ul>
+    <p class="place-range" id="place-range">In a quiet room it hears a mosquito within about 30&nbsp;cm. That is an estimate, not yet measured on real phones: anywhere from about 10&nbsp;cm to 1&nbsp;m, depending on the mosquito, the phone and the room. At 1&nbsp;m it is expected to miss most.</p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn btn-primary" id="place-ok"><svg class="icon" aria-hidden="true"><use id="place-ok-ico" href="#i-check"/></svg><span id="place-ok-label">Got it</span></button>
   </div>
 </dialog>
 
@@ -3528,6 +3591,47 @@ const SENS_HINTS  = {
   5: 'Very strict — only strong, close tones.',
 };
 
+/* ════════════════════════════════════════════════════════════
+   Proximity — placement guide, listening conditions.
+   Pure helpers (tests/station.test.js); the App wires them to the page.
+════════════════════════════════════════════════════════════ */
+// "It hears a mosquito within about 30 cm (about 10 cm to 1 m)". Sources:
+//  • 30 cm is the engine's own reference distance: EngineState.noisy means a
+//    typical female's fundamental AT 30 cm would no longer clear the lock
+//    threshold (js/detector.js MN_DSP.REF_MOSQ_PEAK_DB). It assumes 30 dB SPL at
+//    10 cm and a −38 dBFS phone microphone, each uncertain by ±10 dB
+//    (docs/EVALUATION.md, Limitations). ±10 dB on a 1/r fall-off is a factor
+//    of 10^±0.5 ≈ 3.2 in distance: 30 cm becomes about 10 cm … 1 m.
+//  • docs/INNOVATION.md §4 (harness P(detect) at the field level, in-bin SNR
+//    5 dB at 1 m, docs/REAL_DATA.md §1): 22 % at 1 m, 63 % at 50 cm, 89 % at
+//    30 cm, 99 % at 10 cm — hence "at 1 m it is expected to miss most".
+//  • Not yet measured on real phones: docs/LAB_PROTOCOL.md O1 (d50 per phone).
+// The guide, the About text and the conditions card say exactly this; change
+// them together.
+const PLACE_RANGE = { cm: 30, lowCm: 10, highCm: 100 };
+const PLACE_SEEN_KEY = 'mosquitonet_placement_seen';   // '1' once the guide was dismissed
+const COND_HYST_DB   = 2;      // leave 'noisy' only once the margin is back above +2 dB (no flicker)
+
+// Listening conditions from the engine's own signals only (EngineState: phase,
+// noiseMarginDb, i.e. its `noisy` flag): 'measuring' (calibrating, or no frame
+// yet), 'paused' (the hard loud-room gate: phase 'gated'), 'noisy' (a typical
+// mosquito at ~30 cm would not clear the lock threshold) or 'good'. `prev` is
+// the last result: entering 'noisy' is the engine's flag (margin < 0); leaving
+// it needs COND_HYST_DB more. No number of its own.
+function listeningConditions(st, prev = null) {
+  if (!st || st.phase === 'calibrating' || st.phase === 'idle') return 'measuring';
+  if (st.phase === 'gated') return 'paused';
+  const m = st.noiseMarginDb;
+  if (!Number.isFinite(m)) return 'measuring';
+  return m < (prev === 'noisy' ? COND_HYST_DB : 0) ? 'noisy' : 'good';
+}
+const CONDITIONS_TEXT = {
+  measuring: ['Measuring…', 'Learning the sound of the room.'],
+  good:      ['Quiet room — good', `Quiet enough to hear a mosquito within about ${PLACE_RANGE.cm} cm.`],
+  noisy:     ['Noisy — a mosquito must be very close', 'Move the phone closer to the sleeper, or switch off fans, AC or TV.'],
+  paused:    ['Too loud — detection paused', 'It resumes when the room is quieter.'],
+};
+
 class App {
   constructor() {
     this.engine      = null;
@@ -3566,6 +3670,7 @@ class App {
     this._climate = null;          // ClimateNormals, loaded lazily (loadClimate)
     this._sensLevel = this.settings.sens;
     this._onboarded = store.get('mosquitonet_onboarded') === '1';
+    this._placeSeen = store.get(PLACE_SEEN_KEY) === '1';
 
     this._detectionCooldown = {};
     this._serverCooldown    = {};
@@ -3637,6 +3742,7 @@ class App {
     this.wireShare();
     this.wireInstall();
     this.wireDim();
+    this.wirePlacement();
     this.initCanvases();
     $('#btn-test-server').addEventListener('click', () => testServerConnection());
 
@@ -3880,6 +3986,7 @@ class App {
   onListenClick() {
     if (this.running) { this.stopListening(); return; }
     if (!this._onboarded) { this.openOnboarding(); return; }
+    if (!this._placeSeen) { this.openPlacement(true); return; }   // first listen: where to put the phone
     this.startFromGesture();
   }
 
@@ -4119,7 +4226,7 @@ class App {
     $('#onb-start').addEventListener('click', () => {
       this.markOnboarded();
       onb.close();
-      this.startFromGesture();
+      if (this._placeSeen) this.startFromGesture(); else this.openPlacement(true);
     });
     $('#onb-later').addEventListener('click', () => { this.markOnboarded(); onb.close(); });
 
@@ -4669,6 +4776,28 @@ class App {
     this._dimmed = false;
     $('#dim-veil').classList.remove('on');
   }
+
+  // ═══ Placement guide (first listen; Listen → Placement guide) ═════════════
+  wirePlacement() {
+    const dlg = $('#dlg-place');
+    $('#btn-place').addEventListener('click', () => this.openPlacement(false));
+    // Dismissed once, by any means (button, ×, Escape, backdrop): it never
+    // opens by itself again, and stays one tap away on the Listen screen.
+    dlg.addEventListener('close', () => this.markPlaceSeen());
+    $('#place-ok').addEventListener('click', () => {
+      const start = this._placeThenStart && !this.running;
+      this.markPlaceSeen();
+      dlg.close();
+      if (start) this.startFromGesture();     // inside the click: iOS grants the microphone only here
+    });
+  }
+  openPlacement(thenStart) {
+    this._placeThenStart = !!thenStart;
+    setText($('#place-ok-label'), thenStart ? 'Start listening' : 'Got it');
+    setAttr($('#place-ok-ico'), 'href', thenStart ? '#i-mic' : '#i-check');
+    this.openDialog('dlg-place');
+  }
+  markPlaceSeen() { if (!this._placeSeen) { this._placeSeen = true; store.set(PLACE_SEEN_KEY, '1'); } }
 
   // ═══ Server: heartbeat, stats, upload queue ════════════════════════════
   initServer() {
@@ -5462,7 +5591,7 @@ class App {
   tipFor(state) {
     const period = timeOfDayCategory(this.deviceLat, this.deviceLng);
     const tips = {
-      idle:        ['bed', 'Lay the phone flat, 20–\u206040\u00a0cm from the sleeper’s head.'],
+      idle:        ['bed', `Screen up, within about ${PLACE_RANGE.cm}\u00a0cm of the sleeper’s head.`],
       error:       ['mic-off', 'Microphone access is needed to hear wingbeats.'],
       calibrating: ['bed', 'Keep the room as it will be while you sleep.'],
       listening:   [ACTIVITY[period].icon, this.activityLine(period)],
@@ -5599,24 +5728,30 @@ class App {
     const nf = Number.isFinite(st.noiseFloorDb) ? st.noiseFloorDb : null;
     const q = Math.round(clamp((amb + 100) / 90, 0, 1) * 100) / 100;
     if (this._roomQ !== q) { this._roomQ = q; this.ro.roomMeter.style.transform = `scaleX(${q})`; }
-    // 'noisy' (engine): a mosquito ~30 cm away would no longer clear the lock
-    // threshold over this room's 300–800 Hz noise floor.
-    const room = this._heroState === 'calibrating' ? 'measuring'
-               : (this._heroState === 'gated' || st.noisy) ? 'loud' : 'quiet';
-    if (this._room !== room) {
-      this._room = room;
+    // Listening conditions (listeningConditions): the engine's own signals —
+    // 'noisy' means a mosquito ~30 cm away would no longer clear the lock
+    // threshold over this room's 300–800 Hz noise floor. The dial's debounced
+    // state decides calibrating and the loud-room pause.
+    const phase = this._heroState === 'calibrating' ? 'calibrating' : this._heroState === 'gated' ? 'gated' : 'listening';
+    const cond = listeningConditions({ phase, noiseMarginDb: st.noiseMarginDb }, this._cond);
+    this._cond = cond;
+    const room = cond === 'good' ? 'quiet' : cond === 'measuring' ? 'measuring' : 'loud';
+    if (this._room !== cond) {
+      this._room = cond;
       setAttr(this.ro.room, 'data-room', room);
-      this.ro.roomVal.innerHTML = room === 'loud' ? `${icon('volume')}Too noisy`
-                                : room === 'measuring' ? 'Measuring…' : `${icon('check')}Quiet enough`;
+      const [label, advice] = CONDITIONS_TEXT[cond];
+      this.ro.roomVal.innerHTML = (room === 'loud' ? icon('volume') : room === 'quiet' ? icon('check') : '') + esc(label);
+      setText(this.ro.roomSub, advice);
     }
     if (!slow) return;
     const dB = (v) => `${v < 0 ? '−' : ''}${Math.abs(Math.round(v))} dBFS`;
     setText(this.ro.roomDb, dB(amb));
-    setText(this.ro.roomSub, nf !== null ? `Noise floor ${dB(nf)}` : 'Noise floor —');
+    setAttr(this.ro.roomDb, 'title', nf !== null ? `Room level ${dB(amb)} · noise floor ${dB(nf)}` : null);
   }
 
   renderRoomIdle() {
-    this._room = null; this._roomQ = 0;
+    this._room = null; this._roomQ = 0; this._cond = null;
+    setAttr(this.ro.roomDb, 'title', null);
     this.ro.roomMeter.style.transform = 'scaleX(0)';
     setAttr(this.ro.room, 'data-room', 'idle');
     this.ro.roomVal.textContent = 'Not measured';
