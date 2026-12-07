@@ -119,11 +119,12 @@ const TAXON = ['species', 'speciesName', 'name', 'disease', 'risk', 'asymptomati
 const PRESENCE_KEYS = ['appVersion', 'confidence', 'deviceId', 'eventId', 'f0', 'frequency', 'lat', 'level', 'lng', 'range', 'snr',
                        'tempC', 'tempSource', 'ts'];
 // A row without what differs between two reports of the same find anyway —
-// the event id, the time, the per-report jitter — and what the server never
-// publishes: the install's id (a keyed per-day pseudonym instead) and the
-// private room temperature.
+// the event id and the time (published to the hour) — and what the server
+// never publishes: the install's id (a keyed per-row pseudonym instead) and
+// the private room temperature. The point is part of it: no per-report jitter
+// since 3.3.x, so two installs at one shared point send the same coordinates.
 const publicPart = (p) => JSON.stringify(Object.fromEntries(Object.entries(p)
-  .filter(([k]) => !['eventId', 'ts', 'lat', 'lng', 'deviceId', 'tempC', 'tempSource'].includes(k)).sort()));
+  .filter(([k]) => !['eventId', 'ts', 'deviceId', 'tempC', 'tempSource'].includes(k)).sort()));
 
 // A page-like vm: wipeable localStorage (optionally throwing), stub DOM, a
 // recording fetch (the federated upload) and XMLHttpRequest (the row upload).
@@ -259,7 +260,7 @@ test('(a) neither the precise fix nor the native species at the fix decide wheth
   assert.ok(out[0].rows.length >= 1);
   assert.deepEqual(out[0].rows.map(publicPart), out[1].rows.map(publicPart));
   for (const o of out) for (const p of o.rows) {
-    assert.ok(Math.abs(p.lat - shared[0].lat) <= 0.001 + 1e-12, `${p.lat} vs ${shared[0].lat}`);
+    assert.deepEqual([p.lat, p.lng], [+shared[0].lat.toFixed(4), +shared[0].lng.toFixed(4)]);
   }
 
   // Nothing can be shared (storage blocked): the device's native list then
@@ -336,9 +337,10 @@ test('(e, a) one event, one row: re-acquired tracks, the per-event decision and 
 
 test('(f) no field links rows across days: two installs that hear the same sound at the same shared point send the same public row', () => {
   // Every public field of a presence row is a function of the sound (f0,
-  // confidence, snr, range), the shared point and the app version. The device
-  // id is replaced by the server's per-day pseudonym, the event id is random
-  // per row, and `level` is the same for every row of this build. The wingbeat
+  // confidence, snr, range), the shared point (exactly: no per-report jitter)
+  // and the app version (published as major.minor). The device id is replaced
+  // by the server's per-row pseudonym, the time by its UTC hour, the event id
+  // is random per row, and `level` is the same for every row of this build. The wingbeat
   // belongs to the insect (species, sex, size, temperature), not to the phone:
   // one phone hears different insects, different phones hear the same one.
   const a1 = app().a, a2 = app().a;
@@ -351,15 +353,35 @@ test('(f) no field links rows across days: two installs that hear the same sound
   const [r1, r2] = [rows(a1), rows(a2)];
   assert.equal(r1.length, 2);
   assert.deepEqual(r1.map(publicPart), r2.map(publicPart));
+  assert.ok(r1.every(p => Number.isFinite(p.lat) && p.lat === r2[0].lat && p.lng === r2[0].lng), 'one point, exactly');
   assert.notEqual(r1[0].deviceId, r2[0].deviceId);
   assert.notEqual(r1[0].eventId, r1[1].eventId);
   assert.deepEqual(new Set([...r1, ...r2].map(p => p.level)), new Set(['presence']));
+});
+
+// Every row from one shared point carries the SAME coordinates, so the
+// server's grid can never split an install across two public points (a
+// two-point signature that linked its days). (3.3.x privacy review.)
+test('reports from one shared point carry identical coordinates (no per-report jitter)', () => {
+  const { a } = app({ at: [32.0755, 34.7955] });
+  const sp = a.fedClient.sharedPoint(a.deviceLat, a.deviceLng);
+  const pts = new Set();
+  for (let i = 0; i < 50; i++) {
+    a.fedClient._saveQueue([]);
+    a.fedClient.reportDetection({ f0: 455, frequency: 455, confidence: 0.9, snr: 14, range: 'near', tempSource: 'default', tempC: 26 });
+    const p = JSON.parse(JSON.stringify(a.fedClient._loadQueue()[0]));
+    assert.equal(p.level, 'presence');
+    pts.add(`${p.lat},${p.lng}`);
+    assert.deepEqual([p.lat, p.lng], [+sp.lat.toFixed(4), +sp.lng.toFixed(4)]);
+  }
+  assert.equal(pts.size, 1, `${pts.size} distinct points from one shared point`);
 });
 
 test('federated learning: no model update without a claimed genus; a confident presence detection trains nothing and sends nothing', () => {
   for (const [level, steps] of [['presence', 0], [undefined, 0], ['genus', 1], ['species', 1]]) {
     const { P, a } = app();
     P.window.SERVER_URL = 'http://127.0.0.1:9';
+    a.fedClient.noteServerLevels(P.window.SERVER_URL, { levels: ['species', 'presence'] });   // a 3.3 server
     const d = det(455, 0.9, 1);
     if (level === undefined) delete d.taxonLevel; else d.taxonLevel = level;
     assert.equal(a.fedClient.trainingLabel(d), steps ? a.fedClient.classIndex('culex') : -1, String(level));
@@ -372,6 +394,7 @@ test('federated learning: no model update without a claimed genus; a confident p
   // Through the audio path, with this build's claims rule: nothing is trained.
   const { P, a } = app();
   P.window.SERVER_URL = 'http://127.0.0.1:9';
+  a.fedClient.noteServerLevels(P.window.SERVER_URL, { levels: ['species', 'presence'] });
   listen(a, twoMosquitoes(), 500);
   assert.ok(P.xhrs.filter(u => /\/detection$/.test(u)).length >= 1, 'a row went out');
   assert.equal(a.fedClient.localSteps, 0);

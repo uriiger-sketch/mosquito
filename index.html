@@ -2641,8 +2641,11 @@ class FederatedLearningClient {
   // Fresh random jitter on every report does NOT protect a home: averaging N
   // reports from the same place shrinks the error by √N (100 finds → ~150 m).
   // Instead each device draws ONE secret offset, uniform over a disc of radius
-  // ~1.5 km, and keeps it; reports carry that constant offset plus a small fresh
-  // jitter, so averaging converges to a point ~1.5 km from home, never the home.
+  // ~1.5 km, and keeps it; reports carry that constant offset and nothing fresh,
+  // so averaging converges to a point ~1.5 km from home, never the home. (A
+  // small fresh jitter per report was dropped in 3.3.x: it protected nothing
+  // the offset does not, and near a public grid line it spread one install's
+  // rows over two public points, which linked them.)
   // The offset lives in this browser's storage, though: when that is wiped
   // (private tabs, Safari's 7-day limit, "clear site data") the next session
   // draws a new one, and averaging many sessions would converge on the home
@@ -2696,8 +2699,8 @@ class FederatedLearningClient {
   }
 
   // The point this install shares for a fix: its grid cell's centre moved by
-  // the secret per-device offset, WITHOUT the per-report jitter. A report sends
-  // it plus that jitter; the room-temperature climate estimate and the
+  // the secret per-device offset. A report sends exactly it (to 4 decimals);
+  // the room-temperature climate estimate and the
   // identifier's location priors are evaluated AT it, so the species
   // probabilities a detection publishes depend only on what it shares, never
   // on the precise fix. null when no location may be shared (no fix, or no
@@ -2828,20 +2831,20 @@ class FederatedLearningClient {
   // Both carry the same acoustic fields — confidence, f0, snr, range — which
   // the engine computes from the sound, the sensitivity and the enabled species
   // only (js/detector.js: never the posterior, the priors or the temperature),
-  // and the shared point plus a small fresh jitter.
+  // and the shared point.
   reportDetection(det) {
     const row = this.publicRow(det);
     if (!row || !Number.isFinite(det.confidence)) return false;
     const { level, pub, f0 } = row;
     let lat = null, lng = null;
-    // The shared point (kept: a report is what moves the grid cell) plus a
-    // small fresh jitter, ± ≈ 110 m.
+    // The shared point as it is, to 4 decimals (kept: a report is what moves
+    // the grid cell). No fresh jitter: every report of this install from this
+    // cell carries the same point, so it falls on one public grid point.
     const app = window._app;
     const shared = app ? this.sharedPoint(app.deviceLat, app.deviceLng, { keep: true }) : null;
     if (shared) {
-      const JIT = 0.002;
-      lat = Math.max(-90, Math.min(90, shared.lat + (Math.random() - 0.5) * JIT));
-      lng = ((shared.lng + (Math.random() - 0.5) * JIT * shared.k + 540) % 360) - 180;
+      lat = parseFloat(shared.lat.toFixed(4));
+      lng = parseFloat(shared.lng.toFixed(4));
     }
     const round = (v, d) => (Number.isFinite(v) ? parseFloat(v.toFixed(d)) : undefined);
     // The room temperature the identification assumed, to 0.5 °C (private: the
@@ -2940,19 +2943,43 @@ class FederatedLearningClient {
     this._saveQueue(q);
   }
 
-  // Send queued finds one at a time, in order. Stops on the first failure and
-  // schedules a backoff retry. Safe to call as often as you like — re-entrancy
-  // guarded, and idempotent server-side via eventId.
+  // The row levels a server accepts, from its own answers (/heartbeat,
+  // /federated/stats, /detection: 'levels'), per server URL. A server before
+  // 3.3 lists none and refuses a presence row ("unknown species: 'None'", a
+  // 400 that would drop it): presence rows wait in the queue for a server that
+  // lists 'presence' — the same one rolled forward, or the next endpoint.
+  noteServerLevels(url, data) {
+    if (!url || !data || typeof data !== 'object') return;
+    const lv = Array.isArray(data.levels) ? data.levels.filter(l => typeof l === 'string') : ['species'];
+    (this._levels || (this._levels = {}))[url] = lv;
+  }
+
+  // Whether the current server takes this queued row: a species row always
+  // (every server version does); a presence row only once the server has said
+  // it accepts presence rows.
+  _sendable(payload) {
+    if (!payload || payload.level !== 'presence') return true;
+    const lv = this._levels && this._levels[window.SERVER_URL];
+    return Array.isArray(lv) && lv.includes('presence');
+  }
+
+  // Send queued finds one at a time, in order (skipping rows the server does
+  // not take yet: _sendable). Stops on the first failure and schedules a
+  // backoff retry. Safe to call as often as you like — re-entrancy guarded,
+  // and idempotent server-side via eventId.
   flushDetectionQueue() {
     if (!window.SERVER_URL) return;
     if (this._flushing) return;
     const q = this._loadQueue();
     if (!q.length) { this._flushBackoff = 0; return; }
+    // Nothing this server takes yet: wait for its next answer (a heartbeat
+    // flushes again), keeping every row.
+    const payload = q.find(p => this._sendable(p));
+    if (!payload) return;
     this._flushing = true;
-
-    const payload = q[0];
+    const url = window.SERVER_URL;
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${window.SERVER_URL}/detection`, true);
+    xhr.open('POST', `${url}/detection`, true);
     // text/plain = "simple" CORS request = NO preflight = works on iOS PWA.
     // Flask's get_json(force=True) parses the body regardless of Content-Type.
     xhr.setRequestHeader('Content-Type', 'text/plain');
@@ -2977,12 +3004,23 @@ class FederatedLearningClient {
         const idx = rest.findIndex(p => p.eventId === payload.eventId);
         if (idx >= 0) rest.splice(idx, 1);
         this._saveQueue(rest);
+        if (Array.isArray(data.levels)) this.noteServerLevels(url, data);
         this._applyServerCounters(data);
         console.log(`[Det→Server] ${payload.species || payload.level} ${data.duplicate ? 'already stored' : 'stored'}. ` +
                     `Total ever: ${data.total_detections}. Queue: ${rest.length}`);
         this._flushBackoff = 0;
         this._flushing = false;
         if (rest.length) this.flushDetectionQueue();   // drain the rest immediately
+        return;
+      }
+      // A presence row refused as an "unknown species" was refused by a server
+      // before 3.3 (a rollback, or an old endpoint): the row is fine, the
+      // server is old. Keep it, stop sending presence rows there until it
+      // lists 'presence', and back off.
+      if (xhr.status >= 400 && xhr.status < 500 && data && data.received === false &&
+          payload.level === 'presence' && typeof data.reason === 'string' && data.reason.startsWith('unknown species')) {
+        (this._levels || (this._levels = {}))[url] = ['species'];
+        onFail(`server ${xhr.status}: presence rows not accepted yet`);
         return;
       }
       // 4xx = server rejected this payload as invalid → it will NEVER succeed on
@@ -3081,6 +3119,10 @@ class FederatedLearningClient {
 
 // The "mosquitoes heard" layer's single colour: neutral, unlike any species colour.
 const PRESENCE_COLOR = '#f1f5f9';
+// At most this many presence squares are drawn (the busiest): the server caps
+// its answer too (PRESENCE_PUBLIC_MAX), but an old or hostile one might not,
+// and each square is a map layer.
+const PRESENCE_DRAW_MAX = 2000;
 
 class MapController {
   constructor() {
@@ -3106,7 +3148,7 @@ class MapController {
     this.onTileError = null;
     this.onTileOk    = null;
     this.onRecords   = null;
-    this.onPresence  = null;     // (squares, detections) after the presence layer is drawn
+    this.onPresence  = null;     // (squares, detections shown, detections not mapped, k) after the presence layer is drawn
   }
 
   init() {
@@ -3209,7 +3251,7 @@ class MapController {
           .bindPopup(`<b>Emerging zone</b><br>${esc(cell.total)} of 100 detections needed for a hotspot<br>` +
                      `<small>Consistent with <span class="sci">${esc(nameOf(cell.species))}</span> · acoustic, unconfirmed</small>`);
       }
-      this.drawPresence(data.presence, data.presence_step, data.presence_total);
+      this.drawPresence(data.presence, data.presence_step, data.presence_total, data.presence_min_installs);
     } catch (e) { console.warn('hotspots:', e); }
   }
 
@@ -3221,10 +3263,14 @@ class MapController {
   // "Mosquitoes heard": presence rows — a confident detection that names no
   // species — counted per public grid square (the server's /hotspots
   // 'presence' bucket: each row at the shifted, rounded point /log already
-  // shows for it, so this layer is no more precise than the log). One neutral
-  // colour, shade by count; no species colour, name or disease: nothing here
-  // says which mosquito. Server values are checked and escaped like any other.
-  drawPresence(cells, step, total) {
+  // shows for it, so this layer is no more precise than the log). The server
+  // lists a square only once `minInstalls` phones have heard mosquitoes there
+  // (presence_min_installs), so the map fills in as more phones join; this
+  // phone's own detections are drawn locally anyway (addLocalDetection). One
+  // neutral colour, shade by count; no species colour, name or disease:
+  // nothing here says which mosquito. Server values are checked and escaped
+  // like any other; at most PRESENCE_DRAW_MAX squares, the busiest.
+  drawPresence(cells, step, total, minInstalls) {
     if (!this.map) return;
     if (this.presenceLayer) this.presenceLayer.clearLayers();
     else this.presenceLayer = L.layerGroup().addTo(this.map);
@@ -3233,7 +3279,9 @@ class MapController {
     const list = (Array.isArray(cells) ? cells : [])
       .filter(c => c && Number.isFinite(c.lat) && Number.isFinite(c.lng) && Math.abs(c.lat) <= 90 &&
                    Math.abs(c.lng) <= 180 && Number.isFinite(c.total) && c.total >= 1)
-      .map(c => ({ lat: c.lat, lng: c.lng, total: Math.floor(c.total) }));
+      .map(c => ({ lat: c.lat, lng: c.lng, total: Math.floor(c.total) }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, PRESENCE_DRAW_MAX);
     const max = list.reduce((m, c) => Math.max(m, c.total), 1);
     for (const c of list) {
       const k = Math.log1p(c.total) / Math.log1p(Math.max(max, 10));
@@ -3247,8 +3295,10 @@ class MapController {
     }
     this.presenceCells = list;
     if (this.onPresence) {
-      const n = Number.isFinite(total) && total >= 0 ? Math.floor(total) : list.reduce((a, c) => a + c.total, 0);
-      this.onPresence(list.length, n);
+      const shown = list.reduce((a, c) => a + c.total, 0);
+      const n = Number.isFinite(total) && total >= shown ? Math.floor(total) : shown;
+      const k = Number.isFinite(minInstalls) && minInstalls >= 1 ? Math.floor(minInstalls) : 1;
+      this.onPresence(list.length, shown, n - shown, k);
     }
   }
 
@@ -4648,9 +4698,15 @@ class App {
     this.mapCtrl.onTileError = () => setHidden($('#map-tiles-banner'), false);
     this.mapCtrl.onTileOk    = () => setHidden($('#map-tiles-banner'), true);
     this.mapCtrl.onRecords   = (n) => setText($('#map-records'), n.toLocaleString());
-    this.mapCtrl.onPresence  = (squares, n) => {
+    this.mapCtrl.onPresence  = (squares, n, hidden = 0, k = 1) => {
       const el = $('#lg-presence');
-      if (el) setText(el, squares ? `· ${n.toLocaleString()} in ${squares.toLocaleString()} square${squares === 1 ? '' : 's'}` : '· none yet');
+      if (!el) return;
+      let t = squares ? `· ${n.toLocaleString()} in ${squares.toLocaleString()} square${squares === 1 ? '' : 's'}` : '· none yet';
+      // Rows heard where fewer than k phones listen are counted but not placed:
+      // the map fills in as more phones join.
+      if (hidden > 0) t += ` · ${hidden.toLocaleString()} more not mapped yet` +
+                           (k > 1 ? ` (a square shows once ${k} phones have heard mosquitoes there)` : '');
+      setText(el, t);
     };
     this.wireYearSlider();
   }
@@ -5126,8 +5182,10 @@ class App {
 
   // ═══ Server: heartbeat, stats, upload queue ════════════════════════════
   initServer() {
-    const applyStats = (data) => {
+    const applyStats = (data, url = window.SERVER_URL) => {
       if (!data) return;
+      // Which rows this server takes ('levels'): queued presence rows wait for one that lists them.
+      try { this.fedClient.noteServerLevels(url, data); } catch (e) {}
       const activeNow = data.active_now ?? 0;
       const everConn  = data.unique_devices ?? data.ever_connected ?? 0;
       const totalDet  = data.total_detections ?? 0;
@@ -5171,7 +5229,7 @@ class App {
         if (xhr.status >= 200 && xhr.status < 300 && data && typeof data === 'object') {
           misses = 0;
           store.set(SERVER_KEY, url);
-          applyStats(data);
+          applyStats(data, url);
           // Connectivity confirmed — good moment to drain any queued finds.
           try { this.fedClient.flushDetectionQueue(); } catch (e) {}
         } else if (xhr.status === 429) {
@@ -5187,10 +5245,11 @@ class App {
       xhr.send(body);
     };
     const fetchStats = async () => {
-      if (!window.SERVER_URL) return;
+      const url = window.SERVER_URL;
+      if (!url) return;
       try {
-        const resp = await fetchWithTimeout(`${window.SERVER_URL}/federated/stats`, { mode: 'cors', cache: 'no-store' }, 6000);
-        if (resp.ok) applyStats(await resp.json());
+        const resp = await fetchWithTimeout(`${url}/federated/stats`, { mode: 'cors', cache: 'no-store' }, 6000);
+        if (resp.ok) applyStats(await resp.json(), url);
       } catch (e) { /* the heartbeat owns the offline state */ }
     };
 

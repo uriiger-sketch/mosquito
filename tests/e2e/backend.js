@@ -53,7 +53,10 @@ async function until(fn, ms, what) {
 function startServer(port, dataDir, log, env = {}) {
   const proc = spawn(PY, ['federated_server.py'], {
     cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, ...env },
+    // PUBLIC_TIME_STEP 0: rows are public as soon as they are stored (in
+    // production, once the hour they arrived in has ended) — these suites
+    // poll the live server.
+    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, PUBLIC_TIME_STEP: '0', ...env },
   });
   proc.stdout.on('data', (d) => log.push(String(d)));
   proc.stderr.on('data', (d) => log.push(String(d)));

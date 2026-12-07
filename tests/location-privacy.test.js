@@ -74,7 +74,7 @@ test('averaging many storage-wiped sessions ends at the grid cell, not the home'
 });
 
 test('every report stays within the documented distance of the true fix', () => {
-  // ≤ half a cell diagonal (~1.6 km here) + the ~1.5 km offset (+ jitter).
+  // ≤ half a cell diagonal (~1.6 km here) + the ~1.5 km offset.
   const h = harness();
   for (let s = 0; s < 50; s++) {
     for (const p of h.wipedSession(2)) assert.ok(metres(p, HOME) < 3300, `${metres(p, HOME).toFixed(0)} m`);
@@ -93,17 +93,20 @@ test('GPS noise near a grid line does not split an install between two cells', (
   const lats = [];
   for (let i = 0; i < 80; i++) lats.push(report(32.04009 + gauss() * 25 / M, 34.7955 + gauss() * 25 / (M * COS))[0]);
   const spread = Math.max(...lats) - Math.min(...lats);
-  assert.ok(spread < 0.005, `reports span ${spread.toFixed(4)}° — split across cells`);   // jitter alone: ±0.001°
+  // One cell, and no per-report jitter: every report carries the same point.
+  assert.equal(spread, 0, `reports span ${spread.toFixed(4)}° — split across cells`);
 });
 
 // ── The shared point (FederatedLearningClient.sharedPoint) ────────────────────
-// The point a report is built from, without its per-report jitter. The room
-// temperature's climate estimate and the identifier's location priors are
-// evaluated AT it (App.currentTemperature, App.priorLocation), so the species
-// probabilities a detection publishes depend on shared data only.
-const JIT = 0.001;                                   // per-report jitter: ± JIT° in latitude, ± JIT·k° in longitude
+// The point a report carries, to 4 decimals: no per-report jitter (dropped in
+// 3.3.x: near a public grid line it spread one install's rows over two public
+// points). The room temperature's climate estimate and the identifier's
+// location priors are evaluated AT it (App.currentTemperature,
+// App.priorLocation), so the species probabilities a detection publishes
+// depend on shared data only.
+const DP4 = (v) => parseFloat(v.toFixed(4));
 
-test('sharedPoint is the queued report location, give or take the per-report jitter', () => {
+test('sharedPoint is the queued report location, to 4 decimals, every time', () => {
   const h = harness();
   const fc = h.client();
   for (const [lat, lng] of [HOME, [32.04009, 34.7955], [-33.87, 151.21], [64.15, -21.94], [0.01, 179.999]]) {
@@ -112,9 +115,7 @@ test('sharedPoint is the queued report location, give or take the per-report jit
       fc.reportDetection({ species: SPECIES, taxonLevel: 'species', confidence: 0.9, frequency: 455, f0: 455 });
       const p = fc._loadQueue().pop();
       const s = fc.sharedPoint(lat, lng);
-      assert.ok(Math.abs(p.lat - s.lat) <= JIT + 1e-12, `lat ${p.lat} vs ${s.lat}`);
-      const dLng = Math.abs(((p.lng - s.lng + 540) % 360) - 180);
-      assert.ok(dLng <= JIT * s.k + 1e-12, `lng ${p.lng} vs ${s.lng}`);
+      assert.deepEqual([p.lat, p.lng], [DP4(s.lat), DP4(s.lng)], `${lat},${lng}`);
     }
     // No jitter of its own: the same point every time, within the documented distance of the fix.
     const s = fc.sharedPoint(lat, lng);
@@ -178,9 +179,9 @@ test('room temperature: sent as the identification assumed it, to 0.5 °C; a cli
     return JSON.parse(JSON.stringify(fc._loadQueue().pop()));     // as it goes on the wire
   };
   let p = send({ tempC: 25.31, tempSD: 2.5, tempSource: 'climate' });
-  // Sent from the shared point (plus its jitter), never from the fix.
+  // Sent from the shared point, never from the fix.
   const s = fc.sharedPoint(...HOME);
-  assert.ok(Math.abs(p.lat - s.lat) <= JIT + 1e-12 && Math.abs(p.lng - s.lng) <= JIT * s.k + 1e-12, `${p.lat},${p.lng} vs ${s.lat},${s.lng}`);
+  assert.deepEqual([p.lat, p.lng], [DP4(s.lat), DP4(s.lng)]);
   assert.ok(metres([p.lat, p.lng], HOME) > 100, `${metres([p.lat, p.lng], HOME).toFixed(0)} m from the home`);
   assert.deepEqual([p.tempC, p.tempSource], [25.5, 'climate']);
   p = send({ tempC: 22.5, tempSD: 1, tempSource: 'manual' });
@@ -221,7 +222,7 @@ test('a genus-, presence- or unlabelled find is queued as a presence row with no
     assert.deepEqual([p.confidence, p.frequency, p.f0, p.snr, p.range, p.tempC, p.tempSource], [0.9, 455, 455, 12.3, 'far', 22.5, 'manual']);
     // From the shared point, like any row; queued, so the grid cell moved with it.
     const s = fc.sharedPoint(...HOME);
-    assert.ok(Math.abs(p.lat - s.lat) <= JIT + 1e-12, `${taxonLevel}: ${p.lat} vs ${s.lat}`);
+    assert.deepEqual([p.lat, p.lng], [DP4(s.lat), DP4(s.lng)], String(taxonLevel));
     assert.ok(JSON.parse(h.ctx.localStorage.getItem('mosquitonet_loc_offset')).cell, `${taxonLevel}: a queued row stores its grid cell`);
   }
   // Withheld — a presence row with no shared location says nothing, and one
