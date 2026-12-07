@@ -177,29 +177,43 @@ picked λ = 0.03 — the choice is unstable with this few sites.
 
 Each site scored by the engine with the plausibility model refitted without
 that site (λ = 0.01, the shipped value, so the burst thresholds θ keep their
-meaning); everything else is the shipped engine (see *What "held out" covers*).
-Field = Ifakara and DRC; real background = bus stop, construction site, indoor
-speech (all far noisier than a bedroom).
+meaning). Levels 3 and 4: each site scored with the burst operating point its
+own fold chose without it (nested; *Burst operating points chosen without the
+held-out site*, below) — fully held out. Levels 1 and 2 keep burst points
+chosen on the first half of every MozzBNN recording, so their rows are not
+fully held out. Level 5 has no burst path. Field = Ifakara and DRC; real
+background = bus stop, construction site, indoor speech (all far noisier than
+a bedroom). Engine after the onset-frame fix (`docs/CATALOGUE.md` §7.1).
 
 | Sensitivity | CDC culture recall (162 audible windows) | Field recall (142 windows): DRC / Ifakara | Field events/h | Real-background false alarms/h (1.10 h): bus / construction / speech |
 |---|---|---|---|---|
-| 1 | 4.9 % [2.5–9.4] | **33.8 %** [26.5–41.9]: 34.7 / 32.8 % | 62.1 [40–92] | 34.5 [24–47]: 28 / 32 / 79 |
-| 2 | 5.6 % [3.0–10.2] | **24.6 %** [18.3–32.3]: 25.3 / 23.9 % | 52.2 [32–80] | 20.9 [13–31]: 18 / 18 / 50 |
-| 3 (default) | 0 % [0–2.3] | **9.2 %** [5.4–15.0]: 9.3 / 9.0 % | 22.4 [10–43] | 8.2 [3.7–15.5]: 12 / 4 / 10 |
-| 4 | 0 % | 4.9 % [2.4–9.8]: 5.3 / 4.5 % | 14.9 [5–33] | 5.5 [2.0–11.8]: 8 / 4 / 0 |
-| 5 (lock path only) | 0 % | 2.8 % [1.1–7.0]: 2.7 / 3.0 % | 9.9 [3–26] | 1.8 [0.2–6.6]: 4 / 0 / 0 |
+| 1 (burst points not held out) | 4.9 % [2.5–9.4] | 33.8 % [26.5–41.9]: 34.7 / 32.8 % | 39.8 [22.7–64.6] | 28.1 [19.1–39.9]: 20 / 30 / 59 |
+| 2 (burst points not held out) | 5.6 % [3.0–10.2] | 24.6 % [18.3–32.3]: 25.3 / 23.9 % | 34.8 [19.0–58.4] | 18.2 [11.1–28.0]: 14 / 18 / 40 |
+| **3 (default)** | 0 % [0–2.3] | **14.1 %** [9.3–20.8]: 10.7 / 17.9 % | 24.9 [11.9–45.7] | **9.1** [4.4–16.7]: 12 / 6 / 10 |
+| **4** | 0 % [0–2.3] | **10.6 %** [6.5–16.7]: 10.7 / 10.4 % | 19.9 [8.6–39.2] | **8.2** [3.7–15.5]: 12 / 6 / 0 |
+| 5 (lock path only) | 0 % [0–2.3] | 2.8 % [1.1–7.0]: 2.7 / 3.0 % | 9.9 [2.7–25.5] | 1.8 [0.2–6.6]: 4 / 0 / 0 |
 
-The CDC column is one site (three species, 0–7 of 29–77 windows each) and the
-field column two sites; each background rate rests on 6–30 min of audio, and
-the indoor-speech file (6 min) swings most. Sensitivities 1–2 detect about
-2.7–3.7× more audible field windows than the default, at 2.5–4.2× its false
-alarms. In the culture cups the engine finds almost nothing at any level.
+The CDC column is one site (three species, 0–7 of 29–77 windows each) and
+the field column two sites; each background rate rests on 6–30 min of audio,
+and the indoor-speech file (6 min) swings most. Sensitivities 1–2 detect
+about 1.7–2.4× more audible field windows than the default, at 2.0–3.1× its
+false alarms. In the culture cups the engine finds almost nothing at any
+level. Level 4 is now close to level 3 (its budget of 5 false alarms/h could
+not be met: the lock path alone exceeds it on most sets of dev backgrounds).
+The previous version of this table gave higher false-alarm and field-event
+rates at levels 1–2 (34.5 and 20.9 false alarms/h; recall identical at every
+level). The engine before this revision (`fb6e21b`) reproduces the present
+C figures exactly with the same fold models, so the onset-frame fix did not
+change them; the earlier figures came from an earlier engine build or fold
+fit.
 
 For comparison, the **shipped weights** on the same whole recordings (NOT
-held out: they were fitted on the first half of each): field recall 47.2 /
-33.8 / 14.8 / 6.3 / 2.8 % and CDC recall 12.3 / 7.4 / 0 / 0 / 0 % at levels
-1–5; false alarms 30.9 / 15.4 / 8.2 / 5.5 / 1.8 per hour. The difference
-between the two tables is roughly what the leak was worth.
+held out: fitted on the first half of each recording, and the level 3–4
+points chosen on all of them): field recall 47.2 / 33.8 / 28.2 / 31.0 / 2.8 %
+and CDC recall 12.3 / 7.4 / 0.6 / 1.9 / 0 % at levels 1–5; real-background
+false alarms 25.4 / 14.5 / 8.2 / 5.5 / 1.8 per hour (28 / 16 / 9 / 6 / 2
+events). The difference between the two tables is roughly what the leaks are
+worth: at the default level 28.2 % in sample against 14.1 % held out.
 
 #### Fixed dev/test split (test = DRC + construction site)
 
@@ -207,7 +221,8 @@ The same comparison on one held-out set, for deciding whether to ship
 refitted weights. *Candidate*: refitted on the dev sites only (CDC, Ifakara,
 bus stop, indoor speech; λ = 0.03 chosen by leave-one-site-out inside them).
 *Shipped*: the current weights, which saw the first half of both test
-recordings.
+recordings. Measured with the engine of that decision (before the onset-frame
+fix and the new level 3–4 burst points); kept as the record of it.
 
 | Sensitivity | DRC recall (75 windows): candidate / shipped | DRC events/h: candidate / shipped | Construction false alarms/h: candidate / shipped |
 |---|---|---|---|
@@ -224,7 +239,7 @@ recordings.
 #### Superseded: within-recording time split (leaky)
 
 Test = the second half of every MozzBNN recording, with weights and operating
-points chosen on the first halves. Re-run with the current engine; the
+points chosen on the first halves. Re-run with the engine of that time; the
 published field figures at levels 2–4 were one event (5/h) lower, from an
 earlier build of the engine.
 
@@ -252,7 +267,7 @@ it finds the same 12 of 94 episodes at the default level and fewer at
 sensitivities 1–2 (31 and 34 vs 36 and 35), with fewer or equal unlabelled
 events (below). The current weights therefore stay; their MozzBNN numbers
 are not held out, and the leave-one-site-out table above is the estimate to
-quote for new sites.
+quote for new sites. (These comparisons, too, used the engine of that time.)
 
 ### Burst operating points chosen without the held-out site
 
@@ -333,6 +348,152 @@ site-grouped protocol.
   the held-out tables are then recomputed with `tune.js` itself for the
   chosen points.
 
+#### Results
+
+**F_LO first.** 225 Hz met three of its five stated conditions and failed two
+(synthetic false alarms 5 → 8; two regression tests: voiced speech and
+sub-harmonic bursts), so F_LO stays 262 Hz (`docs/CATALOGUE.md` §7.2).
+Everything below is at 262 Hz, with the engine after the onset-frame fix of
+`docs/CATALOGUE.md` §7.1.
+
+**The replay is exact.** Events, audible and detected windows, genus and
+species counts of every recording agreed in 198 of 198 comparisons with
+`tune.js` running the engine: the four shipped points × 9 recordings under
+the shipped model and under the DRC fold model (72, the stated check), and 7
+grid points × 9 recordings at levels 2 and 3 under the construction-site fold
+model (126). The pooled held-out figures below were then recomputed with
+`tune.js` for every fold's chosen point and agree with the replay to the last
+digit. `tests/burst-choose.test.js` holds the replay to the engine frame by
+frame on a synthetic signal.
+
+**What was chosen** (θ, K, W, tol, gap; * = no point met the budget, so the
+fewest dev false alarms, then the highest dev recall):
+
+| Level (budget) | Each LOSO fold, chosen on the other five sites: CDC · Ifakara · DRC · bus stop · construction · speech held out | Dev/test split | **N**: all six sites, shipped weights (dev recall, FA/h) | **C**: current point |
+|---|---|---|---|---|
+| 1 (40/h) | 0.8,1,15,3 %,0.1 · 0.5,1,15,3 %,0.1 · 0.5,1,15,3 %,0.1 · 0.5,2,30,3 %,0.1 · 0.5,1,15,3 %,0.1 · 0.5,1,15,3 %,0.1 | 0.5,1,15,3 %,0.1 | 0.5, 1, 15 s, 3 %, 0.1 s (92.4 %, 39.0) | 0.6, 3, 30 s, 6 %, 0.1 s |
+| 2 (20/h) | 0.6,3,30,3 %,0.1 · 0.6,3,30,3 %,0.1 · 0.5,4,30,3 %,0.3 · 0.8,1,15,3 %,0.1 · 0.6,3,30,3 %,0.3 · 0.6,3,30,3 %,0.1 | 0.6,1,15,3 %,0.1 | 0.7, 2, 30 s, 3 %, 0.3 s (33.2 %, 19.1) | 0.6, 3, 15 s, 3 %, 0.1 s |
+| 3 (10/h) | 0.7,4,30,3 %,0.1 · 0.8,3,30,3 %,0.1 · 0.8,3,30,3 %,0.3 · 0.8,3,30,3 %,0.1 · 0.8,3,30,3 %,0.1* · 0.7,4,30,3 %,0.1 | 0.8,3,30,3 %,0.3* | **0.8, 3, 30 s, 3 %, 0.1 s** (13.5 %, 8.2) | 0.7, 4, 30 s, 6 %, 0.3 s |
+| 4 (5/h) | 0.7,4,30,3 %,0.3* · 0.8,2,15,6 %,0.1* · 0.6,4,30,3 %,0.1* · 0.7,2,30,3 %,0.3 · 0.5,4,30,3 %,0.3* · 0.7,4,30,3 %,0.1* | 0.6,4,30,3 %,0.1* | **0.8, 2, 15 s, 3 %, 0.3 s*** (15.5 %, 5.4) | 0.8, 4, 30 s, 6 %, 0.3 s |
+
+At level 3 the synthetic constraint (dev seeds; the shipped level-3 point
+gives 3 events) removed points higher in the ranking — for N: 0.8,2,15,3 %,0.1
+(7 events), 0.7,3,30,3 %,0.3 (5) and 0.8,2,15,3 %,0.3 (6) — before N, with 3.
+At level 4 the lock path alone already gives more than 5 false alarms/h on
+most sets of dev backgrounds, so the fallback took the most sensitive point
+at that floor. Of the 32 choices in the table, 31 took a pitch tolerance of
+3 % (the level-4 Ifakara fold took 6 %).
+
+**Held out, nested leave-one-site-out** (every site scored once, by the point
+its own fold chose without it, with the fold's plausibility model; `tune.js`).
+C is scored the same way (fold models, points fixed) and keeps its leak.
+Wilson / exact Poisson 95 % intervals:
+
+| Level | | CDC recall (162 windows) | Field recall (142 windows) | Field events/h (0.40 h) | Real-background false alarms/h (1.10 h) |
+|---|---|---|---|---|---|
+| 1 | nested choice | 30.2 % [23.7–37.7] | 94.4 % [89.3–97.1] | 37.3 [20.9–61.5] | 49.9 [37.6–65.0] (55) |
+| | C | 4.9 % [2.5–9.4] | 33.8 % [26.5–41.9] | 39.8 [22.7–64.6] | 28.1 [19.1–39.9] (31) |
+| 2 | nested choice | 10.5 % [6.7–16.2] | 31.0 % [24.0–39.0] | 32.3 [17.2–55.3] | 21.8 [14.0–32.4] (24) |
+| | C | 5.6 % [3.0–10.2] | 24.6 % [18.3–32.3] | 34.8 [19.0–58.4] | 18.2 [11.1–28.0] (20) |
+| 3 | **nested choice** | 0 % [0–2.3] | **14.1 %** [9.3–20.8] | 24.9 [11.9–45.7] | **9.1** [4.4–16.7] (10) |
+| | C | 0 % [0–2.3] | 9.2 % [5.4–15.0] | 17.4 [7.0–35.9] | 8.2 [3.7–15.5] (9) |
+| 4 | **nested choice** | 0 % [0–2.3] | **10.6 %** [6.5–16.7] | 19.9 [8.6–39.2] | **8.2** [3.7–15.5] (9) |
+| | C | 0 % [0–2.3] | 4.9 % [2.4–9.8] | 9.9 [2.7–25.5] | 5.4 [2.0–11.9] (6) |
+
+Per site, level 3, nested choice / C: Ifakara 12 / 6 of 67 windows, DRC 8 / 7
+of 75; bus stop 6 / 6, construction 3 / 2, speech 1 / 1 events. Level 4:
+Ifakara 7 / 3, DRC 8 / 4; bus stop 6 / 4, construction 3 / 2, speech 0 / 0.
+
+**Decision by the stated rule** (C's 95 % interval: lower bound of field
+recall, upper bound of false alarms):
+
+| Level | (a) field recall ≥ C's lower bound | (b) false alarms ≤ C's upper bound | Standing gates (`npm test`, `eval:quick`) | Ships |
+|---|---|---|---|---|
+| 1 | 94.4 % ≥ 26.5 %: yes | 49.9 > 39.9/h: **no** | — | **C** |
+| 2 | 31.0 % ≥ 18.3 %: yes | 21.8 ≤ 28.0/h: yes | **fails** a regression test | **C** |
+| 3 | 14.1 % ≥ 5.4 %: yes | 9.1 ≤ 15.5/h: yes | pass | **N** |
+| 4 | 10.6 % ≥ 2.4 %: yes | 8.2 ≤ 11.9/h: yes | pass | **N** |
+
+- **Level 1.** Firing on a single burst (K = 1) finds almost every audible
+  field window at a new site (94 %), but the false alarms rise with it,
+  beyond the stated bound: C stays.
+- **Level 2.** N met the stated rule, but with K = 2 and ±3 % two unrelated
+  short tones within 30 s agree in pitch by chance often enough to fire:
+  `tests/detector-robustness.test.js` ("short tones at scattered pitches are
+  not accumulated", 0.7-s tones every 3 s at random 350–800 Hz) failed (98
+  burst frames). Over eight seeds of that signal N fired in 7, C in 1. The
+  tests are a standing gate (as for F_HI, `docs/CATALOGUE.md` §7), so C stays.
+  At levels 3 and 4 the new points fired in none of the eight; level 1 (C)
+  fired in 3 — an existing weakness of the most sensitive level.
+- **Levels 3 and 4 ship N.** Against C: at level 3 a higher score per burst
+  (θ 0.8 instead of 0.7); fewer bursts (K 3 instead of 4 at level 3, 2
+  instead of 4 at level 4, with W 15 s); pitch agreement within 3 % instead
+  of 6 %; and at level 3 a 0.1-s silence gap
+  instead of 0.3 s (a pass that follows a short pause at the same pitch now
+  counts). On the synthetic test seeds (`npm run eval:quick`, never used
+  here) level 3 gives 7 false-alarm events where C gave 5 (one singing and one
+  TV event, both burst detections; threshold 10), with detection unchanged
+  (SNR50 −19.7 dB, pDetectLoud 1); confidence Brier 0.047 → 0.063 because
+  those two false detections join the confidence set as negatives (5 → 7)
+  with uncalibrated burst confidences (mean of negatives 0.58 → 0.64). `npm run bench:quick`:
+  its synthetic voiced speech, which no level-3 point had detected, now gives
+  one burst detection (33 of 644 frames, the 3-s hold). Engine copies that
+  return one constant to C's value each remove it (gap 0.3 s, K 4, or tol
+  6 % — the intermittency rule uses the same tolerance, so a wider one marks
+  more tracks as continuations): successive syllables near one habitual pitch,
+  separated by pauses longer than 0.1 s, now count as separate passes. On the
+  real indoor-speech recording (held out) level 3 gives 1 event in 6 min, as
+  with C, and ESC-50 is unchanged.
+
+**On the dev/test split** (secondary; DRC + construction site, models fitted
+on the four dev sites): level 3 chosen 0.8,3,30,3 %,0.3 — DRC 8 of 75 windows
+(10.7 %) vs C 7 (9.3 %), construction 2 events vs 2; level 4 chosen
+0.6,4,30,3 %,0.1 — 12 vs 4 windows, 3 vs 2 events; levels 1–2 chose K = 1
+(DRC 72 and 68 of 75 windows, 25 and 27 construction events in 0.5 h, vs C's
+25 and 21 windows, 14 and 7 events).
+
+**Never used for choosing** — ESC-50 (1,960 non-insect clips, 3.27 h) and the
+94 human-labelled Culex episodes (49.9 min), for the engine that ships and for
+C where it differs:
+
+| Level | Point | ESC-50 false alarms/h [Poisson 95 %] (events) | Labelled Culex episodes detected [cluster bootstrap 95 %] | Unlabelled events/h [95 %] |
+|---|---|---|---|---|
+| 1 | C | 6.12 [3.74–9.46] (20) | 36 / 94, 38.3 % [28.6–47.7] | 27.7 [15.9–41.1] |
+| 2 | C | 4.59 [2.57–7.57] (15) | 35 / 94, 37.2 % [25.4–47.4] | 20.5 [10.0–31.5] |
+| 3 | **N** | 1.84 [0.67–4.00] (6, the same classes) | **18 / 94, 19.1 %** [8.9–29.2] | 13.2 [6.1–21.6] |
+| 3 | C | 1.84 [0.67–4.00] (6) | 12 / 94, 12.8 % [5.9–20.0] | 14.4 [7.3–23.1] |
+| 4 | **N** | 2.45 [1.06–4.83] (8) | 15 / 94, 16.0 % [8.5–23.3] | 15.6 [8.4–22.9] |
+| 4 | C | 1.22 [0.33–3.14] (4) | 7 / 94, 7.4 % [2.1–13.3] | 10.8 [4.8–17.8] |
+| 5 | lock path only | 0.92 [0.19–2.68] (3) | 6 / 94, 6.4 % [1.4–11.3] | 8.4 [3.5–14.5] |
+
+**Level 4 is no longer clearly stricter than level 3.** On the held-out
+MozzBNN sites it still is (field recall 10.6 vs 14.1 %, false alarms 8.2 vs
+9.1/h), but on ESC-50 it gives 8 events to level 3's 6, and on the labelled
+set more unlabelled events (15.6 vs 13.2/h). On the synthetic test seeds of
+`tools/eval` (14 hard in-band adversaries, 5 min each, 1.17 h; measured
+afterwards for this report, never used to choose) it gives 34 false-alarm
+events to level 3's 23; the previous points gave 10 at level 4 and 20 at
+level 3. The new level-4 events are humming 8, singing 4, flute 4, birds 3,
+child speech 2 and violin 2, plus fan, midge and TV events that level 3 also
+has. The level-4 point fires on two bursts within 15 s (K = 2), and repeated
+notes of a voice or an instrument agree within 3 % easily. That is the
+weakness that stopped the level-2 point, but at level 4 no test covers it.
+The stated rule has a synthetic condition only at level 3, and the level-4
+point passes the rule, so it ships as stated and this is reported rather
+than fixed by a choice made on test seeds. The next round should state a
+condition before measuring, for example: at each level, false alarms on the
+synthetic dev seeds no higher than at the level below.
+
+**What the held-out figures are.** The nested figures estimate the choosing
+procedure at a site it never saw; the points that ship (N) were chosen by the
+same procedure on all six sites with the shipped plausibility weights, which
+were themselves fitted on the first half of every MozzBNN recording (the
+weights were kept, see above). With six folds, three of them mosquito sites,
+the estimate is coarse: each mosquito site's figure rests on one site's
+choice. For levels 1 and 2, which keep C, no MozzBNN figure is fully held
+out; the C rows above are the best available and are optimistic by an
+unknown amount.
+
 ### Offline simulation: re-choosing the operating point without the held-out site
 
 `tools/real/accumulate-sim.js` replays bursts from collected tracks and, per
@@ -364,8 +525,11 @@ source recordings (clips of one source share a microphone and a scene).
 | Engine | False alarms/h [95 %: Poisson; source bootstrap] | Classes that fired |
 |---|---|---|
 | Previous production engine (`e46de8d`) | 7.35 [4.71–10.93; 4.01–11.03] (24 events) | siren 10, wind 4, church bells 4, 6 others |
-| **Shipped engine, sensitivity 3 (default)** | **1.84** [0.67–4.00; 0.60–3.38] (6) | church bells 2, snoring, siren, glass breaking, mouse click |
+| Shipped engine, sensitivity 1 | 6.12 [3.74–9.46; 3.47–9.15] (20) | mouse click 3, church bells 3, snoring 2, siren 2, door creak 2, 8 others |
 | Shipped engine, sensitivity 2 | 4.59 [2.57–7.57; 2.41–7.34] (15) | mouse click 3, church bells 3, snoring 2, 7 others |
+| **Shipped engine, sensitivity 3 (default)** | **1.84** [0.67–4.00; 0.60–3.38] (6) | church bells 2, snoring, siren, glass breaking, mouse click (the same with the previous level-3 burst point) |
+| Shipped engine, sensitivity 4 | 2.45 [1.06–4.83; 0.92–4.25] (8) | church bells 2, fireworks, mouse click, cow, glass breaking, snoring, cat (previous level-4 burst point: 1.22/h, 4 events) |
+| Shipped engine, sensitivity 5 | 0.92 [0.19–2.68; 0–2.13] (3) | mouse click, church bells, glass breaking |
 | Refitted candidate weights, sensitivity 3 | 1.84 (the same six events) | as the shipped engine |
 | Refitted candidate weights, sensitivity 2 | 5.51 [3.27–8.71; 3.05–8.37] (18) | the shipped engine's classes, plus one more each of cow, cat and door creak |
 
@@ -424,15 +588,26 @@ are not independent).
 | Engine | Episodes detected | Detection events with no human label within ±2 s (upper bound on FA) |
 |---|---|---|
 | Previous production engine (`e46de8d`), sensitivity 3 | 4 / 94 (4.3 %) [1.0–8.1] | 9.6/h [3.5–17.4] |
-| **Shipped engine, sensitivity 3 (default)** | **12 / 94 (12.8 %)** [5.9–20.0] | 16.8/h [9.5–26.2] |
-| Shipped engine, sensitivity 2 | **35 / 94 (37.2 %)** [25.4–47.4] | 25.3/h [14.4–37.2] |
-| Shipped engine, sensitivity 1 | 36 / 94 (38.3 %) [28.6–47.7] | 30.1/h [17.8–45.2] |
-| Refitted candidate weights (dev sites only), sensitivity 3 / 2 / 1 | 12 / 34 / 31 of 94 (12.8 / 36.2 / 33.0 %) | 14.4 / 20.5 / 30.1 per h |
+| Shipped engine, sensitivity 1 | 36 / 94 (38.3 %) [28.6–47.7] | 27.7/h [15.9–41.1] |
+| Shipped engine, sensitivity 2 | **35 / 94 (37.2 %)** [25.4–47.4] | 20.5/h [10.0–31.5] |
+| **Shipped engine, sensitivity 3 (default)** | **18 / 94 (19.1 %)** [8.9–29.2] | 13.2/h [6.1–21.6] |
+| Shipped engine, sensitivity 4 | 15 / 94 (16.0 %) [8.5–23.3] | 15.6/h [8.4–22.9] |
+| Shipped engine, sensitivity 5 | 6 / 94 (6.4 %) [1.4–11.3] | 8.4/h [3.5–14.5] |
+| Level 3 with the previous burst point (C) | 12 / 94 (12.8 %) [5.9–20.0] | 14.4/h [7.3–23.1] |
+| Refitted candidate weights (dev sites only), sensitivity 3 / 2 / 1, earlier build | 12 / 34 / 31 of 94 (12.8 / 36.2 / 33.0 %) | 14.4 / 20.5 / 30.1 per h |
+
+The shipped rows are the engine of this revision. An earlier build gave the
+same episodes at sensitivities 1–3 with more unlabelled events (30.1, 25.3
+and 16.8/h); the engine before this revision (`fb6e21b`) already gives the
+present figures, so neither the onset-frame fix nor the burst points changed
+them at levels 1–2.
 
 Crowd labels miss faint insects, so the last column over-counts false alarms.
 The 94 episodes come from 36 of the 57 recordings, so each figure rests on
 about three dozen recordings; the intervals are correspondingly wide (the
-default-level recall could be anywhere from about 6 % to 20 %).
+default-level recall could be anywhere from about 9 % to 29 %). Level 4
+finds fewer episodes than level 3 but more unlabelled events (15.6 vs
+13.2/h); the intervals overlap almost entirely.
 
 Because the male component was added after looking at this set, the shipped
 engine was re-run with it switched off (`labelled.js --no-male`): detection is
@@ -473,20 +648,22 @@ zero JS errors.
 
 ## Bottom line
 
-Measured on sites it never saw, the engine at the default sensitivity detects
-about **one in ten** audible mosquito windows in real field recordings
-(9.2 %, two sites: 9.0 % and 9.3 %) and essentially none in the CDC culture
-cups, at 8 false alarms/h on street, construction and speech audio.
-Sensitivity 2 raises field recall to about **one in four** (24.6 %) at
-21 false alarms/h. These are lower than the figures published before
-(which re-used each recording's first half), and even they keep a small
-leak: the burst operating points were chosen on part of every MozzBNN
-recording. Their uncertainty is wide — two field sites, one culture site —
-and none of these places is a bedroom. On the two sources no choice ever
-touched, the default level gives **1.84 false alarms/h** on 49 classes of
-household sound (ESC-50; 95 % 0.6–3.4) and detects **12.8 %** (5.9–20.0 %)
-of human-labelled Culex flight episodes — **37.2 %** at sensitivity 2 —
-against 4.3 % for the previous engine. Closing the gap needs
+Measured on sites it never saw — neither the plausibility model nor the
+burst operating point of the default level was chosen with the site being
+scored — the engine at the default sensitivity detects about **one in seven**
+audible mosquito windows in real field recordings (14.1 % [9.3–20.8]; DRC
+10.7 %, Ifakara 17.9 %) and none in the CDC culture cups, at **9.1 false
+alarms/h** [4.4–16.7] on street, construction and speech audio. Sensitivity 2
+raises field recall to about **one in four** (24.6 %) at 18 false alarms/h,
+but its burst operating point (and sensitivity 1's) is the one chosen on part
+of every MozzBNN recording: the leakage-free choice failed its stated rule
+there, so those two figures keep a small leak. The uncertainty is wide — two
+field sites, one culture site, each held-out figure resting on one site's
+choice — and none of these places is a bedroom. On the two sources no choice
+ever touched, the default level gives **1.84 false alarms/h** on 49 classes
+of household sound (ESC-50; 95 % 0.6–3.4) and detects **19.1 %**
+(8.9–29.2 %) of human-labelled Culex flight episodes — **37.2 %** at
+sensitivity 2 — against 4.3 % for the previous engine. Closing the gap needs
 what these public sources lack: **phone recordings of free-flying, sexed,
 temperature-logged mosquitoes at measured distances in real bedrooms, from
 many rooms and phones**, plus tens of hours of real night-time household
@@ -515,9 +692,18 @@ node tools/real/tune.js sweep $O/levels.json --scheme loso --side test > $O/loso
 node tools/real/tune.js sweep $O/levels.json --scheme dev-test --side test --plaus $O/folds-devtest.json > $O/devtest-candidate.json
 node tools/real/tune.js sweep $O/levels.json --scheme dev-test --side test > $O/devtest-shipped.json
 node tools/real/accumulate-sim.js $O/rows.jsonl $O/folds-loso.json --scheme loso --synth-test $O/rows-synth-test.jsonl
+# Burst operating points without the held-out site (≈ 25 min record, minutes to choose).
+# Run from a checkout of d16b4cc: the points current there (C) enter the ties and the
+# level-3 synthetic reference.
+node tools/real/train.js $O/rows.jsonl --scheme dev-test --cv site --lambda 0.01 --out $O/devtest-l001.json --folds-out $O/folds-devtest-l001.json
+node tools/real/burst-choose.js record $O/bc --levels 1,2,3,4 --jobs 3
+node tools/real/burst-choose.js validate $O/bc --levels 3                      # replay vs engine, shipped model
+node tools/real/burst-choose.js validate $O/bc --levels 3 --plaus $O/folds-loso.json --fold drc
+node tools/real/burst-choose.js choose $O/bc --loso $O/folds-loso.json --devtest $O/folds-devtest-l001.json --synth --json $O/choose.json
+# then tune.js sweep per fold (--fold NAME, the fold's chosen points as configs) recomputes the nested table
 # Held-out sources
-node tools/real/realdata.js --only esc50 --level 3                  # household false alarms (also --level 2, --plaus $O/candidate.json)
-node tools/real/labelled.js --levels 1,2,3                          # human-labelled Culex (also --plaus $O/candidate.json, --no-male)
+node tools/real/realdata.js --only esc50 --level 3                  # household false alarms (also --level 1 … 5)
+node tools/real/labelled.js --levels 1,2,3,4,5                      # human-labelled Culex (also --plaus $O/candidate.json, --no-male)
 node tools/real/realdata.js --only esc50 --level 3 --root <checkout of e46de8d>   # ESC-50, previous engine
 node tools/real/labelled.js --root <checkout of e46de8d> --levels 3   # same test, previous engine
 # Superseded time-split table: run the same commands from a checkout of 1855bb5, as documented there

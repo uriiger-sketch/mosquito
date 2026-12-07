@@ -151,18 +151,27 @@ const MN_DSP = {
 
 // Sensitivity levels 1 (most sensitive) … 5 (strictest).
 // BURST_*: the burst-accumulation path (see _burstDetection). Its operating
-// points were chosen on REAL recordings (tools/real; docs/REAL_DATA.md) using
-// the first half of every MozzBNN recording, so no MozzBNN figure is fully
-// held out for them. At the default level the strict intermittency rule (0.3 s
-// of silence at the pitch before a burst) keeps synthetic held notes/tones out;
-// levels 1–2 relax it to 0.1 s. Leaving each recording site out, field recall
-// is 9 % at level 3 and 25 % at level 2 (8 vs 21 false alarms/h on real
-// street/construction/speech audio).
+// points are chosen on REAL recordings by a rule stated before measuring
+// (docs/REAL_DATA.md, "Burst operating points chosen without the held-out
+// site"; tools/real/burst-choose.js): per level, the highest MozzBNN recall
+// within a false-alarm budget (40/20/10/5 per h on real backgrounds), chosen
+// on whole sites. Levels 3–4 carry that choice; nested leave-one-site-out
+// (each site scored by a choice that never saw it) gives field recall 14 % at
+// level 3 and 11 % at level 4, at 9 and 8 false alarms/h on street,
+// construction and speech audio. Levels 1–2 keep their earlier points, chosen
+// on the first half of every MozzBNN recording, so their MozzBNN figures are
+// not fully held out: the new choice failed the rule at level 1 (false alarms)
+// and a regression test at level 2 (K = 2 joins unrelated short tones).
+// Costs of the new points on synthetic audio (measured after the choice,
+// reported, not chosen on): level 3 fires on a voice holding one pitch
+// (bench "voiced speech" 33 frames; eval:quick 7 false alarms vs 5), and
+// level 4 (K = 2) fires more than level 3 on hummed, sung and played notes
+// (34 vs 23 events on the 14 hard adversaries, test seeds; ESC-50 8 vs 6).
 const MN_LEVELS = [
   { VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.1 },
   { VOTE_S: 1.5, VOTE_ON: 0.6,  Z_MOD: 2.0, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
-  { VOTE_S: 2.0, VOTE_ON: 0.7,  Z_MOD: 2.0, BURST_THETA: 0.7, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.3 },
-  { VOTE_S: 2.5, VOTE_ON: 0.75, Z_MOD: 3.0, BURST_THETA: 0.8, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.3 },
+  { VOTE_S: 2.0, VOTE_ON: 0.7,  Z_MOD: 2.0, BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
+  { VOTE_S: 2.5, VOTE_ON: 0.75, Z_MOD: 3.0, BURST_THETA: 0.8, BURST_K: 2, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.3 },
   { VOTE_S: 3.0, VOTE_ON: 0.8,  Z_MOD: 4.0, BURST_K: 0 },      // strictest: lock path only
 ];
 
@@ -204,8 +213,8 @@ const MN_PL = {
   // (a mosquito makes repeated passes at nearly the same wingbeat; tonal
   // transients of streets, voices and machines come at scattered pitches).
   BURST_MIN_AGE_S: 0.35, BURST_MIN_SNR: 4, BURST_MIN_N: 5, BURST_HOLD_S: 3,
-  BURST_GAP_S: 0.3,          // silence at the pitch required before a burst (0 = off)
-  BURST_THETA: 0.7, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06,
+  BURST_GAP_S: 0.1,          // silence at the pitch required before a burst (0 = off)
+  BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03,   // level 3 (MN_LEVELS sets them)
   // Logistic flight-plausibility model on MosquitoClassifier.plausVector(feat),
   // fitted by tools/real/train.js on the first half of every HumBug/MozzBNN
   // recording (mosquito tracks vs. real street/construction/speech tracks and
