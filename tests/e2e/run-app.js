@@ -54,8 +54,32 @@ function serve(root, port = 0) {
 // what is tested.
 const DEFAULT_ROOT = process.env.SITE_ROOT ? path.resolve(process.env.SITE_ROOT) : path.join(__dirname, '..', '..');
 
+// A test that asserts a SPECIES must pin everything the identification depends
+// on besides the sound, or it depends on when it runs:
+//  • the room temperature — in Auto the app estimates it from the climate for
+//    today's date (Bangkok: ≈ 28 °C in December, ≈ 31 °C in April), which moves
+//    every species band by ≈ 1.5 %/°C. Pinned to the catalogue's reference,
+//    26 °C, set by hand (Settings → Room temperature → Set), as a user would;
+//  • the clock — the time-of-day prior (day-, dusk- and night-active species).
+//    Pinned to 23:00 local solar time on a fixed day: at night, when a phone
+//    by a bed hears mosquitoes.
+const PINNED_ROOM_C = 26;
+const PINNED_DAY = Date.UTC(2026, 11, 6);
+const nightAt = (lng) => new Date(PINNED_DAY + ((23 - (lng || 0) / 15 + 24) % 24) * 3600e3);
+
+// For a browser context, before any page opens: the manual room temperature as
+// the app saves it, and/or the pinned clock (it keeps running from that instant).
+async function pinContext(ctx, { roomTempC = null, clockAt = null } = {}) {
+  if (roomTempC !== null) {
+    await ctx.addInitScript((c) => {
+      try { localStorage.setItem('mosquitonet_settings_v1', JSON.stringify({ tempMode: 'manual', tempC: c })); } catch (e) {}
+    }, roomTempC);
+  }
+  if (clockAt) await ctx.clock.install({ time: clockAt });
+}
+
 async function runApp(wav, { seconds = 20, lat = null, lng = null, root = DEFAULT_ROOT,
-                             viewport = { width: 390, height: 844 }, onPage } = {}) {
+                             viewport = { width: 390, height: 844 }, onPage, roomTempC = null, clockAt = null } = {}) {
   const { chromium } = loadPlaywright();
   const srv = await serve(path.resolve(root));
   const port = srv.address().port;
@@ -68,8 +92,11 @@ async function runApp(wav, { seconds = 20, lat = null, lng = null, root = DEFAUL
   if (lat !== null) perms.push('geolocation');
   const ctx = await browser.newContext({ viewport, permissions: perms,
     geolocation: lat !== null ? { latitude: lat, longitude: lng } : undefined,
-    serviceWorkers: 'block' });
+    serviceWorkers: 'block',
+    // Without a location the time of day comes from the local clock: pin its zone too.
+    ...(clockAt ? { timezoneId: 'UTC' } : {}) });
   await isolateNetwork(ctx);     // never the production API (nor tiles, fonts, CDNs)
+  await pinContext(ctx, { roomTempC, clockAt });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
@@ -94,8 +121,9 @@ async function runApp(wav, { seconds = 20, lat = null, lng = null, root = DEFAUL
         const s = c.getState();
         return { t: performance.now(), phase: s.phase, ambientDb: s.ambientDb,
                  sr: window._app.engine && window._app.engine.ctx ? window._app.engine.ctx.sampleRate : null,
-                 dets: s.detections.map(d => ({ id: d.species.id, genus: d.genus, f0: d.f0,
-                                                conf: d.confidence, range: d.range })) };
+                 dets: s.detections.map(d => ({ id: d.species.id, genus: d.genus, level: d.taxonLevel, f0: d.f0,
+                                                conf: d.confidence, range: d.range,
+                                                tempC: d.tempC, tempSource: d.tempSource })) };
       }));
     }
     if (onPage) await onPage(page);
@@ -106,7 +134,7 @@ async function runApp(wav, { seconds = 20, lat = null, lng = null, root = DEFAUL
   }
 }
 
-module.exports = { runApp, serve, loadPlaywright, isolateNetwork, leavesTestMachine };
+module.exports = { runApp, serve, loadPlaywright, isolateNetwork, leavesTestMachine, pinContext, nightAt, PINNED_ROOM_C };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

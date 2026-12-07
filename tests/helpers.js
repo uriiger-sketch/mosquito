@@ -83,7 +83,10 @@ function mix(...xs) {
 
 // Drive a classifier over a signal the way the app does (2 s calibration).
 // sr: sample rate of `signal` (the engine is told the real rate, as the app does).
-function runClassifier(signal, { level = 3, lat = null, lng = null, disabled, sr = SR, onFrame } = {}) {
+// temp: [tempC, tempSD, source] passed to setTemperature (default: none).
+// cfg: constants to override on this classifier (e.g. the claims thresholds
+// SPECIES_P / GENUS_P, to exercise code paths a build's policy never reaches).
+function runClassifier(signal, { level = 3, lat = null, lng = null, disabled, sr = SR, onFrame, temp, cfg } = {}) {
   const eng = loadEngine();
   const binHz = sr / N;
   const clf = new eng.MosquitoClassifier({
@@ -93,8 +96,10 @@ function runClassifier(signal, { level = 3, lat = null, lng = null, disabled, sr
   clf.getActivityFactor = () => 1.0;                       // legacy engines
   if (typeof clf.setTimeOfDay === 'function') clf.setTimeOfDay('none');   // tests must not depend on the clock
   clf.setSensitivity(level);
+  if (cfg) Object.assign(clf.cfg, cfg);
   clf.setLocation(lat, lng);
   if (disabled) clf.setDisabledSpecies(disabled);
+  if (temp) clf.setTemperature(...temp);
   clf.beginCalibration();
   const calibFrames = Math.round(2 * sr / HOP);
   const frames = [];

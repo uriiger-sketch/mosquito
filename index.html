@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="MosquitoNet">
   <meta name="theme-color" content="#0a1114">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Free app that detects disease-carrying mosquitoes using your phone's microphone. Identifies 12 species including Dengue, Malaria and West Nile vectors. No install needed — open in any browser.">
+  <meta name="description" content="Free app that listens for mosquitoes through your phone's microphone and tells you when one is probably nearby. It shows which species the wingbeat is consistent with, but sound alone can't tell the species or even the genus. No install needed — open in any browser.">
   <meta name="keywords" content="mosquito detector, mosquito app, dengue, malaria, zika, west nile, mosquito surveillance, citizen science, acoustic detection, public health, disease vector, free mosquito app">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://uriiger-sketch.github.io/mosquito/">
@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MosquitoNet">
   <meta property="og:title" content="MosquitoNet — Free Mosquito Detector for Your Phone">
-  <meta property="og:description" content="Detects Dengue, Malaria and West Nile mosquitoes using your phone mic. Free, no install, works in any browser. Join the global citizen-science surveillance network.">
+  <meta property="og:description" content="Hear mosquitoes with your phone mic: wingbeat detection on the device, free, no install, works in any browser.">
   <meta property="og:image" content="https://uriiger-sketch.github.io/mosquito/preview.png">
   <meta property="og:url" content="https://uriiger-sketch.github.io/mosquito/">
   <meta property="og:locale" content="en_US">
@@ -26,7 +26,7 @@
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="MosquitoNet — Free Mosquito Detector for Your Phone">
-  <meta name="twitter:description" content="Detects Dengue, Malaria & West Nile mosquitoes with your phone mic. Free, no install needed.">
+  <meta name="twitter:description" content="Hear mosquitoes with your phone mic — wingbeat detection on the device. Free, no install needed.">
   <meta name="twitter:image" content="https://uriiger-sketch.github.io/mosquito/preview.png">
 
   <!-- JSON-LD structured data — Google/Bing/AI search rich results -->
@@ -36,13 +36,13 @@
     "@type": "WebApplication",
     "name": "MosquitoNet",
     "url": "https://uriiger-sketch.github.io/mosquito/",
-    "description": "Free acoustic mosquito surveillance app. Detects 12 species including Aedes aegypti (Dengue/Zika), Anopheles gambiae (Malaria), and Culex quinquefasciatus (West Nile) using your phone's microphone. Crowdsources anonymous detections to a live global map.",
+    "description": "Free acoustic mosquito screening app. Listens for mosquito wingbeats through your phone's microphone and reports when a mosquito is probably present. It shows which catalogued species (malaria, dengue and West Nile vectors among them) the wingbeat is consistent with, labelled unconfirmed: sound alone cannot tell species, genus or sex. Maps documented vector sites and pseudonymous community detections. A screening and awareness tool, not a replacement for traps or professional surveillance.",
     "applicationCategory": "HealthApplication",
     "operatingSystem": "Any (browser-based PWA)",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "featureList": [
-      "Acoustic mosquito species detection via microphone",
-      "12 species including Dengue, Malaria, West Nile vectors",
+      "Acoustic mosquito presence detection via microphone",
+      "Measured wingbeat frequency, compared with malaria, dengue and West Nile vectors (unconfirmed match)",
       "Real-time spectrogram and waveform display",
       "GPS-aware native species filtering",
       "Live global crowdsourced detection map",
@@ -57,7 +57,7 @@
   }
   </script>
 
-  <title>MosquitoNet — Free Mosquito Detector App (Dengue, Malaria, West Nile)</title>
+  <title>MosquitoNet — Free Mosquito Detector for Your Phone</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -532,8 +532,6 @@ code { font-family: var(--font-mono); font-size: 0.875em; background: var(--surf
 .det-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c); }
 .det-head { padding: var(--sp-5) var(--sp-4) var(--sp-3); display: grid; gap: var(--sp-2); }
 .det-name { font-size: var(--fs-h1); font-weight: 620; letter-spacing: -0.015em; line-height: var(--lh-tight); }
-.det-sci { font-size: 1.25rem; color: var(--text-2); line-height: 1.2; }
-.det-sci .genus-note { font-family: var(--font-ui); font-style: normal; font-size: var(--fs-sm); color: var(--text-3); }
 .det-disease { color: var(--text-2); font-size: var(--fs-sm); }
 .det-stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .det-stat { padding: var(--sp-3) var(--sp-4); display: grid; gap: 2px; min-width: 0; }
@@ -549,6 +547,22 @@ code { font-family: var(--font-mono); font-size: 0.875em; background: var(--surf
 .det-todo li { margin: 0; display: grid; grid-template-columns: 1.25rem 1fr; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-1); line-height: 1.45; }
 .det-todo li .icon { color: var(--c); margin-top: 1px; width: 1.125rem; height: 1.125rem; }
 .det-note { font-size: var(--fs-caption); color: var(--text-3); }
+/* Presence first; the species are only what the wingbeat is consistent with. */
+.det-lead { color: var(--text-2); font-size: var(--fs-sm); }
+.det-id { display: grid; gap: var(--sp-2); }
+.det-id-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
+.det-id-head h3 { font-size: var(--fs-over); font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+.badge-unconf { background: var(--warn-soft); color: var(--warn); }
+.det-id-note { font-size: var(--fs-caption); color: var(--text-3); }
+.det-cands { list-style: none; padding: 0; display: grid; gap: var(--sp-1); }
+.det-cands li { margin: 0; display: grid; grid-template-columns: 10px 1fr auto; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-sm); }
+.det-cands .sp-swatch { align-self: center; }
+.det-cands .sci { color: var(--text-1); font-size: 1.0625rem; }
+.det-cands .cand-common { color: var(--text-3); font-size: var(--fs-caption); }
+.det-cands .cand-p { color: var(--text-2); }
+.det-if { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+.det-if .det-disease { flex: 1 1 14rem; }
+.det-if .sci { color: var(--text-1); }
 .det-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .det-actions .btn { flex: 1 1 8rem; }
 
@@ -682,6 +696,7 @@ button.sp-tile:hover { background: var(--surface-3); }
 .lg-dot.ring { background: transparent; border: 2px solid var(--text-1); width: 11px; height: 11px; }
 .lg-dot.dash { background: transparent; border: 1.5px dashed var(--text-2); width: 11px; height: 11px; }
 .lg-sq { width: 11px; height: 11px; border-radius: 2px; background: var(--accent); opacity: 0.8; }
+.lg-sq.presence { background: rgba(241,245,249,0.35); box-shadow: inset 0 0 0 1px #f1f5f9; opacity: 1; }
 .map-status {
   position: absolute; inset: 0; z-index: 600;
   display: grid; place-items: center; padding: var(--sp-6); text-align: center;
@@ -767,6 +782,8 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var
 .evt-name { font-size: var(--fs-sm); font-weight: 580; }
 .evt-meta { font-size: var(--fs-caption); color: var(--text-3); }
 .evt-meta .sci { font-size: 0.9375rem; color: var(--text-2); }
+.evt-id { font-size: var(--fs-caption); color: var(--text-3); }
+.evt-id .sci { font-size: 0.9375rem; color: var(--text-2); }
 .evt-time { font-size: var(--fs-sm); color: var(--text-2); text-align: right; }
 .hist-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .empty {
@@ -899,6 +916,17 @@ legend { padding: 0; }
 .seg input:checked + label { background: var(--accent); color: var(--text-on-accent); }
 .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
 .seg-scale { display: flex; justify-content: space-between; font-size: var(--fs-caption); color: var(--text-3); margin-top: var(--sp-1); }
+.seg.seg-2 { grid-template-columns: repeat(2, 1fr); }
+/* Settings → Advanced (room temperature) */
+.set-adv > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.set-adv > summary::-webkit-details-marker { display: none; }
+.set-adv > summary .chev { color: var(--text-3); transition: transform var(--dur-2) var(--ease-out); }
+.set-adv[open] > summary .chev { transform: rotate(180deg); }
+.set-adv-body { display: grid; gap: var(--sp-2); }
+.set-adv-body legend { margin-bottom: var(--sp-1); }
+.temp-row { display: flex; align-items: center; gap: var(--sp-2); }
+.temp-input { max-width: 8rem; }
+.temp-unit { color: var(--text-2); font-weight: 600; }
 
 /* Onboarding */
 .onb { width: min(100% - 2rem, 34rem); }
@@ -966,6 +994,7 @@ legend { padding: 0; }
 .dt-ico { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
 .dt-title { font-weight: 650; font-size: var(--fs-sm); }
 .dt-sub { font-size: var(--fs-caption); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dt-cand { white-space: normal; }   /* never cut off "unconfirmed" */
 .dt-actions { display: flex; align-items: center; }
 .dt-actions .btn { min-height: 40px; padding: 0 var(--sp-3); }
 
@@ -1002,6 +1031,69 @@ legend { padding: 0; }
 }
 @media (min-width: 900px) { .dim-veil span { bottom: calc(var(--sp-8) + var(--safe-b)); } }
 .dim-veil.on { opacity: 1; visibility: visible; transition: opacity 1.2s var(--ease-in-out), visibility 0s; }
+
+/* ── Proximity: placement guide, listening conditions, station mode ─────── */
+.hero-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--sp-5); }
+.hero-links .link-btn { gap: var(--sp-2); font-size: var(--fs-sm); text-decoration: none; }
+.hero-links .link-btn span { text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+.place-fig { width: 100%; height: auto; max-height: 11rem; border-radius: var(--r-md); background: var(--surface-2); }
+.place-fig .pf-line  { fill: none; stroke: var(--text-3); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.place-fig .pf-fill  { fill: var(--surface-4); stroke: var(--text-3); stroke-width: 1.5; }
+.place-fig .pf-range { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.place-fig .pf-phone { fill: var(--accent); }
+.place-fig .pf-no    { stroke: var(--warn); stroke-width: 2.2; stroke-linecap: round; }
+.place-fig text { font: 600 11px var(--font-ui); fill: var(--text-2); }
+.place-fig .pf-acc { fill: var(--accent); }
+.place-list { list-style: none; padding: 0; display: grid; gap: var(--sp-3); }
+.place-list li { margin: 0; display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--sp-3); align-items: start; color: var(--text-1); line-height: 1.45; }
+.place-list .icon { color: var(--accent); margin-top: 1px; }
+.place-range { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-2); line-height: 1.5; }
+.room .readout-val { font-size: 1.125rem; text-wrap: balance; }
+
+/* Station mode: full screen, black (OLED pixels off), nothing moves. Text is
+   never below 4.5:1 on black, dimmed or not (#6f7c82 ≈ 4.9:1). */
+dialog.station {
+  width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0;
+  border: 0; border-radius: 0; box-shadow: none; background: #000; color: var(--text-2);
+}
+dialog.station::backdrop { background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Under it, nothing is painted or animated (the dial's rings would keep the GPU busy all night). */
+body:has(> dialog.station[open]) .app { visibility: hidden; }
+body:has(> dialog.station[open]) .app * { animation-play-state: paused; }
+.st-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto;
+           padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+.st-view { width: 100%; max-width: 32rem; margin: 0 auto; display: flex; flex-direction: column; }
+.st-view[hidden] { display: none; }
+.st-setup .dlg-body, .st-sum .dlg-body { overflow: visible; }
+.st-setup .dlg-foot, .st-sum .dlg-foot { border-top-color: rgba(196, 226, 232, 0.12); }
+.st-wl-note { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-1); color: var(--text-1); line-height: 1.5; }
+.st-wl-note[data-ok="false"] { box-shadow: inset 3px 0 0 var(--warn); }
+.st-lure > summary { min-height: 48px; }
+.st-toggle { min-height: 48px; cursor: pointer; }
+.st-lure .acc-body { padding: 0 var(--sp-4) var(--sp-4); }
+.st-run { flex: 1; justify-content: center; align-items: center; text-align: center; gap: var(--sp-2); padding: var(--sp-8) var(--sp-5); }
+.st-view:focus { outline: none; }
+.st-over { font-size: var(--fs-over); font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: #8b989e; }
+.st-count { font-size: clamp(4.5rem, 24vw, 8rem); font-weight: 600; line-height: 1; letter-spacing: -0.04em; color: #b4c0c4; font-variant-numeric: tabular-nums; }
+.st-count-l { font-size: var(--fs-body); color: #8b989e; margin-top: calc(-1 * var(--sp-1)); }
+.st-time { font-size: 1.75rem; font-weight: 550; color: #a3afb3; margin-top: var(--sp-6); font-variant-numeric: tabular-nums; }
+.st-line { font-size: var(--fs-sm); color: #8b989e; max-width: 24rem; line-height: 1.45; }
+.st-line[data-tone="warn"] { color: #d9a24f; }
+.st-end { margin-top: var(--sp-8); min-width: 12rem; background: transparent; color: #a3afb3; border-color: #3a464b; }
+.st-end:hover { background: #10181b; color: #c9d3d6; }
+dialog.station.dim .st-over, dialog.station.dim .st-count, dialog.station.dim .st-count-l,
+dialog.station.dim .st-time, dialog.station.dim .st-line, dialog.station.dim .st-end { color: #6f7c82; }
+dialog.station.dim .st-end { border-color: #1c2427; }
+.st-run > *, .st-end { transition: color 1.2s var(--ease-in-out), border-color 1.2s var(--ease-in-out); }
+.st-hours { list-style: none; padding: 0; display: grid; gap: var(--sp-1); }
+.st-hours li { margin: 0; display: grid; grid-template-columns: 4.5rem 1fr 2rem; gap: var(--sp-3); align-items: center; font-size: var(--fs-sm); color: var(--text-1); }
+.st-hours .bar { height: 8px; border-radius: var(--r-full); background: var(--surface-3); overflow: hidden; }
+.st-hours .bar i { display: block; height: 100%; width: var(--w, 0%); background: var(--accent); border-radius: inherit; }
+.st-hours .n { text-align: right; }
+.st-times { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); color: var(--text-1); }
+.st-times li { margin: 0; }
+.st-sum h3 { font-size: var(--fs-over); font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+@media (forced-colors: active) { .st-hours .bar i { forced-color-adjust: none; background: Highlight; } }
 
 /* ── Responsive ────────────────────────────────────────────────────────── */
 @media (max-width: 374px) {
@@ -1203,36 +1295,47 @@ legend { padding: 0; }
                   <span class="live-dot" id="live-dot" hidden></span>
                   <span id="live-text">Audio is analysed on this device only</span>
                 </p>
+                <div class="hero-links">
+                  <button class="link-btn" id="btn-place" aria-haspopup="dialog" aria-controls="dlg-place"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ruler"/></svg><span>Placement guide</span></button>
+                  <button class="link-btn" id="btn-station" aria-haspopup="dialog" aria-controls="dlg-station"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-moon"/></svg><span>Station mode</span></button>
+                </div>
               </div>
-              <p class="hero-tip" id="hero-tip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bed"/></svg>Lay the phone flat, <span style="white-space:nowrap">20–40 cm</span> from the sleeper’s head.</p>
+              <p class="hero-tip" id="hero-tip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bed"/></svg>Screen up, within about <span style="white-space:nowrap">30 cm</span> of the sleeper’s head.</p>
             </section>
 
             <!-- Detection detail -->
             <section class="card det-card" id="det-card" hidden aria-labelledby="det-name">
               <div class="det-head">
                 <div class="chip-row" style="justify-content:flex-start">
-                  <span class="badge badge-risk risk-critical" id="det-risk">Critical risk</span>
                   <span class="badge" id="det-when">Now</span>
                 </div>
-                <h2 class="det-name" id="det-name">—</h2>
-                <p class="det-sci"><span class="sci" id="det-sci"></span> <span class="genus-note" id="det-genus"></span></p>
-                <p class="det-disease" id="det-disease"></p>
+                <h2 class="det-name" id="det-name">Mosquito detected</h2>
+                <p class="det-lead" id="det-lead"></p>
               </div>
               <div class="det-stats">
                 <div class="det-stat"><span class="overline">Mosquito</span><span class="det-stat-val num" id="det-conf">—</span><span class="det-stat-sub" id="det-conf-sub">probability</span></div>
-                <div class="det-stat"><span class="overline">Wingbeat</span><span class="det-stat-val num" id="det-f0">—</span><span class="det-stat-sub num" id="det-f0-sub"></span></div>
+                <div class="det-stat"><span class="overline">Wingbeat</span><span class="det-stat-val num" id="det-f0">—</span><span class="det-stat-sub" id="det-f0-sub">measured</span></div>
                 <div class="det-stat"><span class="overline">Distance</span><span class="det-stat-val" id="det-range">—</span><span class="det-stat-sub" id="det-range-sub"></span></div>
               </div>
               <div class="det-body">
+                <section class="det-id" aria-labelledby="det-id-h" aria-describedby="det-id-note">
+                  <div class="det-id-head"><h3 id="det-id-h">Consistent with</h3><span class="badge badge-unconf" id="det-unconf">Unconfirmed</span></div>
+                  <p class="det-id-note" id="det-id-note">Sound alone can’t confirm the species: wingbeat pitch shifts with temperature, sex and the individual, and species overlap.</p>
+                  <ul class="det-cands" id="det-cands"></ul>
+                  <p class="det-alts" id="det-alts" hidden></p>
+                </section>
                 <div class="tone" aria-hidden="true">
                   <div class="tone-track" id="tone-track"><div class="tone-marker" id="tone-marker"></div></div>
                   <div class="tone-scale num"><span style="left:0">250</span><span style="left:25%">400</span><span style="left:50%">550</span><span style="left:75%">700</span><span style="left:100%">850 Hz</span></div>
                   <div class="tone-legend" id="tone-legend"></div>
                 </div>
-                <p class="det-alts" id="det-alts" hidden></p>
+                <div class="det-if" id="det-if">
+                  <p class="det-disease" id="det-disease"></p>
+                  <span class="badge badge-risk risk-medium" id="det-risk" hidden></span>
+                </div>
                 <p class="det-alts num" id="det-diag" hidden></p>
                 <div class="det-todo"><h3>What to do</h3><ul id="det-todo"></ul></div>
-                <p class="det-note">Acoustic identification is an estimate, not a diagnosis.</p>
+                <p class="det-note">MosquitoNet is a screening tool: it hears that a mosquito is probably there, but it can’t identify one. Only a caught specimen, checked by a trained eye, can confirm the species.</p>
                 <div class="det-actions">
                   <button class="btn btn-primary" id="det-share"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
                   <button class="btn btn-secondary" id="det-dismiss">Dismiss</button>
@@ -1243,7 +1346,7 @@ legend { padding: 0; }
             <!-- Readouts -->
             <div class="readouts">
               <section class="card readout readout-wide room" id="ro-room" data-room="idle" aria-labelledby="ro-room-h">
-                <div class="readout-row"><h3 class="overline" id="ro-room-h">Room noise</h3><span class="readout-sub num" id="ro-room-db">—</span></div>
+                <div class="readout-row"><h3 class="overline" id="ro-room-h">Listening conditions</h3><span class="readout-sub num" id="ro-room-db">—</span></div>
                 <div class="readout-val" id="ro-room-val">Not measured</div>
                 <div class="meter" aria-hidden="true"><div class="meter-fill" id="ro-room-meter"></div></div>
                 <div class="readout-sub" id="ro-room-sub">Measured while listening</div>
@@ -1360,7 +1463,7 @@ legend { padding: 0; }
             <g transform="translate(42 42) scale(1.5)" stroke="#a8b6ba"><circle cx="7" cy="7.6" r="1.6"/><path d="M5.9 6.5 3 3.6"/><ellipse cx="10.2" cy="10.4" rx="2.3" ry="1.8" transform="rotate(38 10.2 10.4)"/><path d="M11.9 11.9l7.8 7.4M11.8 9.2c1.6-2.9 4.3-4.8 7.6-4.9-.2 2.6-2.9 5-7 5.9M8.8 11.9 6 15.8l-1.8 4.6M10.4 12.6l-.4 4.6-1.2 4.4M12 12.4l2.2 3.7.4 4.6"/></g>
           </svg>
           <h2>No detections yet</h2>
-          <p>Each confirmed mosquito is logged here with time, species, confidence and wingbeat — so you can see when they come, and export the record for a health worker or researcher.</p>
+          <p>Each mosquito detection is logged here with time, confidence, the measured wingbeat and the species it is consistent with (unconfirmed) — so you can see when they come, and export the record for a health worker or researcher.</p>
           <button class="btn btn-primary" data-goto="listen"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Start listening</button>
         </div>
 
@@ -1400,11 +1503,27 @@ legend { padding: 0; }
         <section class="card about-hero">
           <span class="overline">About MosquitoNet</span>
           <h1>Hear the mosquito<br><span class="sci">before it bites.</span></h1>
-          <p>MosquitoNet listens for mosquito wingbeats, names the likely species on your phone, and adds confirmed finds — anonymously — to a global map of disease vectors.</p>
+          <p>MosquitoNet listens for mosquito wingbeats on your phone and tells you when a mosquito is probably in the room. It is a screening and awareness tool: it shows which species the wingbeat is consistent with, but sound alone can’t tell the species, or even the genus, so it names neither.</p>
           <div><button class="btn btn-secondary" id="btn-share-app"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share MosquitoNet</button></div>
         </section>
 
         <div class="card" style="margin-top:var(--sp-4)">
+          <details class="acc" id="about-limits" open>
+            <summary>
+              <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></span>
+              <h2 class="acc-title">What sound can and cannot tell you</h2>
+              <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </summary>
+            <div class="acc-body">
+              <ul>
+                <li><strong>Whether a mosquito is nearby — in good conditions.</strong> Presence detection works best with the mosquito close to the phone in a quiet room. Further away, or with a fan, music, TV or traffic, it can miss one or raise a false alarm, and some other small insects sound alike.</li>
+                <li><strong>Which species or genus, or male or female — no.</strong> Wingbeat pitch changes with temperature, varies between individuals and between colonies, differs between males and females, and shifts with physiological state (age, feeding, time of day). The species overlap: a male <em>Culex</em> can sound just like a female <em>Aedes</em>. Tested on recordings from other labs, the best match by pitch was right no more often than chance, for the species and for the genus. So the app names neither: species are only shown as “consistent with”, marked unconfirmed.</li>
+                <li><strong>A screening and awareness tool.</strong> It does not replace traps, specimen identification or professional mosquito surveillance. If a detection matters — a possible new or invasive species, or a disease risk — contact your local health or vector-control service.</li>
+              </ul>
+              <p>How well it works on real recordings, including where it fails: <a href="https://github.com/uriiger-sketch/mosquito/blob/main/docs/REAL_DATA.md" target="_blank" rel="noopener">measured performance (docs/REAL_DATA.md)</a>.</p>
+            </div>
+          </details>
+
           <details class="acc" id="about-detection">
             <summary>
               <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg></span>
@@ -1412,9 +1531,10 @@ legend { padding: 0; }
               <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
             </summary>
             <div class="acc-body">
-              <p>Each species beats its wings at its own pitch — about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for steady tones with exactly that pattern and rejects voices, fans and motors. A tone counts as a detection from 50% confidence; finds with at least 70% are shared with the map.</p>
-              <div class="sp-table-wrap"><table class="sp-table" id="species-table"><caption class="sr-only">Species MosquitoNet can recognise</caption></table></div>
-              <p>Wingbeat data: <a href="https://zenodo.org/record/4904800" target="_blank" rel="noopener">HumBugDB</a> and the <a href="https://doi.org/10.7554/eLife.27854" target="_blank" rel="noopener">Abuzz dataset</a>.</p>
+              <p>Mosquitoes beat their wings at about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for tones with exactly that pattern that drift like a flying insect, and rejects voices, fans and motors. From 50% confidence a tone is shown as a <strong>possible mosquito</strong>; from 70% as <strong>mosquito detected</strong>. Confident finds are shared with the map as “a mosquito was heard here”, with its wingbeat — and, as this version names no species, without any species.</p>
+              <p>It then compares the measured wingbeat with the typical wingbeat of each species below and shows which ones it is consistent with. These ranges overlap and shift with temperature, so that comparison is a hint, never an identification. Tested on recordings from labs it had not seen, the best match was right no more often than chance — for the genus as well as the species — so the app names neither.</p>
+              <div class="sp-table-wrap"><table class="sp-table" id="species-table"><caption class="sr-only">Species in MosquitoNet’s catalogue and their typical wingbeat</caption></table></div>
+              <p>Wingbeat: the typical female wingbeat at 26&nbsp;°C, and below it the range of about two in three females. Measured on public lab recordings (<a href="https://zenodo.org/record/4904800" target="_blank" rel="noopener">HumBugDB</a>, the <a href="https://doi.org/10.7554/eLife.27854" target="_blank" rel="noopener">Abuzz dataset</a> and the BioDCASE 2026 mosquito set); * marks species with no public recordings yet, whose values come from the literature. <a href="https://github.com/uriiger-sketch/mosquito/blob/main/docs/CATALOGUE.md" target="_blank" rel="noopener">Method and results (docs/CATALOGUE.md)</a>.</p>
             </div>
           </details>
 
@@ -1426,10 +1546,12 @@ legend { padding: 0; }
             </summary>
             <div class="acc-body">
               <ul>
-                <li><strong>Close to the sleeper</strong> — phone flat, 20–40 cm from the head.</li>
-                <li><strong>Quiet room</strong> — fans, air-conditioning, TV and music off.</li>
+                <li><strong>Close to the sleeper</strong> — screen up, within about 30 cm of the head: on the edge of the pillow or the mattress, not on a bedside table a metre away. Mosquitoes come to the sleeper, and the closer they come to the phone, the louder their wingbeat.</li>
+                <li><strong>How far it hears</strong> — in a quiet room, a mosquito within about 30 cm of the phone. That is an estimate from models, not yet measured on real phones: depending on the mosquito, the phone and the room it could be anywhere from about 10 cm to 1 m. At 1 m it is expected to miss most mosquitoes.</li>
+                <li><strong>Quiet room</strong> — fans, air-conditioning, TV and music off. The Listening conditions card on the Listen screen says when the room is too noisy to hear a mosquito at 30 cm.</li>
                 <li><strong>Microphone uncovered</strong> — remove a case that covers it.</li>
                 <li><strong>Right time</strong> — night for <em>Anopheles</em> and <em>Culex</em>, daytime for <em>Aedes</em>.</li>
+                <li><strong>Station mode</strong> — for leaving the phone in place overnight: a dark screen that stays on where the browser allows it, a count of detections, and an optional summary at the end. It listens, saves to History and shares exactly as normal listening does; nothing new leaves the phone.</li>
               </ul>
             </div>
           </details>
@@ -1441,7 +1563,7 @@ legend { padding: 0; }
               <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
             </summary>
             <div class="acc-body">
-              <p>Each circle is one documented site where the vector is present; ringed circles are invasive first detections, dashed circles are populations that are not established. Squares are community hotspots.</p>
+              <p>Each circle is one documented site where the vector is present; ringed circles are invasive first detections, dashed circles are populations that are not established. Light squares show where MosquitoNet users heard mosquitoes — any mosquito, no species claimed — darker where more were heard; each is about 5 km across, placed by the shifted, rounded locations shared with the detections. Coloured squares are species hotspots, from versions that name species: places with many detections consistent with one species — unconfirmed.</p>
               <p>Sources: WHO World Malaria Report 2025, Sinka et al. 2012, PAHO, CDC ArboNET, ECDC and Kraemer et al. 2015 — checked against a land mask and de-duplicated.</p>
             </div>
           </details>
@@ -1455,8 +1577,10 @@ legend { padding: 0; }
             <div class="acc-body">
               <ul>
                 <li><strong>No audio is stored or sent.</strong> Sound is analysed in real time and discarded.</li>
-                <li><strong>Shared:</strong> confirmed detections, with the location rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km; small noise-added updates to the detector's model (20 numbers, never audio); and, while the app is open, a heartbeat (no location).</li>
-                <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash. The public map and log never show it; the service's operator can see the stored detections and the locations shared with them.</li>
+                <li><strong>Shared:</strong> confident detections (70% or more), at most one per minute, only with a location: “a mosquito was heard here”, with its wingbeat frequency, confidence, signal strength and near/far estimate, and the app version — no species, genus or disease, as this version names none (a version that names a species shares it too). The location is rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km. Whether a detection is shared, and everything it publishes, depends only on the sound, that coarse location and your own settings (sensitivity, species) — never your exact position or a temperature you enter. Also shared: while the app is open, a heartbeat (no location). Model updates are paused: the shared model would learn from the genus the app names, and this version names none.</li>
+                <li><strong>Published:</strong> the public map and log show a detection only once the hour it reached the server in has ended, with its time to the hour, the app version without its build number, a pseudonym of its own (not one per phone), and its location shifted again and rounded to a ~5 km square. A square appears on the map only while at least 3 phones on 3 different networks have heard mosquitoes there within 30 days, and a detection shows its location only if its square was on the map when the detection was published: phones joining later never reveal where earlier detections were. Your own detections are always on your own map.</li>
+                <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never decides whether a detection is shared or changes what it says on the public map. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
+                <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash, with a keyed tag of your network (never the address itself, never published) that counts how many networks heard mosquitoes in a square, and only for 30 days: after that a stored detection keeps no device hash or network tag, its time only to the hour and its location only as published. The public map and log never show it; until then the service's operator can see the stored detections and the locations shared with them.</li>
                 <li><strong>Your history stays in this browser.</strong></li>
               </ul>
             </div>
@@ -1579,20 +1703,20 @@ legend { padding: 0; }
     <div class="onb-hero">
       <img src="icon.svg" alt="" width="56" height="56">
       <h2 id="onb-title">Hear the mosquito<br><span class="sci">before it bites.</span></h2>
-      <p>MosquitoNet listens for the wingbeat tones of disease-carrying mosquitoes and tells you which species is in the room.</p>
+      <p>MosquitoNet listens for the wingbeat tone of mosquitoes and tells you when one is probably in the room.</p>
     </div>
     <ul class="onb-steps">
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
-        <div><h3>It listens for wingbeats</h3><p>Each species hums at its own pitch. The detector picks out that tone and names the likely species — malaria, dengue or West Nile carriers among them.</p></div>
+        <div><h3>It listens for wingbeats</h3><p>Mosquitoes hum at a pitch of their own. The detector picks out that tone and ignores voices, fans and motors. It also shows which species the tone is consistent with — a hint only: sound alone can’t tell the species, or even the genus.</p></div>
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
-        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. Confirmed detections are shared anonymously, with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
+        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. A confident detection is shared pseudonymously as “a mosquito was heard here” — no species, as this version names none — with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
-        <div><h3>Place it by the bed</h3><p>Lay the phone flat, 20–40 cm from the sleeper’s head, and switch off fans. The screen dims itself while it listens.</p></div>
+        <div><h3>Place it by the bed</h3><p>Lay the phone screen up, within about 30 cm of the sleeper’s head, and switch off fans. It hears a mosquito only close by. The screen dims itself while it listens.</p></div>
       </li>
     </ul>
   </div>
@@ -1600,6 +1724,112 @@ legend { padding: 0; }
     <button class="btn btn-primary btn-lg btn-block" id="onb-start"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Allow microphone &amp; start</button>
     <button class="btn btn-ghost btn-block" id="onb-later">Explore first</button>
     <p class="onb-fine">You’ll also be asked for location, used only to pick the species found in your region. It’s optional.</p>
+  </div>
+</dialog>
+
+<!-- Placement guide: at the first listen, and from the Listen screen. The
+     range wording and its sources: PLACE_RANGE in the script. -->
+<dialog class="sheet" id="dlg-place" aria-labelledby="place-title" aria-describedby="place-range">
+  <div class="sheet-grab" aria-hidden="true"></div>
+  <div class="dlg-head">
+    <h2 id="place-title">Put the phone close</h2>
+    <button class="icon-btn" data-close aria-label="Close the placement guide"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="dlg-body">
+    <svg class="place-fig" viewBox="0 0 320 160" role="img" aria-labelledby="place-fig-t">
+      <title id="place-fig-t">Seen from above: the phone lies screen up on the bed within 30 cm of the sleeper’s head — not on a bedside table a metre away, and away from a fan.</title>
+      <text class="pf-acc" x="58" y="16" text-anchor="middle">within 30 cm</text>
+      <rect class="pf-fill" x="18" y="28" width="6" height="114" rx="3"/>
+      <rect class="pf-line" x="24" y="24" width="182" height="122" rx="10"/>
+      <rect class="pf-line" x="92" y="32" width="106" height="106" rx="8"/>
+      <path class="pf-line" d="M92 56h106"/>
+      <rect class="pf-line" x="32" y="46" width="40" height="78" rx="12"/>
+      <circle class="pf-range" cx="56" cy="85" r="48"/>
+      <circle class="pf-fill" cx="56" cy="85" r="14"/>
+      <rect class="pf-phone" x="76" y="96" width="12" height="22" rx="3"/>
+      <rect class="pf-line" x="222" y="24" width="40" height="40" rx="4"/>
+      <rect class="pf-fill" x="236" y="33" width="12" height="22" rx="3"/>
+      <path class="pf-no" d="M229 30l26 30M255 30l-26 30"/>
+      <text x="242" y="80" text-anchor="middle">1 m: too far</text>
+      <use class="pf-line" href="#i-fan" x="226" y="96" width="32" height="32"/>
+      <path class="pf-no" d="M226 96l32 32M258 96l-32 32"/>
+      <text x="242" y="146" text-anchor="middle">fans off</text>
+    </svg>
+    <ul class="place-list">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg><span><strong>Within about 30 cm of where you sleep</strong> — the edge of the pillow or mattress, not the bedside table.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span><strong>Screen up, microphone uncovered</strong> — no case, blanket or pillow over the phone’s bottom edge, where the microphone usually is.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-fan"/></svg><span><strong>Away from fans and air-conditioning</strong>, with TV and music off.</span></li>
+    </ul>
+    <p class="place-range" id="place-range">In a quiet room it hears a mosquito within about 30&nbsp;cm. That is an estimate, not yet measured on real phones: anywhere from about 10&nbsp;cm to 1&nbsp;m, depending on the mosquito, the phone and the room. At 1&nbsp;m it is expected to miss most.</p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn btn-primary" id="place-ok"><svg class="icon" aria-hidden="true"><use id="place-ok-ico" href="#i-check"/></svg><span id="place-ok-label">Got it</span></button>
+  </div>
+</dialog>
+
+<!-- Station mode: the phone left in place overnight. One full-screen dialog,
+     three views: setup → running (dark, minimal) → optional summary. -->
+<dialog class="station" id="dlg-station" aria-labelledby="st-title">
+  <div class="st-wrap">
+    <section class="st-view st-setup" id="st-setup" aria-labelledby="st-title">
+      <div class="dlg-head">
+        <h2 id="st-title">Station mode</h2>
+        <button class="icon-btn" data-close aria-label="Close station mode"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p>Leave the phone in place overnight. The screen goes dark and shows only a count of detections; each one is saved in History as usual.</p>
+        <ul class="place-list">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg><span><strong>Within about 30 cm of the sleeper’s head</strong>, screen up, microphone uncovered.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-fan"/></svg><span><strong>Away from fans, air-conditioning and TV.</strong></span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span><strong>On its charger.</strong> The screen stays on all night. How much battery that uses has not been measured on phones; the dark screen and the paused spectrogram keep it down.</span></li>
+        </ul>
+        <p class="st-wl-note" id="st-wl-setup" data-ok="true">This browser can keep the screen on.</p>
+        <details class="plat st-lure" id="st-lure">
+          <summary>Attract mosquitoes to the phone (untested)<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <div class="acc-body">
+            <p>Mosquitoes find people by their breath (carbon dioxide), warmth and smell.</p>
+            <ul>
+              <li><strong>A person sleeping nearby is the best lure.</strong> Put the phone within about 30 cm of their head.</li>
+              <li><strong>No one in the room?</strong> A spoon of yeast and some sugar stirred into lukewarm water gives off carbon dioxide for a day or two; mosquito traps use lures like it. It is far weaker than a person’s breath. Put it in a stable cup about 10 cm from the phone.</li>
+            </ul>
+            <p><strong>Untested:</strong> whether a lure brings mosquitoes close enough for this app to hear them has not been measured.</p>
+            <p><strong>Safety:</strong> no flames, candles, dry ice, heaters or hot water. Keep liquids away from the phone and the charger, and lures out of reach of children and pets.</p>
+          </div>
+        </details>
+        <label class="setting-row st-toggle">
+          <span class="setting-label">Show a summary when I end</span>
+          <input class="switch" type="checkbox" role="switch" id="st-sum-on" checked>
+        </label>
+        <p class="setting-help">Nothing new leaves the phone: station mode listens, saves and shares detections exactly as normal listening does (About → Privacy).</p>
+      </div>
+      <div class="dlg-foot">
+        <button class="btn btn-secondary" data-close>Cancel</button>
+        <button class="btn btn-primary" id="st-go"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>Start station</button>
+      </div>
+    </section>
+
+    <section class="st-view st-run" id="st-run" tabindex="-1" aria-labelledby="st-run-h" hidden>
+      <h2 class="st-over" id="st-run-h">Station · listening</h2>
+      <p class="st-count" id="st-count">0</p>
+      <p class="st-count-l" id="st-count-l">detections</p>
+      <p class="st-time" id="st-time">00:00</p>
+      <p class="st-line" id="st-since"></p>
+      <p class="st-line" id="st-last">Nothing heard yet</p>
+      <p class="st-line" id="st-cond"></p>
+      <p class="st-line" id="st-wl"></p>
+      <p class="st-line" id="st-gap" hidden></p>
+      <button class="btn st-end" id="st-end"><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>End station</button>
+      <p class="sr-only" id="st-live" aria-live="polite" aria-atomic="true"></p>
+    </section>
+
+    <section class="st-view st-sum" id="st-sum" tabindex="-1" aria-labelledby="st-sum-h" hidden>
+      <div class="dlg-head"><h2 id="st-sum-h">Station summary</h2></div>
+      <div class="dlg-body" id="st-sum-body"></div>
+      <div class="dlg-foot">
+        <button class="btn btn-secondary" id="st-history">Open History</button>
+        <button class="btn btn-primary" data-close>Done</button>
+      </div>
+    </section>
   </div>
 </dialog>
 
@@ -1624,23 +1854,23 @@ legend { padding: 0; }
       <p class="setting-help" id="sens-hint">Balanced — recommended for most bedrooms.</p>
     </fieldset>
     <div class="setting">
-      <div class="setting-row">
-        <label class="setting-label" for="set-dim">Dim screen while listening</label>
+      <label class="setting-row st-toggle">
+        <span class="setting-label">Dim screen while listening</span>
         <input class="switch" type="checkbox" role="switch" id="set-dim" checked>
-      </div>
-      <p class="setting-help">Darkens after 30 seconds. Tap once to wake it.</p>
+      </label>
+      <p class="setting-help">Darkens after 30 seconds, in station mode too. Tap once to wake it.</p>
     </div>
     <div class="setting">
-      <div class="setting-row">
-        <label class="setting-label" for="set-bands">Species bands on spectrogram</label>
+      <label class="setting-row st-toggle">
+        <span class="setting-label">Species bands on spectrogram</span>
         <input class="switch" type="checkbox" role="switch" id="set-bands" checked>
-      </div>
+      </label>
     </div>
     <div class="setting">
-      <div class="setting-row">
-        <label class="setting-label" for="set-diag">Show diagnostics</label>
+      <label class="setting-row st-toggle">
+        <span class="setting-label">Show diagnostics</span>
         <input class="switch" type="checkbox" role="switch" id="set-diag">
-      </div>
+      </label>
       <p class="setting-help">Raw detector gates and levels on the species tiles.</p>
     </div>
     <div class="setting">
@@ -1648,6 +1878,23 @@ legend { padding: 0; }
       <p class="setting-help"><span id="set-species-count">12 of 12</span> species monitored. Tap a species on the Listen screen to switch it.</p>
       <div><button class="btn btn-secondary" id="btn-replay-onb">Show the introduction again</button></div>
     </div>
+    <details class="setting set-adv" id="set-advanced">
+      <summary><span class="setting-label">Advanced</span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+      <fieldset class="set-adv-body">
+        <legend class="setting-label">Room temperature</legend>
+        <div class="seg seg-2" id="temp-seg">
+          <input type="radio" name="temp-mode" id="temp-auto" value="auto" checked><label for="temp-auto">Auto</label>
+          <input type="radio" name="temp-mode" id="temp-manual" value="manual"><label for="temp-manual">Set</label>
+        </div>
+        <div class="temp-row" id="temp-manual-row" hidden>
+          <label class="sr-only" for="set-temp-c">Room temperature in degrees Celsius</label>
+          <input class="pw-input temp-input" type="number" id="set-temp-c" min="10" max="40" step="0.5" inputmode="decimal" aria-describedby="set-temp-error set-temp-help">
+          <span class="temp-unit" aria-hidden="true">°C</span>
+        </div>
+        <p class="pw-error" id="set-temp-error" role="alert" hidden>Enter a room temperature from 10 to 40 °C.</p>
+        <p class="setting-help" id="set-temp-help">Auto estimates the room at night from this month’s climate at the coarse location your detections share, never your exact position. A reading you enter is shared to 0.5&nbsp;°C with the service’s operator only and never changes the species shown on the public map.</p>
+      </fieldset>
+    </details>
   </div>
 </dialog>
 
@@ -1700,7 +1947,7 @@ legend { padding: 0; }
     <button class="icon-btn" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div class="dlg-body">
-    <p id="geo-desc">Location is optional. It lets MosquitoNet focus on the species found in your region and place your anonymous detections on the map (rounded to about 2 km and offset by up to about 1.5 km). Detection works without it.</p>
+    <p id="geo-desc">Location is optional. It lets MosquitoNet focus on the species found in your region and place your pseudonymous detections on the public map (rounded to about 2 km and offset by up to about 1.5 km; a square shows once 3 phones on 3 different networks have heard mosquitoes there). Detection works without it.</p>
     <details class="plat" data-platform="ios">
       <summary>iPhone or iPad<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
       <ol class="steps">
@@ -1765,6 +2012,7 @@ legend { padding: 0; }
   <div style="min-width:0">
     <h2 class="dt-title" id="dt-title">Mosquito detected</h2>
     <p class="dt-sub" id="dt-sub"></p>
+    <p class="dt-sub" id="dt-cand"></p>
   </div>
   <div class="dt-actions">
     <button class="btn btn-ghost" id="dt-view">View</button>
@@ -1789,15 +2037,17 @@ legend { padding: 0; }
 
 <!-- ?v= pins the app code to THIS page version, so no HTTP/memory/SW cache can
      ever pair a new index.html with an old engine. The deploy workflow rewrites
-     it to the commit SHA; keep the three in step when editing by hand. -->
-<script src="js/species.js?v=3.1.0"></script>
-<script src="js/audio-engine.js?v=3.1.0"></script>
-<script src="js/detector.js?v=3.1.0"></script>
+     it to the commit SHA; keep them in step when editing by hand. -->
+<script src="js/species.js?v=3.4.0"></script>
+<script src="js/audio-engine.js?v=3.4.0"></script>
+<script src="js/detector.js?v=3.4.0"></script>
+<script src="js/climate.js?v=3.4.0"></script>
 <script>
 (() => {
 'use strict';
 /* global SPECIES_DB, getNativeSpecies, getLocalDisease, getLocalTaxon, timeOfDayCategory,
-          MosquitoAudioEngine, MosquitoClassifier, L */
+          MosquitoAudioEngine, MosquitoClassifier, L,
+          WINGBEAT_MODEL, ClimateNormals, validRoomTemp, roundRoomTemp, pickRoomTemperature */
 
 // Backend endpoints, tried in order until one answers (see useNextServer). The
 // Pages deploy replaces this list with the repository variable SERVER_URLS when
@@ -1809,7 +2059,7 @@ const SERVER_URLS = ['https://mosquito.charity', 'https://web-production-de7b5.u
 // Set by every Pages deploy (tools/stamp-version.js): the last part of
 // APP_VERSION becomes the deploy's run number, APP_BUILD its commit and date.
 // Bump only major.minor by hand.
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.4.0';
 const APP_BUILD = '';
 
 /* ════════════════════════════════════════════════════════════
@@ -1947,21 +2197,72 @@ function fmtDay(t) {
 }
 // Genus of a detection, tolerant of engines that omit it on species-level results.
 const genusOf = (det) => (det && (det.genus || (det.species && det.species.genus))) || 'Unknown';
+// Where a detection's room temperature came from (Detection.tempSource), or null.
+const TEMP_SOURCES = ['manual', 'climate', 'default'];
+const tempSourceOf = (det) => (det && TEMP_SOURCES.includes(det.tempSource) ? det.tempSource : null);
 const ACTIVITY = {
   night: { icon: 'moon', label: 'Night' },
   dusk:  { icon: 'dusk', label: 'Dusk & dawn' },
   day:   { icon: 'sun',  label: 'Day' },
 };
 
-// Short, sober guidance for the person who just heard a mosquito.
+// ── Presence first, species unconfirmed ─────────────────────────────────────
+// The engine's `confidence` is P(a real flying mosquito); WHICH one is only a
+// posterior from the wingbeat pitch, which shifts with temperature, sex, the
+// individual and its physiological state, while the species' ranges overlap.
+// So every result leads with presence and the measured wingbeat, and shows the
+// species only as "consistent with", marked unconfirmed. Thresholds are
+// CONF_MIN (counted) and CONF_UPLOAD (confident) below.
+const presenceLabel = (conf) => (conf >= CONF_UPLOAD ? 'Mosquito detected' : 'Possible mosquito');
+const presenceColor = (conf) => (conf >= CONF_UPLOAD ? 'var(--risk-critical)' : 'var(--warn)');
+// What sound can't tell, in plain words, at the engine's claims level
+// (taxonLevel; docs/CATALOGUE.md: in held-out tests on other labs' recordings
+// neither the species nor the genus could be told by wingbeat pitch, so this
+// build claims neither). genera: the genera the posterior gives ≥ 5 %.
+function idNoteFor(level, genera, f0) {
+  if (level === 'species') return 'Sound alone can’t confirm the species: wingbeat pitch shifts with temperature, sex and the individual, and species overlap.';
+  if (level === 'genus') return 'Sound alone can’t tell the species: wingbeat pitch shifts with temperature, sex and the individual, and species overlap.';
+  const g = (genera || []).filter(x => typeof x === 'string');
+  if (g.length > 1) {
+    const list = g.length === 2 ? g.join(' and ') : `${g.slice(0, -1).join(', ')} and ${g[g.length - 1]}`;
+    return `Genus uncertain: ${list} mosquitoes all beat${Number.isFinite(f0) ? ` near ${Math.round(f0)} Hz` : ' at this pitch'}. Sound alone can’t tell the species or the genus.`;
+  }
+  return 'Sound alone can’t tell the species or the genus: in tests on recordings from other labs, mosquitoes of different genera beat at the same pitches.';
+}
+// Stored with every History record and exported (CSV/JSON), so no reader of
+// the data can take a species field for a specimen identification.
+const ID_METHOD = 'acoustic_unconfirmed';
+const f0Of = (det) => (Number.isFinite(det && det.f0) ? det.f0 : det ? det.frequency : undefined);
+// The posterior's leading candidates ([{ id, p }], sorted desc by the engine).
+function topCandidates(post, n = 3, min = 0.05) {
+  return (Array.isArray(post) ? post : [])
+    .filter(c => c && SPECIES_BY_ID[c.id] && Number.isFinite(c.p) && c.p >= min).slice(0, n);
+}
+const candsOf = (det) => topCandidates(det && det.posterior).map(c => ({ id: c.id, p: parseFloat(c.p.toFixed(3)) }));
+const aOrAn = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
+// "If this is Aedes aegypti, it can carry …" — disease risk only ever as a
+// conditional on an unconfirmed match. HTML (the name is set in italics).
+function diseaseIfHTML(sp, name, local) {
+  if (!sp) return '';
+  const who = /\bsp\.?$/.test(name) ? `${aOrAn(sp.genus)} <span class="sci">${esc(sp.genus)}</span> mosquito`
+                                    : `<span class="sci">${esc(name)}</span>`;
+  if (sp.id === 'toxorhynchites') return `If this is ${who}, it is harmless: it does not bite people, and its larvae eat other mosquito larvae.`;
+  if (sp.asymptomatic) return `If this is ${who}, it is a nuisance biter, not a known disease carrier.`;
+  const loc = String(local || '');
+  // getLocalDisease: "Present (no active outbreak)", "Potential vector · low current risk"
+  const q = loc.match(/^(?:present\s*\((.*)\)|potential vector\s*·\s*(.*))$/i);
+  if (q) return `If this is ${who}, it can carry ${esc(sp.disease)} — ${esc(q[1] || q[2])} here.`;
+  return `If this is ${who}, it can carry ${esc((loc || sp.disease).replace(/(\w) risk(?= ·)/g, '$1'))}.`;
+}
+
+// Short, sober guidance for the person who just heard a mosquito. Keyed on the
+// best-matching genus, but never relaxed because of it: a harmless best match
+// can't rule out a biting vector.
 function guidanceFor(sp, genus) {
   const g = genus || (sp && sp.genus);
-  if (sp && sp.id === 'toxorhynchites') {
-    return [['check-circle', 'Harmless: this large mosquito does not bite people, and its larvae eat other mosquito larvae.']];
-  }
-  if (sp && (sp.risk === 'NONE' || sp.risk === 'LOW')) {
-    return [['check-circle', 'Not a significant disease carrier in most places — a nuisance biter.'],
-            ['shield', 'A bed net or window screens will still help you sleep undisturbed.']];
+  if (sp && (sp.id === 'toxorhynchites' || sp.risk === 'NONE' || sp.risk === 'LOW')) {
+    return [['shield', 'Use a bed net or window screens anyway — sound alone can’t rule out a disease-carrying mosquito.'],
+            ['droplet', 'Remove standing water near your home, where mosquitoes breed.']];
   }
   if (g === 'Anopheles') {
     return [['shield', 'Sleep under an insecticide-treated bed net tonight — malaria mosquitoes bite late at night.'],
@@ -2341,8 +2642,11 @@ class FederatedLearningClient {
   // Fresh random jitter on every report does NOT protect a home: averaging N
   // reports from the same place shrinks the error by √N (100 finds → ~150 m).
   // Instead each device draws ONE secret offset, uniform over a disc of radius
-  // ~1.5 km, and keeps it; reports carry that constant offset plus a small fresh
-  // jitter, so averaging converges to a point ~1.5 km from home, never the home.
+  // ~1.5 km, and keeps it; reports carry that constant offset and nothing fresh,
+  // so averaging converges to a point ~1.5 km from home, never the home. (A
+  // small fresh jitter per report was dropped in 3.3.x: it protected nothing
+  // the offset does not, and near a public grid line it spread one install's
+  // rows over two public points, which linked them.)
   // The offset lives in this browser's storage, though: when that is wiped
   // (private tabs, Safari's 7-day limit, "clear site data") the next session
   // draws a new one, and averaging many sessions would converge on the home
@@ -2350,8 +2654,10 @@ class FederatedLearningClient {
   // every session starts from the same cell centre, and averaging sessions ends
   // there, not at the home. (The server adds its own per-device offset and
   // grid before publishing — defence in depth.)
+  // Returns the stored offset { dLat, dLng } (no jitter), or null when none can
+  // be kept.
   _locationOffset() {
-    const R_DEG = 0.0135, JIT = 0.002;            // ≈ 1.5 km disc, ± ≈ 110 m jitter
+    const R_DEG = 0.0135;                         // ≈ 1.5 km disc
     if (this._locOff === undefined) {
       const KEY = 'mosquitonet_loc_offset';
       let o = null;
@@ -2369,28 +2675,144 @@ class FederatedLearningClient {
       }
       this._locOff = o;
     }
-    if (!this._locOff) return null;
-    return { dLat: this._locOff.dLat + (Math.random() - 0.5) * JIT,
-             dLng: this._locOff.dLng + (Math.random() - 0.5) * JIT };
+    return this._locOff ? { dLat: this._locOff.dLat, dLng: this._locOff.dLng } : null;
   }
 
   // The grid cell this install reports from, kept beside the offset. It only
   // changes when the fix is clearly (HYST) inside another cell: GPS noise around
   // a home near a grid line would otherwise alternate between two cells, and
   // the midpoint of the two clusters would pin the home to that line.
-  // Call after _locationOffset() (it loads the stored state).
-  _shareCell(lat, lng) {
+  // Call after _locationOffset() (it loads the stored state). `keep`: store a
+  // changed cell — only a report does, so the cell moves exactly when it did
+  // before; a look (keep false) gives the cell that report would store.
+  _shareCell(lat, lng, keep = true) {
     const G = 0.02, HYST = 0.0025;                // ≈ 2.2 km cells, ≈ 280 m hysteresis
     const centre = (v) => (Math.floor(v / G) + 0.5) * G;
     const near = (v, c) => Math.abs(v - c) <= G / 2 + HYST;
     const o = this._locOff, c = o && o.cell;
     if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng) && near(lat, c.lat) && near(lng, c.lng)) return c;
     const cell = { lat: centre(lat), lng: centre(lng) };
-    if (o) {
+    if (o && keep) {
       o.cell = cell;
       try { localStorage.setItem('mosquitonet_loc_offset', JSON.stringify(o)); } catch (e) {}
     }
     return cell;
+  }
+
+  // The point this install shares for a fix: its grid cell's centre moved by
+  // the secret per-device offset. A report sends exactly it (to 4 decimals);
+  // the room-temperature climate estimate and the
+  // identifier's location priors are evaluated AT it, so the species
+  // probabilities a detection publishes depend only on what it shares, never
+  // on the precise fix. null when no location may be shared (no fix, or no
+  // offset can be kept). { lat, lng, k }: k scales a longitude distance.
+  sharedPoint(lat, lng, { keep = false } = {}) {
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const o = this._locationOffset();
+    if (!o) return null;
+    const c = this._shareCell(lat, lng, keep);   // the fixed worldwide grid
+    // Degrees of longitude shrink with cos(lat): scale so the offset disc is
+    // ~1.5 km in every direction, not just north–south.
+    const k = 1 / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
+    return { lat: Math.max(-90, Math.min(90, c.lat + o.dLat)), lng: ((c.lng + o.dLng * k + 540) % 360) - 180, k };
+  }
+
+  // Whether an identification (a Detection, or MosquitoClassifier.identify's
+  // result) names a species: the engine's taxonomic level is 'species'
+  // (MosquitoClassifier.claimLevel, js/detector.js — the claims rule). The one
+  // rule for both the device's result (App.handleDetections: History) and the
+  // public one (publicRow): a genus- or presence-level result is never sent as
+  // a species. Exactly 'species': a missing or unknown level is not a species
+  // claim. With this build's thresholds (none met the held-out target,
+  // docs/CATALOGUE.md) no result is species-level.
+  static speciesLevel(id) {
+    return !!(id && id.species) && id.taxonLevel === 'species';
+  }
+
+  // The level a row is published at: the level of the PUBLIC identification
+  // (_publicIdentification), never the device's. 'species' when it names a
+  // species; otherwise 'presence' — "a mosquito was heard here", with no taxon
+  // at all. (A genus-level public identification is published as presence:
+  // there are no genus rows, and no build claims a genus yet.)
+  static publicLevel(pub) {
+    return FederatedLearningClient.speciesLevel(pub) ? 'species' : 'presence';
+  }
+
+  // The row a confident detection would be published as, decided from shared
+  // data only — the shared point (a look: nothing is stored), the wingbeat f0
+  // and the user's own species toggles; never the precise fix, the native list
+  // at the fix, or a manual temperature — or null when nothing is published:
+  //  • no f0 (the server keys every row on it);
+  //  • a presence row without a shared location: it says only where a
+  //    mosquito was heard, so without a location it says nothing, and the
+  //    species the engine is enabled for — which decide what it reports at
+  //    all — would come from the precise fix (App.priorLocation).
+  // A species row goes with or without a location, as before.
+  // { level, key, pub, shared, f0 }: key is the per-device upload cooldown the
+  // row counts against (App.handleDetections): 'presence' for every presence
+  // row, else the published species.
+  publicRow(det) {
+    if (!det) return null;
+    const app = window._app;
+    const at = app ? [app.deviceLat, app.deviceLng] : [null, null];
+    const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
+    if (!Number.isFinite(f0)) return null;
+    const shared = this.sharedPoint(...at);
+    const pub = this._publicIdentification(det, shared, f0);
+    const level = FederatedLearningClient.publicLevel(pub);
+    if (level === 'presence' && !shared) return null;
+    return { level, key: level === 'species' ? pub.species.id : 'presence', pub, shared, f0 };
+  }
+
+  // The model class a confident detection may train the shared model on, or
+  // -1 for none. The classes are genera (FED_CLASS) and the only label a phone
+  // has is its own best acoustic match, so it is a label only where the claims
+  // rule names at least the genus (taxonLevel 'genus' or 'species':
+  // MosquitoClassifier.claimLevel). This build names neither — on held-out
+  // sites the best match's genus was right no more often than chance
+  // (docs/CATALOGUE.md §5) — so it trains nothing and sends no model update
+  // until a validated label exists; training on chance labels would only
+  // teach the shared model noise.
+  trainingLabel(det) {
+    if (!det || !det.species || (det.taxonLevel !== 'species' && det.taxonLevel !== 'genus')) return -1;
+    return this.classIndex(det.species.id);
+  }
+
+  // The identification a detection is published with (species, genus,
+  // posterior, taxonLevel), from its wingbeat f0 in the PUBLIC context: the
+  // shared point, the time of day there, the enabled species, and the room
+  // temperature unless the user entered it — a manual reading never shapes the
+  // published probabilities (it could be read back from them and link a user's
+  // rows across days). A climate estimate is already a function of the shared
+  // point (App.currentTemperature). With no shared point: no location, no time
+  // of day, and no native-species list (it came from the precise fix,
+  // App.priorLocation) — only the species the user turned off. The engine's own
+  // rules (MosquitoClassifier.identify), so species, genus and posterior agree.
+  _publicIdentification(det, shared, f0) {
+    const app = window._app, clf = app && app.classifier;
+    const manual = det.tempSource === 'manual';
+    let id = null;
+    if (clf && typeof clf.identify === 'function' && typeof clf.context === 'function' && Number.isFinite(f0)) {
+      try {
+        const ctx = clf.context({ temperature: false });
+        if (shared) { ctx.lat = shared.lat; ctx.lng = shared.lng; }
+        else {
+          // Nothing about where, not even the time of day there.
+          ctx.lat = ctx.lng = null; ctx.tod = null;
+          const own = app._userToggles && typeof app._userToggles === 'object' ? app._userToggles : {};
+          ctx.disabled = new Set(Object.keys(own).filter(k => own[k] === false));
+        }
+        if (det.tempSource === 'climate' && Number.isFinite(det.tempC) && Number.isFinite(det.tempSD)) {
+          ctx.tempC = det.tempC; ctx.tempSD = det.tempSD;
+        }
+        id = clf.identify(f0, ctx);
+      } catch (e) { id = null; }
+    }
+    if (id) return { species: id.species, genus: id.genus, posterior: id.posterior, taxonLevel: id.taxonLevel };
+    // No engine to ask (never the case for a real detection): the detection's
+    // own fields, but no posterior that a manual reading shaped.
+    return { species: det.species || null, genus: det.genus || (det.species && det.species.genus),
+             posterior: manual ? undefined : det.posterior, taxonLevel: det.taxonLevel };
   }
 
   // ── Report a confirmed detection ──────────────────────────────────────────
@@ -2399,48 +2821,90 @@ class FederatedLearningClient {
   // network is down or the request fails, the find survives — across page
   // reloads and app restarts — and is retried until the server acknowledges it.
   // Each find carries a client-generated eventId so retries can never double-count.
+  // Returns true when the find was queued.
+  //
+  // The row is published at the level of its PUBLIC identification
+  // (publicRow), whatever the device's own result or temperature source:
+  //  • 'species' (a build that claims species): the species, its name,
+  //    disease and risk, genus and top-3 probabilities, as before;
+  //  • 'presence' (every detection in this build): a mosquito heard here —
+  //    no species, name, disease, risk, asymptomatic flag, genus or posterior.
+  // Both carry the same acoustic fields — confidence, f0, snr, range — which
+  // the engine computes from the sound, the sensitivity and the enabled species
+  // only (js/detector.js: never the posterior, the priors or the temperature),
+  // and the shared point.
   reportDetection(det) {
-    if (!det || !det.species) return;           // genus-only results are not uploaded (server keys on species)
-    const app = window._app;
+    const row = this.publicRow(det);
+    if (!row || !Number.isFinite(det.confidence)) return false;
+    const { level, pub, f0 } = row;
     let lat = null, lng = null;
-    if (app && app.deviceLat !== null && app.deviceLat !== undefined) {
-      const o = this._locationOffset();
-      if (o) {
-        const c = this._shareCell(app.deviceLat, app.deviceLng);   // the fixed worldwide grid
-        // Degrees of longitude shrink with cos(lat): scale so the offset disc is
-        // ~1.5 km in every direction, not just north–south.
-        const k = 1 / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
-        lat = Math.max(-90, Math.min(90, c.lat + o.dLat));
-        lng = ((c.lng + o.dLng * k + 540) % 360) - 180;
-      }
+    // The shared point as it is, to 4 decimals (kept: a report is what moves
+    // the grid cell). No fresh jitter: every report of this install from this
+    // cell carries the same point, so it falls on one public grid point.
+    const app = window._app;
+    const shared = app ? this.sharedPoint(app.deviceLat, app.deviceLng, { keep: true }) : null;
+    if (shared) {
+      lat = parseFloat(shared.lat.toFixed(4));
+      lng = parseFloat(shared.lng.toFixed(4));
     }
     const round = (v, d) => (Number.isFinite(v) ? parseFloat(v.toFixed(d)) : undefined);
-    const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
-    const payload = {
+    // The room temperature the identification assumed, to 0.5 °C (private: the
+    // server never publishes it). The user's own setting and the 26 °C default
+    // go as they are. A CLIMATE estimate was evaluated at the shared point
+    // (App.currentTemperature), so it tells the server nothing about where the
+    // phone is that the shared location does not; none is sent without one.
+    let tempC, tempSource;
+    if ((det.tempSource === 'manual' || det.tempSource === 'default' ||
+         (det.tempSource === 'climate' && shared)) && Number.isFinite(det.tempC)) {
+      tempC = det.tempC; tempSource = det.tempSource;
+    }
+    const head = {
       eventId:      this._makeEventId(),
       deviceId:     this.getAnonymousId(),
-      species:      det.species.id,
-      speciesName:  det.species.name,
-      disease:      det.species.disease,
+    };
+    const acoustic = {
       confidence:   parseFloat(det.confidence.toFixed(3)),
       frequency:    round(Number.isFinite(det.frequency) ? det.frequency : f0, 1),
-      risk:         det.species.risk || 'UNKNOWN',
-      asymptomatic: !!det.species.asymptomatic,
-      ts:           new Date().toISOString(),
-      lat, lng,
+    };
+    const tail = {
       // ── Optional fields (v3). Omitted (undefined → dropped by JSON) when unknown.
       f0:           round(f0, 1),
-      genus:        (typeof (det.genus || det.species.genus) === 'string') ? (det.genus || det.species.genus) : undefined,
-      posterior:    Array.isArray(det.posterior)
-                      ? det.posterior.filter(p => p && typeof p.id === 'string' && Number.isFinite(p.p))
-                                     .slice(0, 3).map(p => ({ id: p.id, p: parseFloat(p.p.toFixed(3)) }))
-                      : undefined,
       range:        (det.range === 'near' || det.range === 'far') ? det.range : undefined,
       snr:          round(det.snr, 1),
       appVersion:   APP_VERSION,
+      level,
+      tempC:        Number.isFinite(tempC) ? Math.round(tempC * 2) / 2 : undefined,
+      tempSource,
     };
+    let payload;
+    if (level === 'species') {
+      const sp = pub.species;
+      payload = {
+        ...head,
+        species:      sp.id,
+        speciesName:  sp.name,
+        disease:      sp.disease,
+        ...acoustic,
+        risk:         sp.risk || 'UNKNOWN',
+        asymptomatic: !!sp.asymptomatic,
+        ts:           new Date().toISOString(),
+        lat, lng,
+        f0:           tail.f0,
+        genus:        (typeof (pub.genus || sp.genus) === 'string') ? (pub.genus || sp.genus) : undefined,
+        posterior:    Array.isArray(pub.posterior)
+                        ? pub.posterior.filter(p => p && typeof p.id === 'string' && Number.isFinite(p.p))
+                                       .slice(0, 3).map(p => ({ id: p.id, p: parseFloat(p.p.toFixed(3)) }))
+                        : undefined,
+        ...tail,
+      };
+    } else {
+      // Presence: nothing about which mosquito — not even what it is
+      // "consistent with".
+      payload = { ...head, ...acoustic, ts: new Date().toISOString(), lat, lng, ...tail };
+    }
     this._enqueueDetection(payload);
     this.flushDetectionQueue();
+    return true;
   }
 
   _makeEventId() {
@@ -2480,19 +2944,43 @@ class FederatedLearningClient {
     this._saveQueue(q);
   }
 
-  // Send queued finds one at a time, in order. Stops on the first failure and
-  // schedules a backoff retry. Safe to call as often as you like — re-entrancy
-  // guarded, and idempotent server-side via eventId.
+  // The row levels a server accepts, from its own answers (/heartbeat,
+  // /federated/stats, /detection: 'levels'), per server URL. A server before
+  // 3.3 lists none and refuses a presence row ("unknown species: 'None'", a
+  // 400 that would drop it): presence rows wait in the queue for a server that
+  // lists 'presence' — the same one rolled forward, or the next endpoint.
+  noteServerLevels(url, data) {
+    if (!url || !data || typeof data !== 'object') return;
+    const lv = Array.isArray(data.levels) ? data.levels.filter(l => typeof l === 'string') : ['species'];
+    (this._levels || (this._levels = {}))[url] = lv;
+  }
+
+  // Whether the current server takes this queued row: a species row always
+  // (every server version does); a presence row only once the server has said
+  // it accepts presence rows.
+  _sendable(payload) {
+    if (!payload || payload.level !== 'presence') return true;
+    const lv = this._levels && this._levels[window.SERVER_URL];
+    return Array.isArray(lv) && lv.includes('presence');
+  }
+
+  // Send queued finds one at a time, in order (skipping rows the server does
+  // not take yet: _sendable). Stops on the first failure and schedules a
+  // backoff retry. Safe to call as often as you like — re-entrancy guarded,
+  // and idempotent server-side via eventId.
   flushDetectionQueue() {
     if (!window.SERVER_URL) return;
     if (this._flushing) return;
     const q = this._loadQueue();
     if (!q.length) { this._flushBackoff = 0; return; }
+    // Nothing this server takes yet: wait for its next answer (a heartbeat
+    // flushes again), keeping every row.
+    const payload = q.find(p => this._sendable(p));
+    if (!payload) return;
     this._flushing = true;
-
-    const payload = q[0];
+    const url = window.SERVER_URL;
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${window.SERVER_URL}/detection`, true);
+    xhr.open('POST', `${url}/detection`, true);
     // text/plain = "simple" CORS request = NO preflight = works on iOS PWA.
     // Flask's get_json(force=True) parses the body regardless of Content-Type.
     xhr.setRequestHeader('Content-Type', 'text/plain');
@@ -2517,12 +3005,23 @@ class FederatedLearningClient {
         const idx = rest.findIndex(p => p.eventId === payload.eventId);
         if (idx >= 0) rest.splice(idx, 1);
         this._saveQueue(rest);
+        if (Array.isArray(data.levels)) this.noteServerLevels(url, data);
         this._applyServerCounters(data);
-        console.log(`[Det→Server] ${payload.species} ${data.duplicate ? 'already stored' : 'stored'}. ` +
+        console.log(`[Det→Server] ${payload.species || payload.level} ${data.duplicate ? 'already stored' : 'stored'}. ` +
                     `Total ever: ${data.total_detections}. Queue: ${rest.length}`);
         this._flushBackoff = 0;
         this._flushing = false;
         if (rest.length) this.flushDetectionQueue();   // drain the rest immediately
+        return;
+      }
+      // A presence row refused as an "unknown species" was refused by a server
+      // before 3.3 (a rollback, or an old endpoint): the row is fine, the
+      // server is old. Keep it, stop sending presence rows there until it
+      // lists 'presence', and back off.
+      if (xhr.status >= 400 && xhr.status < 500 && data && data.received === false &&
+          payload.level === 'presence' && typeof data.reason === 'string' && data.reason.startsWith('unknown species')) {
+        (this._levels || (this._levels = {}))[url] = ['species'];
+        onFail(`server ${xhr.status}: presence rows not accepted yet`);
         return;
       }
       // 4xx = server rejected this payload as invalid → it will NEVER succeed on
@@ -2619,6 +3118,13 @@ class FederatedLearningClient {
    server, this device's own detections, and the user's position.
 ════════════════════════════════════════════════════════════ */
 
+// The "mosquitoes heard" layer's single colour: neutral, unlike any species colour.
+const PRESENCE_COLOR = '#f1f5f9';
+// At most this many presence squares are drawn (the busiest): the server caps
+// its answer too (PRESENCE_PUBLIC_MAX), but an old or hostile one might not,
+// and each square is a map layer.
+const PRESENCE_DRAW_MAX = 2000;
+
 class MapController {
   constructor() {
     this.map          = null;
@@ -2633,10 +3139,17 @@ class MapController {
     this.totalDetections = 0;
     this.DENSITY_THRESHOLD = 100; // detections before permanent square appears
 
+    // Community layers from the server (/hotspots), redrawn in place on refresh.
+    this.hotspotLayer  = null;   // species squares (≥ 50 rows consistent with one species)
+    this.presenceLayer = null;   // "mosquitoes heard" squares: presence rows, no taxon
+    this.presenceCells = [];     // [{lat, lng, total}] as drawn
+    this._hotspotsAt   = 0;
+
     // Hooks set by the App (UI feedback without coupling this class to the DOM)
     this.onTileError = null;
     this.onTileOk    = null;
     this.onRecords   = null;
+    this.onPresence  = null;     // (squares, detections shown, detections not mapped, k) after the presence layer is drawn
   }
 
   init() {
@@ -2677,7 +3190,7 @@ class MapController {
       this.addSimpleHeatmap(this.allPoints, this._yearFilter ?? null);
     });
 
-    // Load server hotspots (cells with ≥100 user detections)
+    // Community layers from the server: species hotspots and "mosquitoes heard"
     this.loadServerHotspots();
 
     // Apply GPS location if it arrived before map was ready
@@ -2707,36 +3220,88 @@ class MapController {
 
   async loadServerHotspots() {
     const _url = window.SERVER_URL;
-    if (!_url) return;
+    if (!_url || !this.map) return;
+    this._hotspotsAt = Date.now();
     try {
       const resp = await fetchWithTimeout(`${_url}/hotspots`, {}, 8000);
       if (!resp.ok) return;
       const data = await resp.json();
-      if (!this.map) return;
+      if (!this.map || !data || typeof data !== 'object') return;
       const colorOf = (id) => (SPECIES_BY_ID[id] && SPECIES_BY_ID[id].color) || '#5cd6c2';
       const nameOf  = (id) => (SPECIES_BY_ID[id] && SPECIES_BY_ID[id].name) || id;
+      if (this.hotspotLayer) this.hotspotLayer.clearLayers();
+      else this.hotspotLayer = L.layerGroup().addTo(this.map);
 
-      // Confirmed hotspots (≥100 detections) as solid squares
-      for (const cell of (data.hotspots || [])) {
-        if (!Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
+      // Species hotspots (≥100 detections consistent with one species) as solid squares
+      for (const cell of (Array.isArray(data.hotspots) ? data.hotspots : [])) {
+        if (!cell || !Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
         const color = colorOf(cell.species);
         L.rectangle([[cell.lat - 0.025, cell.lng - 0.025], [cell.lat + 0.025, cell.lng + 0.025]],
           { color, fillColor: color, fillOpacity: 0.55, weight: 2, opacity: 0.9 })
-          .addTo(this.map)
-          .bindPopup(`<b>Community hotspot</b><br><span class="pop-title">${esc(nameOf(cell.species))}</span><br>` +
-                     `<small>${esc(cell.total)} confirmed detections in this 5 km zone</small>`);
+          .addTo(this.hotspotLayer)
+          .bindPopup(`<b>Community hotspot</b><br>${esc(cell.total)} confident mosquito detections in this 5 km zone<br>` +
+                     `<small>Consistent with <span class="sci">${esc(nameOf(cell.species))}</span> · acoustic, unconfirmed</small>`);
       }
       // Emerging cells (50–99) as faint outlines
-      for (const cell of (data.approaching || [])) {
-        if (!Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
+      for (const cell of (Array.isArray(data.approaching) ? data.approaching : [])) {
+        if (!cell || !Number.isFinite(cell.lat) || !Number.isFinite(cell.lng)) continue;
         const color = colorOf(cell.species);
         L.rectangle([[cell.lat - 0.025, cell.lng - 0.025], [cell.lat + 0.025, cell.lng + 0.025]],
           { color, fillColor: color, fillOpacity: 0.15, weight: 1, opacity: 0.5, dashArray: '4,4' })
-          .addTo(this.map)
-          .bindPopup(`<b>Emerging zone</b><br><span class="pop-title">${esc(nameOf(cell.species))}</span><br>` +
-                     `<small>${esc(cell.total)} of 100 detections needed for a hotspot</small>`);
+          .addTo(this.hotspotLayer)
+          .bindPopup(`<b>Emerging zone</b><br>${esc(cell.total)} of 100 detections needed for a hotspot<br>` +
+                     `<small>Consistent with <span class="sci">${esc(nameOf(cell.species))}</span> · acoustic, unconfirmed</small>`);
       }
+      this.drawPresence(data.presence, data.presence_step, data.presence_total, data.presence_min_installs);
     } catch (e) { console.warn('hotspots:', e); }
+  }
+
+  // Re-read the community layers when the map is shown again, at most every 30 s.
+  refreshServerLayers() {
+    if (this.map && Date.now() - this._hotspotsAt >= 30000) this.loadServerHotspots();
+  }
+
+  // "Mosquitoes heard": presence rows — a confident detection that names no
+  // species — counted per public grid square (the server's /hotspots
+  // 'presence' bucket: each row at the shifted, rounded point /log already
+  // shows for it, so this layer is no more precise than the log). The server
+  // lists a square only while `minInstalls` phones on as many networks have
+  // heard mosquitoes there (presence_min_installs), and counts in it only the
+  // rows released while it was listed (the others stay unmapped for good);
+  // this phone's own detections are drawn locally anyway (addLocalDetection). One
+  // neutral colour, shade by count; no species colour, name or disease:
+  // nothing here says which mosquito. Server values are checked and escaped
+  // like any other; at most PRESENCE_DRAW_MAX squares, the busiest.
+  drawPresence(cells, step, total, minInstalls) {
+    if (!this.map) return;
+    if (this.presenceLayer) this.presenceLayer.clearLayers();
+    else this.presenceLayer = L.layerGroup().addTo(this.map);
+    const s = Number.isFinite(step) && step > 0 && step <= 1 ? step : 0.05;
+    const km = Math.max(1, Math.round(s * 111));
+    const list = (Array.isArray(cells) ? cells : [])
+      .filter(c => c && Number.isFinite(c.lat) && Number.isFinite(c.lng) && Math.abs(c.lat) <= 90 &&
+                   Math.abs(c.lng) <= 180 && Number.isFinite(c.total) && c.total >= 1)
+      .map(c => ({ lat: c.lat, lng: c.lng, total: Math.floor(c.total) }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, PRESENCE_DRAW_MAX);
+    const max = list.reduce((m, c) => Math.max(m, c.total), 1);
+    for (const c of list) {
+      const k = Math.log1p(c.total) / Math.log1p(Math.max(max, 10));
+      L.rectangle([[c.lat - s / 2, c.lng - s / 2], [c.lat + s / 2, c.lng + s / 2]], {
+        color: PRESENCE_COLOR, fillColor: PRESENCE_COLOR, fillOpacity: 0.12 + 0.38 * k,
+        weight: 1, opacity: 0.75, className: 'presence-cell',
+      }).addTo(this.presenceLayer)
+        .bindPopup(`<b>Mosquitoes heard</b><br>${esc(c.total.toLocaleString())} confident acoustic ` +
+                   `detection${c.total === 1 ? '' : 's'} in this ~${esc(km)} km square<br>` +
+                   `<small>Any mosquito: no species is claimed · location shifted and rounded for privacy</small>`);
+    }
+    this.presenceCells = list;
+    if (this.onPresence) {
+      const shown = list.reduce((a, c) => a + c.total, 0);
+      const n = Number.isFinite(total) && total >= shown ? Math.floor(total) : shown;
+      const k = Number.isFinite(minInstalls) && minInstalls >= 1 ? Math.floor(minInstalls) : 1;
+      this.onPresence(list.length, shown, n - shown, k);
+    }
   }
 
   filterByYear(yr) {
@@ -2832,7 +3397,8 @@ class MapController {
     if (this.map) this.applyPendingUserLocation();
   }
 
-  addLocalDetection(lat, lng, species) {
+  // `species` is the engine's best match only (unconfirmed); `info` = { f0, conf }.
+  addLocalDetection(lat, lng, species, info = {}) {
     const key   = this.cellKey(lat, lng, species.id);
     const count = (this.densityGrid[key] || 0) + 1;
     this.densityGrid[key] = count;
@@ -2842,14 +3408,16 @@ class MapController {
     // (loaded on demand). The density grid above is recorded regardless.
     if (!this.map || typeof L === 'undefined') return;
 
-    // Pulse marker: shows every confirmed detection, fades after 8 s
+    // Pulse marker: shows every detection of this device, fades after 8 s
+    const conf = Number.isFinite(info.conf) ? info.conf : null;
     const pulse = L.circleMarker([lat, lng], {
       radius: 8, fillColor: species.color, color: species.color, fillOpacity: 0.85, weight: 2,
     }).addTo(this.map)
       .bindPopup(
-        `<span class="pop-title">${esc(species.name)}</span><br>` +
-        `${esc(species.disease)}<br>` +
-        `<small>Detection #${count} in this cell · ${new Date().toLocaleTimeString()}</small>`);
+        `<b>${esc(conf !== null ? presenceLabel(conf) : 'Mosquito detected')}</b><br>` +
+        `${Number.isFinite(info.f0) ? `Wingbeat ${Math.round(info.f0)} Hz` : 'Wingbeat measured'}${conf !== null ? ` · ${fmtPct(conf)}` : ''}<br>` +
+        `<small>Consistent with <span class="sci">${esc(shortSci(species.name))}</span> · unconfirmed<br>` +
+        `Detection #${count} in this cell · ${new Date().toLocaleTimeString()}</small>`);
     this.localMarkers.push(pulse);
     setTimeout(() => {
       try { this.map.removeLayer(pulse); } catch (e) {}
@@ -2875,8 +3443,8 @@ class MapController {
     const rect = L.rectangle([[clat, clng], [clat + 0.1, clng + 0.1]], {
       color: species.color, fillColor: species.color, fillOpacity: 0.25 + intensity * 0.55, weight: 1.5, opacity: 0.8,
     }).addTo(this.map)
-      .bindPopup(`<span class="pop-title">${esc(species.name)}</span><br>${count} detections in this zone<br>` +
-                 `<small>${esc(species.disease)} · confirmed hotspot</small>`);
+      .bindPopup(`<b>Local cluster</b><br>${count} detections in this zone<br>` +
+                 `<small>Consistent with <span class="sci">${esc(shortSci(species.name))}</span> · unconfirmed</small>`);
     this.densitySquares[key] = rect;
   }
 
@@ -2900,7 +3468,10 @@ class MapController {
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot" style="--c:var(--text-2)"></span></span><span>Established population</span></div>` +
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot ring"></span></span><span>Invasive — first detection</span></div>` +
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot dash"></span></span><span>Detected, not established</span></div>` +
-      `<div class="lg-row"><span class="lg-dots"><span class="lg-sq"></span></span><span>Community hotspot (≥ 100 detections)</span></div>`;
+      `<h3>Community detections</h3>` +
+      `<div class="lg-row"><span class="lg-dots"><span class="lg-sq presence"></span></span><span>Mosquitoes heard — any mosquito, no species claimed; darker = more ` +
+      `<span class="faint" id="lg-presence">· none yet</span></span></div>` +
+      `<div class="lg-row"><span class="lg-dots"><span class="lg-sq"></span></span><span>Species hotspot (≥ 100 detections consistent with one species)</span></div>`;
   }
 }
 
@@ -3123,8 +3694,12 @@ class HistoryStore {
   }
   clear() { this._events = []; this._sessions = []; store.del(this.KEY); store.del(this.SKEY); }
 
+  // Columns are only ever appended (existing readers index them by position).
+  // The species columns are the best ACOUSTIC match: `identification` says so
+  // on every row, and `candidates` lists the posterior it came from.
   static CSV_COLUMNS = ['timestamp', 'species_id', 'species', 'common_name', 'genus', 'risk',
-                        'confidence', 'f0_hz', 'range', 'snr_db', 'lat', 'lng', 'taxon_level', 'species_probability', 'male_probability'];
+                        'confidence', 'f0_hz', 'range', 'snr_db', 'lat', 'lng', 'taxon_level', 'species_probability', 'male_probability',
+                        'identification', 'candidates', 'temp_c', 'temp_source'];
   toCSV() {
     const q = (v) => {
       if (v === null || v === undefined) return '';
@@ -3133,14 +3708,21 @@ class HistoryStore {
     };
     const rows = this._events.map(e => [new Date(e.t).toISOString(), e.sp, e.name, e.common, e.genus, e.risk,
                                         e.conf, e.f0, e.range, e.snr, e.lat, e.lng,
-                                        e.level || (e.sp ? 'species' : 'genus'), e.pSp, e.maleP].map(q).join(','));
+                                        e.level || (e.sp ? 'species' : 'genus'), e.pSp, e.maleP,
+                                        e.identification || ID_METHOD,
+                                        Array.isArray(e.cands) ? e.cands.map(c => `${c.id}:${c.p}`).join(' ') : null,
+                                        e.tempC, e.tempSource].map(q).join(','));
     return [HistoryStore.CSV_COLUMNS.join(','), ...rows].join('\r\n') + '\r\n';
   }
   toJSON() {
     return JSON.stringify({
       app: 'MosquitoNet', version: APP_VERSION, exportedAt: new Date().toISOString(),
-      note: 'Detections recorded on this device. Times are ISO-8601 UTC; location rounded to 0.01°.',
-      events: this._events.map(e => ({ ...e, t: new Date(e.t).toISOString() })),
+      note: 'Detections recorded on this device. Times are ISO-8601 UTC; location rounded to 0.01°. ' +
+            'Species, genus and candidates are acoustic matches from the wingbeat alone ("identification": ' +
+            `"${ID_METHOD}") — sound cannot confirm the species or sex. ` +
+            'tempC: room temperature (°C) the identification assumed; tempSource: manual (your setting), ' +
+            'climate (estimated from the local climate for the date) or default (26 °C, nothing known).',
+      events: this._events.map(e => ({ ...e, identification: e.identification || ID_METHOD, t: new Date(e.t).toISOString() })),
       sessions: this._sessions.map(s => ({ start: new Date(s.start).toISOString(), end: new Date(s.end).toISOString(), detections: s.detections })),
     }, null, 2);
   }
@@ -3150,11 +3732,13 @@ class HistoryStore {
    CLASS: App — orchestrator
    Reads the detection engine ONLY through its public contract:
    setSensitivity / setLocation / setDisabledSpecies / beginCalibration /
-   endCalibration / analyze / getState (see the header of js/detector.js).
+   endCalibration / analyze / getState / setTemperature / context / identify
+   (see the header of js/detector.js).
 ════════════════════════════════════════════════════════════ */
 const HOLD_MS     = 60000;    // a detection stays on the dial this long after it was last heard
-const LOCAL_CD    = 60000;    // one "event" per species per minute (counts, history, map)
-const SERVER_CD   = 60000;    // independent upload cooldown
+const LOCAL_CD    = 60000;    // a track re-acquired within this window joins its insect's event (counts, history, map)
+const SERVER_CD   = 60000;    // independent upload cooldown: per published species, or per device for presence rows
+const REACQUIRE_TOL = 0.10;   // a new track within ±10 % of a recent insect's wingbeat is that insect (the engine's own "same insect" tolerance)
 // The engine reports every candidate it tracks, with a calibrated P(real
 // mosquito) — a weak burst can arrive at 1 %. Below CONF_MIN it is not a
 // detection at all: no alert, no History entry, no count (the dial shows it as
@@ -3170,6 +3754,87 @@ const SENS_HINTS  = {
   4: 'Strict — fewer false alarms in noisier rooms.',
   5: 'Very strict — only strong, close tones.',
 };
+
+/* ════════════════════════════════════════════════════════════
+   Proximity — placement guide, listening conditions, station mode.
+   Pure helpers (tests/station.test.js); the App wires them to the page.
+════════════════════════════════════════════════════════════ */
+// "It hears a mosquito within about 30 cm (about 10 cm to 1 m)". Sources:
+//  • 30 cm is the engine's own reference distance: EngineState.noisy means a
+//    typical female's fundamental AT 30 cm would no longer clear the lock
+//    threshold (js/detector.js MN_DSP.REF_MOSQ_PEAK_DB). It assumes 30 dB SPL at
+//    10 cm and a −38 dBFS phone microphone, each uncertain by ±10 dB
+//    (docs/EVALUATION.md, Limitations). ±10 dB on a 1/r fall-off is a factor
+//    of 10^±0.5 ≈ 3.2 in distance: 30 cm becomes about 10 cm … 1 m.
+//  • docs/INNOVATION.md §4 (harness P(detect) at the field level, in-bin SNR
+//    5 dB at 1 m, docs/REAL_DATA.md §1): 22 % at 1 m, 63 % at 50 cm, 89 % at
+//    30 cm, 99 % at 10 cm — hence "at 1 m it is expected to miss most".
+//  • Not yet measured on real phones: docs/LAB_PROTOCOL.md O1 (d50 per phone).
+// The guide, the About text and the conditions card say exactly this; change
+// them together.
+const PLACE_RANGE = { cm: 30, lowCm: 10, highCm: 100 };
+const PLACE_SEEN_KEY = 'mosquitonet_placement_seen';   // '1' once the guide was dismissed
+const STATION_KEY    = 'mosquitonet_station_v1';       // { summary: boolean } — this device only
+const STATION_GAP_MS = 5000;   // no analysis for this long = not listening (screen locked, app in background)
+const STATION_WAKE_MS = 700;   // the tap that wakes the dimmed station screen never also ends it
+const COND_HYST_DB   = 2;      // leave 'noisy' only once the margin is back above +2 dB (no flicker)
+
+// Listening conditions from the engine's own signals only (EngineState: phase,
+// noiseMarginDb, i.e. its `noisy` flag): 'measuring' (calibrating, or no frame
+// yet), 'paused' (the hard loud-room gate: phase 'gated'), 'noisy' (a typical
+// mosquito at ~30 cm would not clear the lock threshold) or 'good'. `prev` is
+// the last result: entering 'noisy' is the engine's flag (margin < 0); leaving
+// it needs COND_HYST_DB more. No number of its own.
+function listeningConditions(st, prev = null) {
+  if (!st || st.phase === 'calibrating' || st.phase === 'idle') return 'measuring';
+  if (st.phase === 'gated') return 'paused';
+  const m = st.noiseMarginDb;
+  if (!Number.isFinite(m)) return 'measuring';
+  return m < (prev === 'noisy' ? COND_HYST_DB : 0) ? 'noisy' : 'good';
+}
+const CONDITIONS_TEXT = {
+  measuring: ['Measuring…', 'Learning the sound of the room.'],
+  good:      ['Quiet room — good', `Quiet enough to hear a mosquito within about ${PLACE_RANGE.cm} cm.`],
+  noisy:     ['Noisy — a mosquito must be very close', 'Move the phone closer to the sleeper, or switch off fans, AC or TV.'],
+  paused:    ['Too loud — detection paused', 'It resumes when the room is quieter.'],
+};
+
+// The screen wake lock as station mode reports it: 'unsupported' (no Wake Lock
+// API), 'on' (a lock is held), 'pending' (asked for less than 5 s ago) or
+// 'off' (refused or released: battery saver, or the browser said no).
+function wakeLockStatus(supported, sentinel, sinceMs) {
+  if (!supported) return 'unsupported';
+  if (sentinel && !sentinel.released) return 'on';
+  return sinceMs < 5000 ? 'pending' : 'off';
+}
+const WAKE_TEXT = {
+  on:          'Screen kept on. Keep the phone on its charger.',
+  pending:     'Keeping the screen on…',
+  off:         'This browser did not keep the screen on (battery saver can stop it). Set auto-lock to Never while charging, or listening stops when the screen locks.',
+  unsupported: 'This browser can’t keep the screen on. Set auto-lock to Never while charging, or listening stops when the screen locks.',
+};
+
+// End-of-station summary from the detection times (ms): the count, the
+// detections in each local clock hour from the start's hour to the end's, the
+// time actually listened (minus pausedMs) and, from one hour listened, the
+// mean rate per hour.
+function stationSummary(times, start, end, pausedMs = 0) {
+  const t = (Array.isArray(times) ? times : []).filter(x => Number.isFinite(x) && x >= start && x <= end).sort((a, b) => a - b);
+  const hours = [];
+  const d = new Date(start);
+  d.setMinutes(0, 0, 0);
+  while (d.getTime() <= end && hours.length < 48) {
+    const from = d.getTime();
+    d.setHours(d.getHours() + 1);
+    if (d.getTime() <= from) d.setTime(from + 3600e3);           // never stall on a clock change
+    hours.push({ from, to: d.getTime(), n: 0 });
+    if (d.getTime() >= end) break;
+  }
+  for (const x of t) { const h = hours.find(b => x < b.to) || hours[hours.length - 1]; if (h) h.n++; }
+  const listenedMs = Math.max(0, end - start - Math.max(0, pausedMs || 0));
+  return { total: t.length, times: t, hours, start, end, listenedMs, pausedMs: Math.max(0, end - start - listenedMs),
+           perHour: listenedMs >= 3600e3 ? t.length / (listenedMs / 3600e3) : null };
+}
 
 class App {
   constructor() {
@@ -3205,15 +3870,12 @@ class App {
     this._userToggles = (prefs && typeof prefs === 'object' && !Array.isArray(prefs)) ? prefs : {};
     SPECIES_DB.forEach(sp => { if (this._userToggles[sp.id] === false) this._disabledSpecies.add(sp.id); });
 
-    const s = store.getJSON('mosquitonet_settings_v1', {}) || {};
-    this.settings = {
-      sens:  [1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 3,
-      dim:   s.dim !== false,
-      bands: s.bands !== false,
-      diag:  s.diag === true,
-    };
+    this.settings = App.settingsFrom(store.getJSON('mosquitonet_settings_v1', {}));
+    this._climate = null;          // ClimateNormals, loaded lazily (loadClimate)
     this._sensLevel = this.settings.sens;
     this._onboarded = store.get('mosquitonet_onboarded') === '1';
+    this._placeSeen = store.get(PLACE_SEEN_KEY) === '1';
+    this.station    = null;       // { start, times, … } while station mode runs (startStation)
 
     this._detectionCooldown = {};
     this._serverCooldown    = {};
@@ -3228,6 +3890,23 @@ class App {
     this.platform    = detectPlatform();
 
     this.init().catch(err => console.error('App init error:', err));
+  }
+
+  // Settings as saved (localStorage 'mosquitonet_settings_v1'), validated.
+  static settingsFrom(saved) {
+    const s = saved && typeof saved === 'object' ? saved : {};
+    const okTemp = typeof validRoomTemp === 'function' && validRoomTemp(s.tempC);
+    return {
+      sens:  [1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 3,
+      dim:   s.dim !== false,
+      bands: s.bands !== false,
+      diag:  s.diag === true,
+      // Room temperature (Settings → Advanced): 'auto' (climate, else the
+      // engine default) or 'manual' (tempC, °C, to 0.5 °C — also a value saved
+      // by an older version to 0.1). tempC is kept while in auto.
+      tempMode: s.tempMode === 'manual' && okTemp ? 'manual' : 'auto',
+      tempC:    okTemp ? roundRoomTemp(s.tempC) : null,
+    };
   }
 
   async init() {
@@ -3268,6 +3947,8 @@ class App {
     this.wireShare();
     this.wireInstall();
     this.wireDim();
+    this.wirePlacement();
+    this.wireStation();
     this.initCanvases();
     $('#btn-test-server').addEventListener('click', () => testServerConnection());
 
@@ -3416,7 +4097,7 @@ class App {
       const rm = riskMeta(sp.risk);
       return `<tr>
         <td><div class="t-name"><span class="sp-swatch" style="--c:${sp.color}" aria-hidden="true"></span><span class="t-common">${esc(sp.common)}</span><span class="sci t-sci">${esc(sp.name)}</span></div></td>
-        <td><span class="t-hz num">${sp.freq} Hz</span></td>
+        <td><span class="t-hz num">${sp.freq} Hz</span>${Array.isArray(sp.freqRange) ? `<br><small class="num">${sp.freqRange[0]}–${sp.freqRange[1]}${sp.freqSource === 'literature' ? ' *' : ''}</small>` : ''}</td>
         <td>${esc(sp.disease)}</td>
         <td><span class="badge badge-risk ${rm.cls}">${esc(rm.label)}</span></td>
       </tr>`;
@@ -3511,6 +4192,7 @@ class App {
   onListenClick() {
     if (this.running) { this.stopListening(); return; }
     if (!this._onboarded) { this.openOnboarding(); return; }
+    if (!this._placeSeen) { this.openPlacement(true); return; }   // first listen: where to put the phone
     this.startFromGesture();
   }
 
@@ -3559,6 +4241,155 @@ class App {
       el.addEventListener('change', () => this.setSetting(key, el.checked));
     });
     $('#btn-replay-onb').addEventListener('click', () => { this.closeDialog('dlg-settings'); this.openOnboarding(); });
+    this.wireTemperature();
+  }
+
+  // ═══ Room temperature (Settings → Advanced) ════════════════════════════
+  // The identifier is told the room temperature (wingbeats rise ≈ 1.5 %/°C),
+  // in priority order: the user's setting, the climate of the device's
+  // location for today (assets/climate-normals.json, looked up on the device),
+  // else the engine's default. js/climate.js; docs/TEMPERATURE.md.
+  wireTemperature() {
+    const input = $('#set-temp-c');
+    const radio = document.getElementById(this.settings.tempMode === 'manual' ? 'temp-manual' : 'temp-auto');
+    if (radio) radio.checked = true;
+    if (this.settings.tempC !== null) input.value = String(this.settings.tempC);
+    $$('input[name="temp-mode"]').forEach(r => r.addEventListener('change', () => {
+      if (!r.checked) return;
+      if (r.value === 'manual') {
+        // A reading entered before applies again at once; otherwise nothing
+        // changes until one is typed (an estimate is not a thermometer reading).
+        if (validRoomTemp(this.settings.tempC)) {
+          input.value = String(this.settings.tempC);
+          this.settings.tempMode = 'manual';
+          this.saveSettings();
+        }
+        this.applyTemperature();
+        try { input.focus({ preventScroll: true }); } catch (e) {}
+      } else {
+        this.settings.tempMode = 'auto';
+        this.saveSettings();
+        setHidden($('#set-temp-error'), true);
+        this.applyTemperature();
+      }
+    }));
+    input.addEventListener('input', () => this.setRoomTemperature(input.value, false));
+    input.addEventListener('change', () => this.setRoomTemperature(input.value, true));
+    this.applyTemperature();
+  }
+
+  // Manual entry: valid → used and saved at once, to the nearest 0.5 °C (the
+  // field shows the kept value once it is left); invalid → the last valid
+  // value stays in force (the error is shown when the field is left).
+  setRoomTemperature(raw, final) {
+    const v = typeof raw === 'string' && raw.trim() !== '' ? Number(raw.replace(',', '.')) : NaN;
+    const ok = validRoomTemp(v);
+    setHidden($('#set-temp-error'), ok || !final);
+    $('#set-temp-c').setAttribute('aria-invalid', String(!ok));
+    if (!ok) return false;
+    this.settings.tempMode = 'manual';
+    this.settings.tempC = roundRoomTemp(v);
+    if (final) $('#set-temp-c').value = String(this.settings.tempC);
+    this.saveSettings();
+    this.applyTemperature();
+    return true;
+  }
+
+  // { tempC, tempSD, source: 'manual' | 'climate' } or null (engine default).
+  // The climate is looked up ONLY at the point detections share (the coarse
+  // grid cell moved by this install's secret offset), never at the precise
+  // fix: the temperature shapes the published species probabilities, and the
+  // estimate at the fix could tell, near the edge of a climate grid cell,
+  // which side of the edge the home is on. No shared point (no fix, or this
+  // browser cannot keep the offset): the engine default.
+  currentTemperature(date = new Date()) {
+    const manual = this.settings.tempMode === 'manual';
+    const p = !manual && this.deviceLat !== null && this.deviceLng !== null &&
+              this.fedClient && this.fedClient.sharedPoint(this.deviceLat, this.deviceLng);
+    return pickRoomTemperature({
+      manualC: manual ? this.settings.tempC : null,
+      climate: this._climate, lat: p ? p.lat : null, lng: p ? p.lng : null, date,
+    });
+  }
+
+  // Where the identifier's location priors (native range, time of day) and
+  // the native-species list are evaluated: the point detections share, when
+  // there is one, so the species probabilities a detection publishes depend on
+  // shared data only; else the device's fix, for the device's own results
+  // only. No location is shared then, and the published identification uses
+  // none of it: no location, no time of day, no native-species list, only the
+  // species the user turned off (FederatedLearningClient._publicIdentification).
+  // The shift is ≤ ~3.5 km; the native ranges are drawn at the scale of degrees.
+  priorLocation() {
+    let p = null;
+    try {
+      if (this.deviceLat !== null && this.deviceLng !== null && this.fedClient) p = this.fedClient.sharedPoint(this.deviceLat, this.deviceLng);
+    } catch (e) { p = null; }
+    return p ? { lat: p.lat, lng: p.lng } : { lat: this.deviceLat, lng: this.deviceLng };
+  }
+
+  syncClassifierLocation() {
+    if (!this.classifier) return;
+    const l = this.priorLocation();
+    this.classifier.setLocation(l.lat, l.lng);
+  }
+
+  // Push the current temperature to the classifier and the settings sheet.
+  // Cheap: called on every location fix, once a minute and on every change.
+  // Never throws: a temperature problem (e.g. damaged climate data) must not
+  // stop listening or a location fix — the engine default is used instead.
+  applyTemperature() {
+    let t = null;
+    try { t = this.currentTemperature(); } catch (e) { console.warn('[temperature]', e && e.message ? e.message : e); }
+    try {
+      if (this.classifier && typeof this.classifier.setTemperature === 'function') {
+        if (t) this.classifier.setTemperature(t.tempC, t.tempSD, t.source);
+        else this.classifier.setTemperature(null);
+      }
+      this.renderTemperature(t);
+    } catch (e) { console.warn('[temperature]', e && e.message ? e.message : e); }
+  }
+
+  renderTemperature(t) {
+    const manual = this.settings.tempMode === 'manual';
+    const asking = !manual && $('#temp-manual').checked;       // "Set" chosen, no valid reading yet
+    setHidden($('#temp-manual-row'), !manual && !asking);
+    const located = this.deviceLat !== null && this.deviceLng !== null;
+    const shared = located && this.fedClient ? this.fedClient.sharedPoint(this.deviceLat, this.deviceLng) : null;
+    const D = `${WINGBEAT_MODEL.T_MEAN} °C (± ${WINGBEAT_MODEL.T_SD})`;
+    let auto;
+    if (t && !manual) auto = `Auto: about ${Math.round(t.tempC)} °C (± ${Math.round(t.tempSD)}), estimated for a room at night from this month’s climate at the coarse location your detections share, never your exact position.`;
+    else if (!located) auto = `Auto: ${D} until your location is known, then from this month’s climate at the coarse location your detections share.`;
+    else if (!shared) auto = `Auto: ${D}: this browser does not keep site data, so no location is shared and no climate estimate is made.`;
+    else auto = `Auto: ${D}: no climate estimate for this location yet.`;
+    let help;
+    if (manual && t) help = `Using ${t.tempC} °C, as entered (to the nearest 0.5 °C). Your detections share it to 0.5 °C with the service’s operator only; it never changes the species shown on the public map.`;
+    else if (asking) help = `Enter the temperature of the room where you listen, from a thermometer (10–40 °C). It is kept to 0.5 °C, shared with the service’s operator only, and never changes the species shown on the public map. Until then: ${auto}`;
+    else help = auto;
+    if (asking) $('#set-temp-c').placeholder = String(Math.round(t ? t.tempC : WINGBEAT_MODEL.T_MEAN));
+    setText($('#set-temp-help'), `${help} Wingbeats rise about 1.5 % per °C, so the room temperature helps tell species apart.`);
+    if (!manual && shared && !this._climate) this.loadClimate();
+  }
+
+  // Climate normals (~50 KB gzipped, same origin, cached by the service worker
+  // for offline use): fetched once, only when "Auto" needs them and a location
+  // is known, and never during start-up. A failure is retried on a later fix,
+  // at most every 5 minutes.
+  loadClimate() {
+    if (this._climateP || typeof ClimateNormals === 'undefined') return;
+    if (this._climateFailAt && Date.now() - this._climateFailAt < 5 * 60000) return;
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+    this._climateP = new Promise(r => idle(() => r(), { timeout: 3000 }))
+      .then(() => fetch('assets/climate-normals.json'))
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then(doc => {
+        const c = ClimateNormals.fromJSON(doc);
+        if (!c) throw new Error('unreadable climate data');
+        this._climate = c;
+        this.applyTemperature();
+      })
+      .catch(e => { console.warn('[climate]', e && e.message ? e.message : e); this._climateFailAt = Date.now(); })
+      .finally(() => { if (!this._climate) this._climateP = null; });
   }
 
   setSensitivity(level) {
@@ -3591,7 +4422,7 @@ class App {
     $$('dialog').forEach(d => {
       $$('[data-close]', d).forEach(b => b.addEventListener('click', () => d.close()));
       // Click on the backdrop closes (the dialog element itself is the backdrop hit area).
-      d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+      d.addEventListener('click', (e) => { if (e.target === d && !d.classList.contains('station')) d.close(); });
     });
     // Platform-specific recovery steps: open the user's platform by default.
     $$('details.plat').forEach(dt => { dt.open = dt.dataset.platform === this.platform; });
@@ -3601,7 +4432,7 @@ class App {
     $('#onb-start').addEventListener('click', () => {
       this.markOnboarded();
       onb.close();
-      this.startFromGesture();
+      if (this._placeSeen) this.startFromGesture(); else this.openPlacement(true);
     });
     $('#onb-later').addEventListener('click', () => { this.markOnboarded(); onb.close(); });
 
@@ -3811,7 +4642,8 @@ class App {
       ['Writable', h.writable ? 'Yes' : 'No'], ['Disk free', Number.isFinite(h.disk_free_mb) ? `${num(h.disk_free_mb)} MB` : null],
       ['Single instance', h.single_instance === null ? null : h.single_instance ? 'Yes' : 'NO — another process holds DATA_DIR'],
       ['Connected now', num(h.active_now)], ['Devices ever', num(h.unique_devices)], ['Sessions', num(h.total_sessions)],
-      ['Detections', `${num(h.total_detections)} total · ${num(h.log_size)} in memory (cap ${num(h.log_cap)})`],
+      ['Detections', `${num(h.total_detections)} total (${num(h.presence_detections)} presence-only) · ` +
+                     `${num(h.log_size)} in memory (cap ${num(h.log_cap)})`],
       ['Model', `round ${num(h.total_rounds)} · ${num(h.total_uploads)} uploads`],
       ['Last state save', h.last_state_save ? fmtStamp(h.last_state_save) : null],
       ['Counters', Object.entries(h.counters || {}).map(([k, v]) => `${k} ${v}`).join(' · ')],
@@ -3826,11 +4658,12 @@ class App {
     $('#adm-log').innerHTML = lv.join('') || '<p class="adm-note">No log records at this level.</p>';
 
     const rows = (dets.detections || []).map((e) => `<tr><td>${esc(e.id)}</td><td>${esc(fmtStamp(e.ts))}</td>` +
-      `<td>${esc(String(e.device || '').slice(0, 8))}</td><td>${esc(e.name || e.species)}</td>` +
+      `<td>${esc(String(e.device || '').slice(0, 8))}</td>` +
+      `<td>${e.level === 'presence' ? '<span class="faint">presence (no species)</span>' : esc(e.name || e.species || '—')}</td>` +
       `<td>${esc(Number.isFinite(e.conf) ? e.conf.toFixed(2) : '—')}</td><td>${esc(Number.isFinite(e.freq) ? e.freq.toFixed(1) : '—')}</td>` +
       `<td>${esc(Number.isFinite(e.lat) ? `${e.lat.toFixed(4)}, ${e.lng.toFixed(4)}` : '—')}</td><td>${esc(e.appVersion || '—')}</td></tr>`);
     $('#adm-det').innerHTML = `<caption class="sr-only">Detections stored on the server</caption>` +
-      `<thead><tr><th scope="col">#</th><th scope="col">Time</th><th scope="col">Device</th><th scope="col">Species</th>` +
+      `<thead><tr><th scope="col">#</th><th scope="col">Time</th><th scope="col">Device</th><th scope="col">Species / level</th>` +
       `<th scope="col">Conf</th><th scope="col">Hz</th><th scope="col">Shared location</th><th scope="col">App</th></tr></thead>` +
       `<tbody>${rows.join('') || '<tr><td colspan="8">None</td></tr>'}</tbody>`;
     setText($('#adm-det-sub'), `Newest ${num(dets.returned)} of ` +
@@ -3867,6 +4700,16 @@ class App {
     this.mapCtrl.onTileError = () => setHidden($('#map-tiles-banner'), false);
     this.mapCtrl.onTileOk    = () => setHidden($('#map-tiles-banner'), true);
     this.mapCtrl.onRecords   = (n) => setText($('#map-records'), n.toLocaleString());
+    this.mapCtrl.onPresence  = (squares, n, hidden = 0, k = 1) => {
+      const el = $('#lg-presence');
+      if (!el) return;
+      let t = squares ? `· ${n.toLocaleString()} in ${squares.toLocaleString()} square${squares === 1 ? '' : 's'}` : '· none yet';
+      // Rows published while their square was below k phones (on k networks)
+      // are counted but never placed, even once the square shows.
+      if (hidden > 0) t += ` · ${hidden.toLocaleString()} more not mapped` +
+                           (k > 1 ? ` (a square shows once ${k} phones on ${k} networks have heard mosquitoes there)` : '');
+      setText(el, t);
+    };
     this.wireYearSlider();
   }
 
@@ -3895,6 +4738,7 @@ class App {
     if (this.mapInited) {
       if (this.mapCtrl.map) {
         try { this.mapCtrl.applyPendingUserLocation(); } catch (e) {}
+        try { this.mapCtrl.refreshServerLayers(); } catch (e) {}
         setTimeout(() => { try { this.mapCtrl.map.invalidateSize(); } catch (e) {} }, 60);
       }
       return;
@@ -4006,14 +4850,21 @@ class App {
     for (const e of recent) {
       const day = fmtDay(e.t);
       if (day !== lastDay) { html += `<li class="evt-day overline">${esc(day)}</li>`; lastDay = day; }
+      // Presence, then the measured wingbeat, then what it is consistent with.
       const sp = e.sp ? SPECIES_BY_ID[e.sp] : null;
-      const color = sp ? sp.color : '#8b9a9f';
-      const name = e.common || (sp && sp.common) || `${e.genus} mosquito`;
-      const sci = sp ? shortSci(sp.name) : `${e.genus} sp.`;
-      const meta = [Number.isFinite(e.conf) ? fmtPct(e.conf) : null, Number.isFinite(e.f0) ? `${Math.round(e.f0)} Hz` : null,
-                    e.range === 'far' ? 'far' : e.range === 'near' ? 'near' : null].filter(Boolean).join(' · ');
+      // Records from before `cands` was stored: their single species and pSp.
+      const cands = this.candidatesOf(e.cands || (sp && Number.isFinite(e.pSp) ? [{ id: sp.id, p: e.pSp }] : null), sp, e.lat, e.lng);
+      const color = cands.length ? cands[0].sp.color : '#8b9a9f';
+      const head = Number.isFinite(e.conf) ? presenceLabel(e.conf) : 'Mosquito detected';
+      const male = Number.isFinite(e.maleP) && e.maleP >= 0.25 ? `could be a male (${fmtPct(e.maleP)})` : null;
+      const meta = [Number.isFinite(e.f0) ? `Wingbeat ${Math.round(e.f0)} Hz` : null, Number.isFinite(e.conf) ? fmtPct(e.conf) : null,
+                    e.range === 'far' ? 'far' : e.range === 'near' ? 'near' : null, male].filter(Boolean).join(' · ');
+      const like = cands.length
+        ? cands.map(c => `<span class="sci">${esc(shortSci(c.name))}</span>${c.p !== null ? ` <span class="num">${fmtPct(c.p)}</span>` : ''}`).join(', ')
+        : e.level === 'presence' ? 'a mosquito (species and genus not identified)' : `<span class="sci">${esc(e.genus)} sp.</span>`;
       html += `<li class="evt" style="--c:${color}"><span class="sp-swatch" aria-hidden="true"></span>
-        <div style="min-width:0"><div class="evt-name">${esc(name)}</div><div class="evt-meta num"><span class="sci">${esc(sci)}</span> · ${esc(meta)}</div></div>
+        <div style="min-width:0"><div class="evt-name">${esc(head)}</div><div class="evt-meta num">${esc(meta)}</div>
+        <div class="evt-id">Consistent with ${like} · unconfirmed</div></div>
         <div class="evt-time num">${esc(fmtTime(e.t))}</div></li>`;
     }
     $('#hist-recent').innerHTML = html;
@@ -4060,19 +4911,22 @@ class App {
     const shareApp = $('#btn-share-app');
     if (shareApp) shareApp.addEventListener('click', () => this.share({
       title: 'MosquitoNet — Detect Mosquitoes With Your Phone',
-      text: 'Free citizen-science app that turns your phone into a mosquito detector. Help map disease vectors worldwide.',
+      text: 'Free citizen-science app that listens for mosquitoes through your phone’s microphone. Help map where they are heard.',
       url: location.href.split('#')[0],
     }));
     const shareDet = () => {
       const lock = this._lastLock;
       if (!lock) return;
-      const sp = lock.det.species;
-      const tx = sp ? this.taxonOf(sp) : null;
-      const name = tx ? `${tx.common} (${tx.name})` : `${genusOf(lock.det)} mosquito`;
-      const risk = sp && sp.asymptomatic ? 'a nuisance species' : `a carrier of ${(sp && (getLocalDisease(sp.id, this.deviceLat, this.deviceLng) || sp.disease)) || 'disease'}`;
+      const f0 = f0Of(lock.det);
+      const top = this.candidatesOf(lock.det.posterior, lock.det.species)[0];
+      const heard = lock.conf >= CONF_UPLOAD ? 'MosquitoNet just heard a mosquito' : 'MosquitoNet just heard what may be a mosquito';
+      const facts = [Number.isFinite(f0) ? `wingbeat ${Math.round(f0)} Hz` : null, `${fmtPct(lock.conf)} confidence`].filter(Boolean).join(', ');
+      const lv = lock.det.taxonLevel;
+      const cant = lv === 'species' ? 'can’t confirm the species' : lv === 'genus' ? 'can’t tell the species' : 'can’t tell the species or the genus';
+      const like = top ? ` By sound it is consistent with ${top.name} — unconfirmed: sound alone ${cant}.` : '';
       // Emoji are fine in share text (they are not UI chrome).
       this.share({ title: 'MosquitoNet detection',
-                   text: `🦟 I just detected a ${name} with MosquitoNet — ${risk}. Check if you have mosquitoes near you:`,
+                   text: `🦟 ${heard} (${facts}).${like} Check for mosquitoes near you:`,
                    url: location.href.split('#')[0] });
     };
     $('#det-share').addEventListener('click', shareDet);
@@ -4119,7 +4973,11 @@ class App {
     const veil = $('#dim-veil');
     // The veil swallows the tap that wakes it, so a sleepy hand can't hit Stop.
     veil.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
-    const activity = () => { this._lastActivity = Date.now(); if (this._dimmed) this.undim(); };
+    const activity = () => {
+      this._lastActivity = Date.now();
+      if (this._dimmed) this.undim();
+      if (this.station && this.station.dimmed) this.stationWake();
+    };
     ['pointerdown', 'keydown', 'wheel'].forEach(ev =>
       document.addEventListener(ev, activity, { passive: true, capture: true }));
   }
@@ -4135,10 +4993,201 @@ class App {
     $('#dim-veil').classList.remove('on');
   }
 
+  // ═══ Placement guide (first listen; Listen → Placement guide) ═════════════
+  wirePlacement() {
+    const dlg = $('#dlg-place');
+    $('#btn-place').addEventListener('click', () => this.openPlacement(false));
+    // Dismissed once, by any means (button, ×, Escape, backdrop): it never
+    // opens by itself again, and stays one tap away on the Listen screen.
+    dlg.addEventListener('close', () => this.markPlaceSeen());
+    $('#place-ok').addEventListener('click', () => {
+      const start = this._placeThenStart && !this.running;
+      this.markPlaceSeen();
+      dlg.close();
+      if (start) this.startFromGesture();     // inside the click: iOS grants the microphone only here
+    });
+  }
+  openPlacement(thenStart) {
+    this._placeThenStart = !!thenStart;
+    setText($('#place-ok-label'), thenStart ? 'Start listening' : 'Got it');
+    setAttr($('#place-ok-ico'), 'href', thenStart ? '#i-mic' : '#i-check');
+    this.openDialog('dlg-place');
+  }
+  markPlaceSeen() { if (!this._placeSeen) { this._placeSeen = true; store.set(PLACE_SEEN_KEY, '1'); } }
+
+  // ═══ Station mode (the phone left in place overnight) ═════════════════════
+  // Normal listening underneath — the same engine, History, uploads and screen
+  // wake lock (startListening). On top: a black full-screen view with the count
+  // and the time, no spectrogram (_frame), its own dimming, and an optional
+  // summary. It adds no request and no field to anything that leaves the phone.
+  wireStation() {
+    const dlg = $('#dlg-station'), sumOn = $('#st-sum-on');
+    const saved = store.getJSON(STATION_KEY, null);
+    sumOn.checked = !(saved && saved.summary === false);
+    sumOn.addEventListener('change', () => store.setJSON(STATION_KEY, { summary: sumOn.checked }));
+    $('#btn-station').addEventListener('click', () => this.openStation());
+    $('#st-go').addEventListener('click', () => this.startStation());
+    $('#st-end').addEventListener('click', () => {
+      if (this.station && Date.now() - this.station.wokeAt < STATION_WAKE_MS) return;   // that tap only woke the screen
+      this.endStation();
+    });
+    $('#st-history').addEventListener('click', () => { dlg.close(); this.selectTab('history'); });
+    // Escape while it runs: the same as End (unless that key press only woke the screen).
+    dlg.addEventListener('cancel', (e) => {
+      if (!this.station) return;
+      e.preventDefault();
+      if (Date.now() - this.station.wokeAt >= STATION_WAKE_MS) this.endStation();
+    });
+    // Closed any other way while running (a browser may force a dialog shut): end it cleanly.
+    dlg.addEventListener('close', () => {
+      if (this.station) this.endStation({ summary: false });
+      dlg.classList.remove('dim');
+      this._stView = null;
+    });
+  }
+
+  openStation() {
+    if (!this._onboarded) { this.openOnboarding(); return; }
+    this.showStationView('setup');
+    const ok = 'wakeLock' in navigator, note = $('#st-wl-setup');
+    setAttr(note, 'data-ok', String(ok));
+    setText(note, ok ? 'This browser can keep the screen on while it listens.' : WAKE_TEXT.unsupported);
+    this.openDialog('dlg-station');
+  }
+
+  showStationView(view) {
+    this._stView = view;
+    setHidden($('#st-setup'), view !== 'setup');
+    setHidden($('#st-run'), view !== 'run');
+    setHidden($('#st-sum'), view !== 'sum');
+    setAttr($('#dlg-station'), 'aria-labelledby', { setup: 'st-title', run: 'st-run-h', sum: 'st-sum-h' }[view]);
+  }
+
+  // Must run inside the Start click: iOS grants the microphone only in a gesture.
+  // Started while listening, the station takes over that session: its start,
+  // and its detections so far (from History).
+  startStation() {
+    if (this.station) return;
+    const now = Date.now();
+    const start = this.running && this.session ? this.session.start : now;
+    const times = start < now ? this.history.events().filter(e => e.t >= start).map(e => e.t) : [];
+    this.station = { start, opened: now, times, pausedMs: 0, lastFrame: now, dimmed: false, wokeAt: 0,
+                     summary: $('#st-sum-on').checked };
+    store.setJSON(STATION_KEY, { summary: this.station.summary });
+    this.markPlaceSeen();                    // the setup said where to put the phone
+    this._lastActivity = now;
+    this.showStationView('run');
+    if (!this.running && !this._starting) this.startFromGesture();   // asks for the screen wake lock too
+    else if ('wakeLock' in navigator && !(this._wakeLock && !this._wakeLock.released)) {
+      // Already listening without a lock (refused earlier, or released): ask once more, in this gesture.
+      navigator.wakeLock.request('screen').then((lock) => {
+        if (this.running && this.station) this._wakeLock = lock; else lock.release().catch(() => {});
+      }).catch(() => { /* refused: the station says so */ });
+    }
+    this.hideDetToast();
+    this.renderStation(now);
+    $('#st-run').focus();
+    this.announce(`Station mode on. ${this.running ? 'Listening.' : 'Starting to listen.'} The count of detections is announced as it changes.`);
+  }
+
+  // Once per analysis while the station runs: a gap in the analyses is time
+  // not listened (the screen locked, the app went to the background).
+  stationFrame(now) {
+    const s = this.station;
+    if (now - s.lastFrame > STATION_GAP_MS) s.pausedMs += now - s.lastFrame;
+    s.lastFrame = now;
+  }
+
+  stationEvent(conf, now) {
+    const s = this.station, n = s.times.length;
+    this.renderStation(now);
+    this.announce(`${presenceLabel(conf)} at ${fmtTime(now)}. ${n} detection${n === 1 ? '' : 's'} since ${fmtTime(s.start)}.`);
+  }
+
+  renderStation(now) {
+    const s = this.station;
+    if (!s) return;
+    const n = s.times.length, last = s.times[n - 1];
+    setText($('#st-count'), String(n));
+    setText($('#st-count-l'), n === 1 ? 'detection' : 'detections');
+    setText($('#st-time'), fmtClock(now - s.start));
+    setText($('#st-since'), `listening since ${fmtTime(s.start)}`);
+    setText($('#st-last'), n ? `Last heard ${fmtTime(last)} · ${fmtAgo(now - last)}` : 'Nothing heard yet');
+    const cond = $('#st-cond'), wl = $('#st-wl');
+    if (this.running) {
+      const c = this._cond || 'measuring';
+      setText(cond, CONDITIONS_TEXT[c][0]);
+      setAttr(cond, 'data-tone', c === 'noisy' || c === 'paused' ? 'warn' : null);
+      const w = wakeLockStatus('wakeLock' in navigator, this._wakeLock, now - s.opened);
+      setText(wl, WAKE_TEXT[w]);
+      setAttr(wl, 'data-tone', w === 'off' || w === 'unsupported' ? 'warn' : null);
+    } else {
+      setText(cond, this._starting ? 'Starting the microphone…' : this._micError ? 'Microphone unavailable — not listening' : 'Not listening');
+      setAttr(cond, 'data-tone', this._starting ? null : 'warn');
+      setText(wl, '');
+    }
+    const gap = $('#st-gap');
+    setHidden(gap, s.pausedMs < 60000);
+    if (s.pausedMs >= 60000) setText(gap, `Not listening for ${fmtDuration(s.pausedMs)} so far: the screen locked or the app was in the background.`);
+  }
+
+  stationDim() {
+    if (!this.station || this.station.dimmed) return;
+    this.station.dimmed = true;
+    $('#dlg-station').classList.add('dim');
+  }
+  stationWake() {
+    const s = this.station;
+    if (!s) return;
+    s.dimmed = false;
+    s.wokeAt = Date.now();
+    $('#dlg-station').classList.remove('dim');
+  }
+
+  endStation({ summary = true } = {}) {
+    const s = this.station;
+    if (!s) return;
+    const end = Date.now();
+    if (end - s.lastFrame > STATION_GAP_MS) s.pausedMs += end - s.lastFrame;
+    this.station = null;
+    $('#dlg-station').classList.remove('dim');
+    if (this.running) this.stopListening();
+    const sum = stationSummary(s.times, s.start, end, s.pausedMs);
+    if (summary && s.summary) {
+      $('#st-sum-body').innerHTML = this.stationSummaryHTML(sum);
+      this.showStationView('sum');
+      $('#st-sum').focus();
+    } else {
+      this.closeDialog('dlg-station');
+      this.showToast(`Station ended · ${sum.total} detection${sum.total === 1 ? '' : 's'} in ${fmtDuration(end - s.start)}`);
+    }
+  }
+
+  stationSummaryHTML(sum) {
+    const n = sum.total, max = Math.max(1, ...sum.hours.map(h => h.n));
+    let html = `<p><strong>${n} detection${n === 1 ? '' : 's'}</strong> in ${esc(fmtDuration(sum.end - sum.start))}, ` +
+               `${esc(fmtTime(sum.start))}–${esc(fmtTime(sum.end))}.</p>`;
+    if (sum.pausedMs >= 60000) html += `<p>Not listening for ${esc(fmtDuration(sum.pausedMs))} of it: the screen locked or the app was in the background.</p>`;
+    html += `<h3 id="st-hours-h">Detections per hour</h3><ul class="st-hours" aria-labelledby="st-hours-h">` +
+      sum.hours.map(h => `<li><span class="num">${esc(fmtTime(h.from))}</span>` +
+        `<span class="bar" aria-hidden="true"><i style="--w:${Math.round((100 * h.n) / max)}%"></i></span>` +
+        `<span class="n num">${h.n}<span class="sr-only"> detection${h.n === 1 ? '' : 's'}</span></span></li>`).join('') + `</ul>`;
+    if (sum.perHour !== null) html += `<p>On average ${sum.perHour < 10 ? sum.perHour.toFixed(1) : Math.round(sum.perHour)} per hour listened.</p>`;
+    if (n) {
+      const shown = sum.times.slice(0, 40);
+      html += `<h3 id="st-times-h">Times</h3><ul class="st-times num" aria-labelledby="st-times-h">${shown.map(t => `<li>${esc(fmtTime(t))}</li>`).join('')}</ul>`;
+      if (n > shown.length) html += `<p class="setting-help">And ${n - shown.length} more.</p>`;
+    }
+    html += `<p class="setting-help">A detection means a mosquito was probably heard, not confirmed: fans, music and other insects can cause false alarms. Every one is also in History.</p>`;
+    return html;
+  }
+
   // ═══ Server: heartbeat, stats, upload queue ════════════════════════════
   initServer() {
-    const applyStats = (data) => {
+    const applyStats = (data, url = window.SERVER_URL) => {
       if (!data) return;
+      // Which rows this server takes ('levels'): queued presence rows wait for one that lists them.
+      try { this.fedClient.noteServerLevels(url, data); } catch (e) {}
       const activeNow = data.active_now ?? 0;
       const everConn  = data.unique_devices ?? data.ever_connected ?? 0;
       const totalDet  = data.total_detections ?? 0;
@@ -4182,7 +5231,7 @@ class App {
         if (xhr.status >= 200 && xhr.status < 300 && data && typeof data === 'object') {
           misses = 0;
           store.set(SERVER_KEY, url);
-          applyStats(data);
+          applyStats(data, url);
           // Connectivity confirmed — good moment to drain any queued finds.
           try { this.fedClient.flushDetectionQueue(); } catch (e) {}
         } else if (xhr.status === 429) {
@@ -4198,10 +5247,11 @@ class App {
       xhr.send(body);
     };
     const fetchStats = async () => {
-      if (!window.SERVER_URL) return;
+      const url = window.SERVER_URL;
+      if (!url) return;
       try {
-        const resp = await fetchWithTimeout(`${window.SERVER_URL}/federated/stats`, { mode: 'cors', cache: 'no-store' }, 6000);
-        if (resp.ok) applyStats(await resp.json());
+        const resp = await fetchWithTimeout(`${url}/federated/stats`, { mode: 'cors', cache: 'no-store' }, 6000);
+        if (resp.ok) applyStats(await resp.json(), url);
       } catch (e) { /* the heartbeat owns the offline state */ }
     };
 
@@ -4285,13 +5335,17 @@ class App {
     this.gpsAccuracy = pos.coords.accuracy;
     this._gpsRetries = 0;
     this.mapCtrl.setUserLocation(this.deviceLat, this.deviceLng);
-    if (this.classifier) this.classifier.setLocation(this.deviceLat, this.deviceLng);
+    this.syncClassifierLocation();           // priors at the shared point (priorLocation)
+    this.applyTemperature();                 // "Auto": the climate at the shared point
 
     // Native species: decided on the FIRST fix only (watchPosition fires
     // repeatedly while walking), and never overriding the user's own toggles.
+    // From the same point as the identifier's priors, so the enabled species
+    // (and the published probabilities) depend on shared data only.
     if (!this._nativeInitialized) {
       try {
-        const ns = getNativeSpecies(this.deviceLat, this.deviceLng);
+        const at = this.priorLocation();
+        const ns = getNativeSpecies(at.lat, at.lng);
         this._nativeInitialized = true;
         this._native = ns;
         if (ns.size > 0) {
@@ -4388,9 +5442,10 @@ class App {
       this.engine = new MosquitoAudioEngine();
       await this.engine.init();
       this.classifier = new MosquitoClassifier(this.engine);
-      this.classifier.setLocation(this.deviceLat, this.deviceLng);
+      this.syncClassifierLocation();
       this.classifier.setDisabledSpecies(this._disabledSpecies);
       this.classifier.setSensitivity(this._sensLevel || 3);
+      this.applyTemperature();                 // never throws
 
       if (this.spectrogram) { this.spectrogram.resize(); this.spectrogram.reset(); }
       if (this.waveform) this.waveform.resize();
@@ -4531,7 +5586,7 @@ class App {
     this._bestConf = {};
     // Track ids restart with the next session's classifier: forget the
     // track → event mapping so a new insect can never join an old event.
-    this._trackEvents = null; this._genusEvents = null;
+    this._trackEvents = null; this._recentEvents = null;
 
     if (wasRunning && this.session) {
       const end = Date.now();
@@ -4586,16 +5641,18 @@ class App {
   _frame() {
     const eng = this.engine;
     if (!eng) return;
-    const freqData = eng.getFrequencyData();
-    const rawFreq  = eng.getRawFrequencyData();
-    const timeData = eng.getTimeDomainData();
-    if (!freqData || !rawFreq) return;
 
-    // Pixels: only while the Listen tab is showing.
-    const visible = this.activeTab === 'listen';
-    if (visible && this.spectrogram) { try { this.spectrogram.pushColumn(freqData, eng); } catch (e) {} }
+    // Pixels: only while the Listen tab is showing, and never in station mode
+    // (its screen stays dark). Without them nothing is read between analyses:
+    // every read is an FFT, ~11 a second instead of two or three per display frame.
+    const visible = this.activeTab === 'listen' && !this.station;
     this._frameNo++;
-    if (visible && this.waveform && timeData && (this._frameNo & 1) === 0) { try { this.waveform.draw(timeData); } catch (e) {} }
+    if (visible) {
+      const freqData = eng.getFrequencyData();
+      if (freqData && this.spectrogram) { try { this.spectrogram.pushColumn(freqData, eng); } catch (e) {} }
+      const wave = this.waveform && (this._frameNo & 1) === 0 ? eng.getTimeDomainData() : null;
+      if (wave) { try { this.waveform.draw(wave); } catch (e) {} }
+    }
 
     // Classifier at ~10.75 independent frames/s (≥ 4096 new samples = 50 % overlap).
     // rAF delivers ~735 new samples per frame; analysing every frame would cast
@@ -4612,10 +5669,14 @@ class App {
     this._lastAnalysisTime = (this._lastAnalysisTime == null || ctxNow - this._lastAnalysisTime > 2 * hopSec)
       ? ctxNow : this._lastAnalysisTime + hopSec;
     if (!this.classifier) return;
+    const rawFreq  = eng.getRawFrequencyData();
+    const timeData = eng.getTimeDomainData();
+    if (!rawFreq) return;
 
     const dets = this.classifier.analyze(rawFreq, timeData) || [];
     this.sampleCount++;
     const now = Date.now();
+    if (this.station) this.stationFrame(now);
     this.handleDetections(dets, now);
     this._lastState = this.classifier.getState();
     this.renderLive(this._lastState, now);
@@ -4626,55 +5687,75 @@ class App {
   // One physical insect = one event. Events are keyed by the engine's trackId
   // (the species label of a single track can flip as its mean f0 wanders near a
   // posterior boundary — keying on species turned one mosquito into several
-  // events and uploads). A track re-acquired as the same genus within LOCAL_CD
-  // is treated as the same insect. The event's identification is refined in
-  // place as evidence accumulates. Only species-level identifications reaching
-  // CONF_UPLOAD are published, once per event: a genus-level ("Aedes sp.")
-  // result is kept in History as genus-level and never sent as a species.
+  // events and uploads). A new track within REACQUIRE_TOL of the wingbeat of an
+  // insect heard within LOCAL_CD is that insect, re-acquired. (Until 3.3 this
+  // matched on the best genus, which depends on the room temperature and the
+  // native species and is right no more often than chance; the wingbeat is the
+  // sound itself, so which detections make one event — and so one row — never
+  // depends on them.) The event's identification is refined in place as
+  // evidence accumulates.
+  // Publishing: once per event, when its peak confidence reaches CONF_UPLOAD,
+  // as the row its PUBLIC identification makes (FederatedLearningClient.publicRow:
+  // a species row only where that names a species, else a presence row), and
+  // at most one row per SERVER_CD per published species, or per device for
+  // presence rows. Nothing here reads the device's own identification: what is
+  // sent, and whether, depends on the sound and the shared data only.
   handleDetections(dets, now) {
-    if (!this._trackEvents) { this._trackEvents = new Map(); this._genusEvents = {}; this._evSeq = 0; }
+    if (!this._trackEvents) { this._trackEvents = new Map(); this._recentEvents = []; this._evSeq = 0; }
     for (const [tid, ev] of this._trackEvents) if (now - ev.last > 10 * 60000) this._trackEvents.delete(tid);
+    this._recentEvents = this._recentEvents.filter(ev => now - ev.last < LOCAL_CD);
 
     dets.forEach((det, i) => {
       const sp = det.species || null;
       const genus = genusOf(det);
-      const speciesLevel = !!sp && det.taxonLevel !== 'genus';
+      const speciesLevel = FederatedLearningClient.speciesLevel(det);
+      const level = speciesLevel ? 'species' : det.taxonLevel === 'genus' ? 'genus' : 'presence';
       const conf = Number.isFinite(det.confidence) ? det.confidence : 0;
       const pSp = sp && Array.isArray(det.posterior) ? ((det.posterior.find(p => p.id === sp.id) || {}).p || 0) : 0;
       const tid = det.trackId != null ? det.trackId : null;
+      const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
 
       let ev = tid !== null ? this._trackEvents.get(tid) : null;
-      if (!ev) {
-        const g = this._genusEvents[genus];
-        if (g && now - g.last < LOCAL_CD) ev = g;                 // same insect, track re-acquired
+      if (!ev && Number.isFinite(f0)) {                          // same insect, track re-acquired
+        for (const e of this._recentEvents) {
+          if (now - e.last < LOCAL_CD && Number.isFinite(e.f0) && Math.abs(e.f0 - f0) <= REACQUIRE_TOL * f0 &&
+              (!ev || e.last > ev.last)) ev = e;
+        }
       }
       // Not (yet) sure enough to be a detection. An insect already counted
       // keeps updating its record when its confidence dips.
       if (!ev && conf < CONF_MIN) return;
-      const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
       const r1 = (v, d) => (Number.isFinite(v) ? parseFloat(v.toFixed(d)) : null);
 
       if (!ev) {
         // ── New local event ──
-        ev = { id: ++this._evSeq, first: now, last: now, peak: conf, uploaded: false, trained: false, rec: null };
+        ev = { id: ++this._evSeq, first: now, last: now, peak: conf, f0: null, uploaded: false, trained: false, rec: null };
+        this._recentEvents.push(ev);
         if (sp) this.sessionCounts[sp.id]++;
         if (this.session) this.session.detections++;
+        if (this.station) this.station.times.push(now);
 
         // Map marker — optional; must never abort the handler
         if (sp && this.deviceLat !== null && this.deviceLng !== null) {
           try {
             const jitter = 0.02;
             this.mapCtrl.addLocalDetection(this.deviceLat + (Math.random() - 0.5) * jitter,
-                                           this.deviceLng + (Math.random() - 0.5) * jitter, sp);
+                                           this.deviceLng + (Math.random() - 0.5) * jitter, sp, { f0, conf });
           } catch (e) { console.warn('[map] addLocalDetection:', e); }
         }
 
+        // sp/name/common/genus/level/pSp: the best acoustic match (kept for
+        // compatibility); `cands` the posterior it came from; `identification`
+        // marks all of it as acoustic and unconfirmed.
         ev.rec = this.history.add({
           t: now, sp: null, name: `${genus} sp.`, common: '', genus, risk: null, level: 'genus', pSp: null,
           conf: r1(conf, 3), f0: r1(f0, 1), range: det.range || null, snr: r1(det.snr, 1),
           lat: r1(this.deviceLat, 2), lng: r1(this.deviceLng, 2), maleP: r1(det.maleP, 2),
+          cands: candsOf(det), identification: ID_METHOD,
+          // The room temperature the identification assumed, and its source.
+          tempC: r1(det.tempC, 1), tempSource: tempSourceOf(det),
         });
-        this._applyIdentification(ev.rec, sp, genus, speciesLevel, pSp);
+        this._applyIdentification(ev.rec, sp, genus, level, pSp);
         if (i === 0) this.onNewEvent(det, conf, now);
       } else {
         // Same insect, more evidence: refine the stored record in place.
@@ -4682,48 +5763,67 @@ class App {
         if (rec) {
           let dirty = false;
           if (conf > (rec.conf || 0)) { rec.conf = r1(conf, 3); dirty = true; }
-          // Upgrade genus → species, or switch species only on stronger evidence.
+          // Upgrade presence → genus → species, or switch species only on
+          // stronger evidence (levels from the engine's claims rule).
           if (speciesLevel && (rec.level !== 'species' || (pSp > (rec.pSp || 0) && rec.sp !== sp.id))) {
-            this._applyIdentification(rec, sp, genus, true, pSp); dirty = true;
+            this._applyIdentification(rec, sp, genus, 'species', pSp); dirty = true;
           } else if (speciesLevel && rec.sp === sp.id && pSp > (rec.pSp || 0)) { rec.pSp = r1(pSp, 3); dirty = true; }
+          else if (level === 'genus' && rec.level === 'presence') { this._applyIdentification(rec, sp, genus, 'genus', pSp); dirty = true; }
           if (Number.isFinite(f0)) { rec.f0 = r1(f0, 1); dirty = true; }
           if (Number.isFinite(det.maleP)) { rec.maleP = r1(det.maleP, 2); dirty = true; }
+          const cands = candsOf(det);
+          if (cands.length) { rec.cands = cands; dirty = true; }
+          if (Number.isFinite(det.tempC) && (rec.tempC !== r1(det.tempC, 1) || rec.tempSource !== tempSourceOf(det))) {
+            rec.tempC = r1(det.tempC, 1); rec.tempSource = tempSourceOf(det); dirty = true;
+          }
           if (dirty) this.history.markDirty();
         }
       }
       ev.last = now;
       ev.peak = Math.max(ev.peak, conf);
+      if (Number.isFinite(f0)) ev.f0 = f0;
       if (tid !== null) this._trackEvents.set(tid, ev);
-      this._genusEvents[genus] = ev;
 
       if (i === 0) this.touchLock(det, 'ev:' + ev.id, ev.peak, now);
 
       // Confident: one training step for the shared model, once per insect —
       // genus-level model class (0 An / 1 Ae / 2 Cx / 3 other). Training on
-      // every candidate taught the model the false alarms too.
+      // every candidate taught the model the false alarms too. Only with a
+      // claimed genus or species as the label (FederatedLearningClient.trainingLabel):
+      // none in this build, so no step is taken and no update is sent.
       if (!ev.trained && ev.peak >= CONF_UPLOAD) {
         ev.trained = true;
-        const labelIdx = sp ? this.fedClient.classIndex(sp.id) : -1;
+        const labelIdx = this.fedClient.trainingLabel(det);
         if (labelIdx >= 0) { try { this.fedClient.update(det, labelIdx); } catch (e) { console.warn('[fed]', e); } }
       }
 
-      if (speciesLevel && !ev.uploaded && ev.peak >= CONF_UPLOAD &&
-          now - (this._serverCooldown[sp.id] || 0) >= SERVER_CD) {
-        ev.uploaded = true;
-        this._serverCooldown[sp.id] = now;
-        this.fedClient.reportDetection({ ...det, confidence: ev.peak });   // upload the peak
+      if (!ev.uploaded && ev.peak >= CONF_UPLOAD) {
+        // null: nothing may be published (no f0, or a presence row without a
+        // shared location); the insect stays undecided, so a location that
+        // arrives while it is still heard is used.
+        const row = this.fedClient.publicRow(det);
+        if (row && now - (this._serverCooldown[row.key] || 0) >= SERVER_CD) {
+          ev.uploaded = true;                  // one decision per insect, sent or not
+          if (this.fedClient.reportDetection({ ...det, confidence: ev.peak })) this._serverCooldown[row.key] = now;   // upload the peak
+        }
       }
     });
   }
 
-  // Write a (genus- or species-level) identification into a history record.
-  _applyIdentification(rec, sp, genus, speciesLevel, pSp) {
-    if (speciesLevel && sp) {
+  // Write an identification into a history record at the engine's level
+  // ('species' | 'genus' | 'presence'). A presence-level record names no
+  // taxon: `genus` stays the best acoustic match (the store keys on it; the
+  // exports say it is acoustic and unconfirmed, and taxon_level says
+  // 'presence').
+  _applyIdentification(rec, sp, genus, level, pSp) {
+    if (level === 'species' && sp) {
       const tx = this.taxonOf(sp);
       Object.assign(rec, { sp: sp.id, name: tx.name, common: tx.common, risk: sp.risk, level: 'species',
                            pSp: Number.isFinite(pSp) ? parseFloat(pSp.toFixed(3)) : null });
-    } else {
+    } else if (level === 'genus') {
       Object.assign(rec, { sp: null, name: `${genus} sp.`, common: '', risk: null, level: 'genus', pSp: null });
+    } else {
+      Object.assign(rec, { sp: null, name: 'Mosquito (not identified)', common: '', risk: null, level: 'presence', pSp: null });
     }
     rec.genus = genus;
   }
@@ -4735,21 +5835,24 @@ class App {
   }
 
   onNewEvent(det, conf, now) {
-    const sp = det.species;
-    const tx = sp ? this.taxonOf(sp) : null;
-    const name = tx ? `${tx.common}, ${tx.name}` : `${genusOf(det)} mosquito, species uncertain`;
-    this.announce(`Mosquito detected: ${name}. ${Math.round(conf * 100)} percent confidence.`);
+    if (this.station) { this.stationEvent(conf, now); return; }
+    const f0 = f0Of(det);
+    const top = this.candidatesOf(det.posterior, det.species)[0];
+    this.announce(`${presenceLabel(conf)}, ${Math.round(conf * 100)} percent confidence.` +
+                  (Number.isFinite(f0) ? ` Wingbeat ${Math.round(f0)} hertz.` : '') +
+                  (top ? ` Consistent with ${top.name}, unconfirmed.` : ''));
     if (!(this.activeTab === 'listen' && this._heroVisible)) this.showDetToast(det, conf);
     if (this.activeTab === 'history') this.renderHistory();
   }
 
   showDetToast(det, conf) {
-    const sp = det.species;
     const t = $('#det-toast');
-    t.style.setProperty('--c', sp ? this.localRisk(sp).color : 'var(--warn)');
-    const tx = det.species ? this.taxonOf(det.species) : null;
-    setText($('#dt-title'), tx ? tx.common : `${genusOf(det)} mosquito`);
-    setText($('#dt-sub'), `Detected · ${tx ? shortSci(tx.name) : genusOf(det) + ' sp.'} · ${fmtPct(conf)}`);
+    t.style.setProperty('--c', presenceColor(conf));
+    const f0 = f0Of(det);
+    const top = this.candidatesOf(det.posterior, det.species)[0];
+    setText($('#dt-title'), presenceLabel(conf));
+    setText($('#dt-sub'), `${Number.isFinite(f0) ? `Wingbeat ${Math.round(f0)} Hz · ` : ''}${fmtPct(conf)}`);
+    setText($('#dt-cand'), top ? `Consistent with ${shortSci(top.name)} · unconfirmed` : 'Species unconfirmed');
     t.classList.add('show');
     clearTimeout(this._dtTimer);
     this._dtTimer = setTimeout(() => this.hideDetToast(), 12000);
@@ -4763,6 +5866,7 @@ class App {
     const state = this.computeHeroState(st, now);
     this.renderHeroState(state, st, now);
     this.renderRoom(st, slow);
+    if (this.station) return;                   // under the station screen: nothing more to draw
     this.renderSpecies(st, slow);
     this.renderMarker(state, st);
   }
@@ -4815,7 +5919,7 @@ class App {
       case 'idle': {
         const last = this._lastSession || this.history.sessions()[this.history.sessions().length - 1];
         sub = last ? `Last session: ${last.detections} detection${last.detections === 1 ? '' : 's'} in ${fmtDuration(last.end - last.start)}`
-                   : `Detects ${SPECIES_DB.length} mosquito species by sound`;
+                   : 'Listens for the wingbeat of mosquitoes';
         break;
       }
       case 'error':
@@ -4831,7 +5935,8 @@ class App {
         glyph = 'listen'; over = 'Listening'; title = 'No mosquito';
         const lock = this._lastLock;
         const noisy = !!(this._lastState && this._lastState.noisy);
-        sub = lock && lock.det ? `Last heard ${fmtAgo(now - lock.t)}: ${lock.det.species ? shortSci(this.taxonOf(lock.det.species).name) : genusOf(lock.det) + ' sp.'}`
+        const lf0 = lock && lock.det ? f0Of(lock.det) : undefined;
+        sub = lock && lock.det ? `Last heard ${fmtAgo(now - lock.t)}${Number.isFinite(lf0) ? ` · wingbeat ${Math.round(lf0)} Hz` : ''}`
             : this.session && this.session.detections ? `${this.session.detections} detection${this.session.detections === 1 ? '' : 's'} this session`
             : noisy ? 'Nothing heard yet · room may be too noisy to hear one'
             : 'Nothing heard yet · room is quiet enough';
@@ -4842,25 +5947,25 @@ class App {
         arc = 100;
         break;
       case 'candidate': {
-        glyph = 'wave'; over = 'Building confidence'; title = 'Possible mosquito';
+        // Below CONF_MIN: not a detection yet ("Possible mosquito" starts at CONF_MIN).
+        glyph = 'wave'; over = 'Building confidence'; title = 'Checking a tone';
         const c = st && st.candidate;
-        const sp = c && SPECIES_BY_ID[c.speciesId];
-        sub = c && Number.isFinite(c.f0) ? `Tone at ${Math.round(c.f0)} Hz${sp ? ` · ${sp.genus} range` : ''}`
-            : sp ? `Tone in the ${sp.genus} range` : 'Checking a faint tone';
+        sub = c && Number.isFinite(c.f0) ? `Tone at ${Math.round(c.f0)} Hz` : 'Checking a faint tone';
         arc = c ? Math.round(clamp(c.level, 0, 1) * 100) : 20;
         break;
       }
       case 'detected': {
+        // Presence, then the measured wingbeat; the species are on the card,
+        // as "consistent with" (unconfirmed).
         const lock = this._lastLock, det = lock.det, sp = det.species;
-        const uncertain = !sp || det.taxonLevel === 'genus' || det.speciesUncertain === true;
+        const uncertain = !sp || det.taxonLevel !== 'species' || det.speciesUncertain === true;
+        const f0 = f0Of(det);
         glyph = 'mosquito';
-        over = now - lock.t < 3000 ? 'Mosquito detected' : `Heard ${fmtAgo(now - lock.t)}`;
-        title = uncertain ? `${genusOf(det)} sp.` : this.taxonOf(sp).name.replace(/\([^)]*\)\s*/g, '');
-        sci = true; long = title.length > 16;
-        sub = uncertain ? `Species uncertain · ${fmtPct(lock.conf)}` : `${this.taxonOf(sp).common} · ${fmtPct(lock.conf)}`;
+        over = now - lock.t < 3000 ? 'Heard now' : `Heard ${fmtAgo(now - lock.t)}`;
+        title = presenceLabel(lock.conf);
+        sub = `${Number.isFinite(f0) ? `Wingbeat ${Math.round(f0)}\u00a0Hz\u00a0· ` : ''}${fmtPct(lock.conf)} confidence`;
         arc = Math.round(clamp(lock.conf, 0, 1) * 100);
-        const col = sp ? this.localRisk(sp).color : 'var(--warn)';
-        setStyle(h.root, '--det-color', col);
+        setStyle(h.root, '--det-color', presenceColor(lock.conf));
         this.renderDetCard(lock, now, uncertain);
         break;
       }
@@ -4881,7 +5986,7 @@ class App {
   tipFor(state) {
     const period = timeOfDayCategory(this.deviceLat, this.deviceLng);
     const tips = {
-      idle:        ['bed', 'Lay the phone flat, 20–\u206040\u00a0cm from the sleeper’s head.'],
+      idle:        ['bed', `Screen up, within about ${PLACE_RANGE.cm}\u00a0cm of the sleeper’s head.`],
       error:       ['mic-off', 'Microphone access is needed to hear wingbeats.'],
       calibrating: ['bed', 'Keep the room as it will be while you sleep.'],
       listening:   [ACTIVITY[period].icon, this.activityLine(period)],
@@ -4902,45 +6007,63 @@ class App {
                          : `${lbl} — fewer of your monitored species are active now.`;
   }
 
+  // The result card: presence (calibrated P(real mosquito)), then the measured
+  // wingbeat, then the species the wingbeat is consistent with — the engine's
+  // posterior, labelled unconfirmed. Disease risk only as a conditional on the
+  // best match.
   renderDetCard(lock, now, uncertain) {
     const det = lock.det, sp = det.species;
-    const f0 = Number.isFinite(det.f0) ? det.f0 : det.frequency;
+    const f0 = f0Of(det);
     const post = Array.isArray(det.posterior) ? det.posterior : [];
-    const key = [lock.key, det.species ? det.species.id : '', det.taxonLevel || '', Math.round((det.maleP || 0) * 10), Math.round(lock.conf * 100), Math.round(f0 || 0), det.range, post.slice(0, 3).map(p => p.id + Math.round(p.p * 100)).join(),
+    const gpost = Array.isArray(det.genusPosterior) ? det.genusPosterior : [];
+    const key = [lock.key, det.species ? det.species.id : '', det.taxonLevel || '', Math.round((det.maleP || 0) * 10), Math.round(lock.conf * 100), Math.round(f0 || 0), det.range, det.mode,
+                 post.slice(0, 3).map(p => p.id + Math.round(p.p * 100)).join(), gpost.slice(0, 3).map(g => g.genus + Math.round(g.p * 100)).join(),
                  this.settings.diag, Math.round(det.snr || 0)].join('|');
     if (key === this._detKey) return;
     this._detKey = key;
 
-    const rm = this.localRisk(sp);
     const card = $('#det-card');
-    card.style.setProperty('--det-color', sp ? rm.color : 'var(--warn)');
-    const risk = $('#det-risk');
-    risk.className = `badge badge-risk ${rm.cls}`;
-    setText(risk, sp ? rm.label : 'Risk depends on species');
+    const confident = lock.conf >= CONF_UPLOAD;
+    card.style.setProperty('--det-color', presenceColor(lock.conf));
     setText($('#det-when'), now - lock.t < 3000 ? 'Now' : `Heard ${fmtAgo(now - lock.t)}`);
-    const tx = sp ? this.taxonOf(sp) : null;
-    setText($('#det-name'), uncertain ? `${genusOf(det)} mosquito` : tx.common);
-    setText($('#det-sci'), uncertain ? `${genusOf(det)} sp.` : tx.name);
-    setAttr($('#det-sci'), 'title', (!uncertain && tx.note) || null);
-    setText($('#det-genus'), uncertain ? '· species uncertain' : `· genus ${genusOf(det)}`);
-    const disease = sp ? (getLocalDisease(sp.id, this.deviceLat, this.deviceLng) || sp.disease) : '';
-    setText($('#det-disease'), disease);
+    setText($('#det-name'), presenceLabel(lock.conf));
+    setText($('#det-lead'), confident ? 'A wingbeat tone like a flying mosquito’s was heard.'
+                                      : 'A tone like a mosquito’s wingbeat — not certain yet. Keep listening.');
+    // confidence = calibrated P(real mosquito) — not how sure we are of WHICH
+    // one; that is the posterior, shown under "Consistent with".
     $('#det-conf').innerHTML = `${Math.round(lock.conf * 100)}<small>%</small>`;
-    // confidence = calibrated P(real mosquito); how sure we are of WHICH one is
-    // the posterior (species) or genus probability — shown separately so the two
-    // never read as contradicting each other.
-    const pSp = sp ? ((post.find(p => p.id === sp.id) || {}).p) : undefined;
-    setText($('#det-conf-sub'), uncertain
-      ? (Number.isFinite(det.genusP) ? `${genusOf(det)} ${fmtPct(det.genusP)}` : 'that it is a mosquito')
-      : (Number.isFinite(pSp) ? `species ${fmtPct(pSp)}` : 'that it is a mosquito'));
+    setText($('#det-conf-sub'), 'probability');
     $('#det-f0').innerHTML = Number.isFinite(f0) ? `${Math.round(f0)}<small>Hz</small>` : '—';
-    setText($('#det-f0-sub'), sp ? `typ. ${sp.freqRange[0]}–${sp.freqRange[1]}` : 'measured');
+    setText($('#det-f0-sub'), 'measured');
     // mode 'burst': accumulated from repeated short passes (real mosquitoes are
     // usually audible only in sub-second episodes), not one continuous track.
     setText($('#det-range'), det.mode === 'burst' ? 'Passes' : det.range === 'far' ? 'Far' : 'Near');
     setText($('#det-range-sub'), det.mode === 'burst' ? 'repeated short passes' : det.range === 'far' ? 'long-range tracker' : 'close to phone');
 
-    // Tone strip: highlight the species' band, mark the measured f0
+    // Consistent with: the leading species of the posterior, with their probabilities.
+    const cands = this.candidatesOf(post, sp);
+    $('#det-cands').innerHTML = cands.map(c =>
+      `<li style="--c:${c.sp.color}"><span class="sp-swatch" aria-hidden="true"></span>` +
+      `<span><span class="sci">${esc(c.name)}</span> <span class="cand-common">${esc(c.common)}</span></span> ` +
+      `<span class="cand-p num">${c.p !== null ? fmtPct(c.p) : ''}</span></li>`).join('');
+    // …and by genus, then the male hint: males beat ≈ 1.4–1.6× faster than females
+    // and do not bite (engine maleP).
+    const genera = gpost.filter(g => g && typeof g.genus === 'string' && Number.isFinite(g.p) && g.p >= 0.05).slice(0, 3);
+    const genusLine = genera.length
+      ? `By genus: ${genera.map(g => `<span class="sci">${esc(g.genus)}</span> <span class="num">${fmtPct(g.p)}</span>`).join(' · ')}` : '';
+    const male = Number.isFinite(det.maleP) ? det.maleP : 0;
+    const maleNote = male >= 0.5 ? 'Probably a <strong>male</strong> mosquito — males don’t bite.'
+                   : male >= 0.25 ? `Could be a male mosquito (${Math.round(male * 100)}%) — males don’t bite.` : '';
+    const altEl = $('#det-alts');
+    altEl.innerHTML = [genusLine, maleNote].filter(Boolean).join('<br>');
+    altEl.hidden = !genusLine && !maleNote;
+    // Say plainly what sound can't tell (the engine's claims level; in held-out
+    // tests on other labs' recordings neither species nor genus could be told:
+    // docs/CATALOGUE.md).
+    setText($('#det-id-note'), idNoteFor(det.taxonLevel, genera.map(g => g.genus), f0));
+
+    // Tone strip: the best match's band, the other candidates, the measured f0
+    const tx = sp ? this.taxonOf(sp) : null;
     const altIds = new Set(post.filter(p => p.p >= 0.08).map(p => p.id));
     $$('.tone-band').forEach(b => {
       const on = !!sp && !uncertain && b.dataset.sp === sp.id;
@@ -4949,27 +6072,31 @@ class App {
     });
     $('#tone-legend').innerHTML =
       (sp && !uncertain ? `<span><i class="lg-on" style="--b:${sp.color}"></i>${esc(shortSci(tx.name))} range</span>` : '') +
-      (altIds.size > (sp && !uncertain ? 1 : 0) ? `<span><i class="lg-alt"></i>Also possible</span>` : '') +
+      (altIds.size > (sp && !uncertain ? 1 : 0) ? `<span><i class="lg-alt"></i>Other candidates</span>` : '') +
       (Number.isFinite(f0) ? `<span><i class="lg-mk"></i>Measured ${Math.round(f0)} Hz</span>` : '');
     if (Number.isFinite(f0)) {
       const p = clamp((f0 - this._toneLo) / (this._toneHi - this._toneLo), 0, 1) * 100;
       $('#tone-marker').style.left = `${p.toFixed(1)}%`;
     }
 
-    // Alternatives from the posterior
-    const shownId = uncertain ? null : sp.id;
-    const alts = post.filter(p => p.id !== shownId && p.p >= 0.08 && SPECIES_BY_ID[p.id]).slice(0, uncertain ? 3 : 2);
-    const altEl = $('#det-alts');
-    // Males beat ≈ 1.4× faster than females and do not bite (engine maleP).
-    const male = Number.isFinite(det.maleP) ? det.maleP : 0;
-    const maleNote = male >= 0.5 ? 'Probably a <strong>male</strong> mosquito — males don’t bite.'
-                   : male >= 0.25 ? `Could be a male mosquito (${Math.round(male * 100)}%) — males don’t bite.` : '';
-    if (alts.length || maleNote) {
-      altEl.innerHTML = (alts.length ? `${uncertain ? 'Candidates' : 'Also possible'}: ` + alts.map(p =>
-        `<span class="sci">${esc(shortSci(this.taxonOf(SPECIES_BY_ID[p.id]).name))}</span> <span class="num">${Math.round(p.p * 100)}%</span>`).join(', ') : '') +
-        (maleNote ? `${alts.length ? '<br>' : ''}${maleNote}` : '');
-      altEl.hidden = false;
-    } else altEl.hidden = true;
+    // Disease risk: only "if this is …", for the best match, and only when the
+    // engine claims its level (species or genus). An unclaimed best match is
+    // no better than chance on other labs' recordings (docs/CATALOGUE.md):
+    // naming its diseases would present it as an identification.
+    const claimed = det.taxonLevel === 'species' || det.taxonLevel === 'genus';
+    const risk = $('#det-risk');
+    if (sp && claimed) {
+      const rm = this.localRisk(sp);
+      $('#det-disease').innerHTML = diseaseIfHTML(sp, tx.name.replace(/\([^)]*\)\s*/g, ''),
+                                                  getLocalDisease(sp.id, this.deviceLat, this.deviceLng));
+      risk.className = `badge badge-risk ${rm.cls}`;
+      setText(risk, rm.label);
+      setAttr(risk, 'aria-label', `If it is ${tx.name}: ${rm.label}`);
+      risk.hidden = false;
+    } else {
+      $('#det-disease').textContent = 'The disease risk depends on the species, which sound alone can’t tell.';
+      risk.hidden = true;
+    }
 
     const diag = $('#det-diag');
     if (this.settings.diag) {
@@ -4979,7 +6106,16 @@ class App {
       diag.hidden = false;
     } else diag.hidden = true;
 
-    $('#det-todo').innerHTML = guidanceFor(sp, genusOf(det)).map(([ic, t]) => `<li>${icon(ic)}<span>${esc(t)}</span></li>`).join('');
+    // Keyed on a genus only when the engine claims one: a best match it can't
+    // stand behind must not choose the advice (docs/CATALOGUE.md).
+    // Unclaimed: where malaria vectors are native (from the location, not the
+    // sound), the malaria advice, else the general advice.
+    let malariaHere = false;
+    if (!claimed && Number.isFinite(this.deviceLat) && Number.isFinite(this.deviceLng)) {
+      try { malariaHere = [...getNativeSpecies(this.deviceLat, this.deviceLng)].some(id => SPECIES_BY_ID[id] && SPECIES_BY_ID[id].genus === 'Anopheles'); }
+      catch (e) { malariaHere = false; }
+    }
+    $('#det-todo').innerHTML = guidanceFor(claimed ? sp : null, claimed ? genusOf(det) : malariaHere ? 'Anopheles' : null).map(([ic, t]) => `<li>${icon(ic)}<span>${esc(t)}</span></li>`).join('');
   }
 
   renderRoom(st, slow) {
@@ -4987,24 +6123,30 @@ class App {
     const nf = Number.isFinite(st.noiseFloorDb) ? st.noiseFloorDb : null;
     const q = Math.round(clamp((amb + 100) / 90, 0, 1) * 100) / 100;
     if (this._roomQ !== q) { this._roomQ = q; this.ro.roomMeter.style.transform = `scaleX(${q})`; }
-    // 'noisy' (engine): a mosquito ~30 cm away would no longer clear the lock
-    // threshold over this room's 300–800 Hz noise floor.
-    const room = this._heroState === 'calibrating' ? 'measuring'
-               : (this._heroState === 'gated' || st.noisy) ? 'loud' : 'quiet';
-    if (this._room !== room) {
-      this._room = room;
+    // Listening conditions (listeningConditions): the engine's own signals —
+    // 'noisy' means a mosquito ~30 cm away would no longer clear the lock
+    // threshold over this room's 300–800 Hz noise floor. The dial's debounced
+    // state decides calibrating and the loud-room pause.
+    const phase = this._heroState === 'calibrating' ? 'calibrating' : this._heroState === 'gated' ? 'gated' : 'listening';
+    const cond = listeningConditions({ phase, noiseMarginDb: st.noiseMarginDb }, this._cond);
+    this._cond = cond;
+    const room = cond === 'good' ? 'quiet' : cond === 'measuring' ? 'measuring' : 'loud';
+    if (this._room !== cond) {
+      this._room = cond;
       setAttr(this.ro.room, 'data-room', room);
-      this.ro.roomVal.innerHTML = room === 'loud' ? `${icon('volume')}Too noisy`
-                                : room === 'measuring' ? 'Measuring…' : `${icon('check')}Quiet enough`;
+      const [label, advice] = CONDITIONS_TEXT[cond];
+      this.ro.roomVal.innerHTML = (room === 'loud' ? icon('volume') : room === 'quiet' ? icon('check') : '') + esc(label);
+      setText(this.ro.roomSub, advice);
     }
     if (!slow) return;
     const dB = (v) => `${v < 0 ? '−' : ''}${Math.abs(Math.round(v))} dBFS`;
     setText(this.ro.roomDb, dB(amb));
-    setText(this.ro.roomSub, nf !== null ? `Noise floor ${dB(nf)}` : 'Noise floor —');
+    setAttr(this.ro.roomDb, 'title', nf !== null ? `Room level ${dB(amb)} · noise floor ${dB(nf)}` : null);
   }
 
   renderRoomIdle() {
-    this._room = null; this._roomQ = 0;
+    this._room = null; this._roomQ = 0; this._cond = null;
+    setAttr(this.ro.roomDb, 'title', null);
     this.ro.roomMeter.style.transform = 'scaleX(0)';
     setAttr(this.ro.room, 'data-room', 'idle');
     this.ro.roomVal.textContent = 'Not measured';
@@ -5025,7 +6167,8 @@ class App {
       if (!slow) continue;
       let text;
       if (ps.status === 'off') text = 'Off';
-      else if (ps.status === 'locked') text = (lock && lock.det.species && lock.det.species.id === r.id && lock.det.range === 'far') ? 'Detected · far' : 'Detected';
+      // The tile of the engine's best match: a match by pitch, not an identification.
+      else if (ps.status === 'locked') text = (lock && lock.det.species && lock.det.species.id === r.id && lock.det.range === 'far') ? 'Best match · far' : 'Best match';
       else if (ps.status === 'building') text = `Building ${Math.round(ps.level * 100)}%`;
       else {
         // Debounce: show a reason only once it has held for two updates.
@@ -5081,6 +6224,10 @@ class App {
       const n = this._lastSession.detections;
       setText(this.ro.sessionSub, `Last session · ${n} detection${n === 1 ? '' : 's'}`);
     }
+    if (this.station) {
+      this.renderStation(now);
+      if (this.settings.dim && !this.station.dimmed && now - this._lastActivity > DIM_AFTER) this.stationDim();
+    }
     this.history.flush();
     if (this.activeTab === 'about') this.updateFedStatus();
   }
@@ -5095,7 +6242,8 @@ class App {
     });
     if (this._heroState === 'listening') this.hero.tip.innerHTML = this.tipFor('listening');
     // Keep the classifier's activity model in sync with the device position.
-    if (this.classifier) this.classifier.setLocation(this.deviceLat, this.deviceLng);
+    this.syncClassifierLocation();
+    this.applyTemperature();                 // the climate estimate follows the date
   }
 
   // About → Advanced. Every row is recomputed from current state (each second
@@ -5114,7 +6262,12 @@ class App {
       const failedLast = s.lastFailed && (!s.lastUpload || s.lastFailed > s.lastUpload);
       setText($('#fed-upload'), failedLast ? `upload failed ${fmtAgo(now - s.lastFailed)}`
                               : s.lastUpload ? `uploaded ${fmtAgo(now - s.lastUpload)}` : 'no upload yet');
-      setText($('#fed-steps'), `Trained on ${plural(s.localSteps, 'confident detection', 'confident detections')} · an update is sent after each`);
+      // Training needs a genus- or species-level label (fedClient.trainingLabel);
+      // a build whose claims rule names neither trains nothing and sends nothing.
+      const labels = typeof MN_PL === 'object' && MN_PL && (MN_PL.SPECIES_P != null || MN_PL.GENUS_P != null);
+      setText($('#fed-steps'), labels || s.localSteps
+        ? `Trained on ${plural(s.localSteps, 'confident detection', 'confident detections')} · an update is sent after each`
+        : 'Training paused: this version names no genus or species, so a detection has no label to learn from · no updates are sent');
 
       // Connection: the latest heartbeat/stats answer versus the latest failure.
       const ok = srv ? srv.at : 0, bad = this._srvFailAt || 0;
@@ -5169,8 +6322,24 @@ class App {
     return t || { name: sp ? sp.name : '', common: sp ? sp.common : '', note: '', standIn: false };
   }
 
+  // "Consistent with": the leading candidates of a posterior ([{ id, p }]) as
+  // { sp, name, common, p } — names to show at (lat, lng) (default: here), p the
+  // posterior probability (null when unknown). A hint from the wingbeat alone,
+  // never an identification. Falls back to `fallbackSp` without a probability.
+  candidatesOf(post, fallbackSp, lat, lng) {
+    const list = topCandidates(post).map(c => ({ sp: SPECIES_BY_ID[c.id], p: c.p }));
+    if (!list.length && fallbackSp) list.push({ sp: fallbackSp, p: null });
+    const here = lat === undefined;
+    return list.map(({ sp, p }) => {
+      const tx = here ? this.taxonOf(sp)
+               : ((typeof getLocalTaxon === 'function' && getLocalTaxon(sp.id, lat, lng)) || { name: sp.name, common: sp.common });
+      return { sp, name: tx.name.replace(/\([^)]*\)\s*/g, ''), common: tx.common, p };
+    });
+  }
+
   announce(msg) {
-    const el = $('#announcer');
+    // A modal dialog makes the rest of the page inert: station mode speaks from inside it.
+    const el = this.station && this._stView === 'run' ? $('#st-live') : $('#announcer');
     if (!el) return;
     el.textContent = '';
     clearTimeout(this._annTimer);

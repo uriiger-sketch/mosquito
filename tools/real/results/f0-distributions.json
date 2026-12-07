@@ -1,0 +1,2763 @@
+{
+ "description": "Empirical wingbeat f0 per species × sex (× site) from labelled real recordings, measured on confidently tonal frames only (tools/real/benchmark-f0.js). Derived statistics only — no audio. Temperature unknown for every source. clips: one f0 per labelled clip (median over its confident frames); recordingMedians: one value per recording (≈ between-individual spread in single-insect cup recordings, between-session spread in cultures). lnRobustSD = 1.4826 × MAD of ln f0; lnIqrSD = IQR(ln f0)/1.349.",
+ "generatedBy": "node tools/real/benchmark.js --jobs 2 --max-per-stratum 500 --cap-datasets biodcase --json tools/real/results/benchmark-summary.json --distributions tools/real/results/f0-distributions.json",
+ "method": {
+  "tonal": {
+   "FRAME_S": 0.18576,
+   "HOP_FRAC": 0.5,
+   "PAD": 2,
+   "F_LO": 250,
+   "F_HI": 1100,
+   "NB_HZ": 150,
+   "H1_DB": 12,
+   "HARM_DB": 10,
+   "SUB_RATIO": 0.3,
+   "LINE_DB": 10,
+   "AGREE": 0.03,
+   "MAX_REFINE": 16,
+   "MIN_FRAMES": 2,
+   "MIN_CLIP_S": 0.05,
+   "STATIONARY_CV": 0.0025,
+   "STATIONARY_MIN": 8,
+   "REFINE_MAX_HZ": 4000
+  },
+  "refineEstimator": {
+   "F_LO": 250,
+   "F_HI": 1600,
+   "F_MAX": 8000,
+   "H_MAX": 15,
+   "SHS_W": 0.84,
+   "FLOOR_HALF_HZ": 250,
+   "MAXF_HALF_HZ": 8,
+   "TAU": 8,
+   "MIN_HARM_DB": 10,
+   "MIN_HARMS": 2,
+   "MAX_LOWEST_H": 3,
+   "REFINE_TOL": 0.03,
+   "REFINE_MIN_HZ": 10,
+   "OUTLIER": 0.025,
+   "SUPPORT_TOL": 0.015,
+   "MIN_SAMPLES_S": 0.01
+  },
+  "cacheVersion": "a54b04943b",
+  "abuzzWindowS": 5
+ },
+ "licences": {
+  "humbugdb-github": "HumBugDB recordings as copied in HumBug-Mosquito/MozzBNN (MIT repository; HumBugDB data CC BY 4.0); labels/metadata HumBugDB",
+  "humbug-platform": "HumBug-Mosquito/classification-platform: no licence stated; evaluation only, audio not redistributed",
+  "humbug-culex": "HumBug-Mosquito/MFCC_features: no licence stated; evaluation only, audio not redistributed",
+  "biodcase": "BioDCASE 2026 Task 5 development set (Hou et al. 2026, CD-MSC baseline), Zenodo 19095788 (doi:10.5281/zenodo.19095788): CC BY 4.0",
+  "abuzz": "Abuzz (Mukundarajan et al. 2017, eLife 6:e27854), Zenodo 4964774 (data from Dryad doi:10.5061/dryad.98d7s): CC0 1.0"
+ },
+ "catalogueModel": {
+  "T_REF": 26,
+  "T_MEAN": 26,
+  "T_SD": 3.5,
+  "CV": 0.06,
+  "TEMP_COEF": 0.015,
+  "T_MIN": 10,
+  "T_MAX": 40,
+  "MALE_RATIO": 1.42,
+  "MALE_RATIO_SD": 0.07
+ },
+ "bySpeciesSex": [
+  {
+   "species": "Aedes aegypti",
+   "labels": [
+    "ae aegypti",
+    "aedes aegypti"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "datasets": [
+    "humbugdb-github",
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta",
+    "Auburn University",
+    "UC Davis"
+   ],
+   "recordings": 21,
+   "clips": {
+    "n": 351,
+    "median": 563.58,
+    "q25": 485.1,
+    "q75": 592.56,
+    "q05": 298.48,
+    "q95": 704.37,
+    "lnMedian": 6.3343,
+    "lnRobustSD": 0.094512,
+    "lnIqrSD": 0.14834,
+    "lnMean": 6.2258,
+    "lnSD": 0.27114
+   },
+   "recordingMedians": {
+    "n": 21,
+    "median": 543.73,
+    "q25": 315.12,
+    "q75": 561.71,
+    "q05": 300.89,
+    "q95": 592.38,
+    "lnMedian": 6.2984,
+    "lnRobustSD": 0.10065,
+    "lnIqrSD": 0.42849,
+    "lnMean": 6.1343,
+    "lnSD": 0.30167
+   },
+   "catalogue": [
+    {
+     "id": "aedes_aegypti",
+     "femaleHzAtTref": 617,
+     "cv": 0.059968
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "ae albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "female",
+   "datasets": [
+    "humbugdb-github"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 10,
+    "median": 473.41,
+    "q25": 449.46,
+    "q75": 494.98,
+    "q05": 428.81,
+    "q95": 565.21,
+    "lnMedian": 6.1598,
+    "lnRobustSD": 0.076551,
+    "lnIqrSD": 0.071551,
+    "lnMean": 6.1721,
+    "lnSD": 0.10543
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "ae albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "male",
+   "datasets": [
+    "humbugdb-github"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 11,
+    "median": 651.9,
+    "q25": 642.71,
+    "q75": 671.05,
+    "q05": 617.87,
+    "q95": 689.87,
+    "lnMedian": 6.4799,
+    "lnRobustSD": 0.038897,
+    "lnIqrSD": 0.032019,
+    "lnMean": 6.4836,
+    "lnSD": 0.040368
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "ae albopictus",
+    "aedes albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "datasets": [
+    "humbugdb-github",
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 8,
+   "clips": {
+    "n": 223,
+    "median": 601.45,
+    "q25": 576.79,
+    "q75": 622.15,
+    "q05": 478.68,
+    "q95": 662.87,
+    "lnMedian": 6.3993,
+    "lnRobustSD": 0.056582,
+    "lnIqrSD": 0.056117,
+    "lnMean": 6.3818,
+    "lnSD": 0.10765
+   },
+   "recordingMedians": {
+    "n": 8,
+    "median": 594.41,
+    "q25": 589.53,
+    "q75": 601.88,
+    "q05": 567.63,
+    "q95": 631.74,
+    "lnMedian": 6.3876,
+    "lnRobustSD": 0.015552,
+    "lnIqrSD": 0.015367,
+    "lnMean": 6.3911,
+    "lnSD": 0.040654
+   },
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Anopheles arabiensis",
+   "labels": [
+    "an arabiensis",
+    "anopheles arabiensis"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "datasets": [
+    "humbug-platform",
+    "abuzz"
+   ],
+   "sensor": [
+    "microphone",
+    "phone"
+   ],
+   "sites": [
+    "unknown (HumBug)",
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 14,
+   "clips": {
+    "n": 381,
+    "median": 523.65,
+    "q25": 501.26,
+    "q75": 602.46,
+    "q05": 469.98,
+    "q95": 662.62,
+    "lnMedian": 6.2608,
+    "lnRobustSD": 0.1075,
+    "lnIqrSD": 0.13633,
+    "lnMean": 6.2952,
+    "lnSD": 0.12967
+   },
+   "recordingMedians": {
+    "n": 14,
+    "median": 508.71,
+    "q25": 499.15,
+    "q75": 558.31,
+    "q05": 463.62,
+    "q95": 606.53,
+    "lnMedian": 6.2319,
+    "lnRobustSD": 0.07176,
+    "lnIqrSD": 0.083024,
+    "lnMean": 6.2604,
+    "lnSD": 0.097747
+   },
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles dirus",
+   "labels": [
+    "anopheles dirus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "Abuzz phone-comparison lab (unnamed)"
+   ],
+   "recordings": 37,
+   "clips": {
+    "n": 182,
+    "median": 567.48,
+    "q25": 499.68,
+    "q75": 704.15,
+    "q05": 424.18,
+    "q95": 796.13,
+    "lnMedian": 6.3412,
+    "lnRobustSD": 0.23562,
+    "lnIqrSD": 0.25427,
+    "lnMean": 6.3613,
+    "lnSD": 0.21151
+   },
+   "recordingMedians": {
+    "n": 37,
+    "median": 577.71,
+    "q25": 516.45,
+    "q75": 696.61,
+    "q05": 442.59,
+    "q95": 753.48,
+    "lnMedian": 6.3591,
+    "lnRobustSD": 0.17102,
+    "lnIqrSD": 0.22183,
+    "lnMean": 6.3751,
+    "lnSD": 0.17964
+   },
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles gambiae",
+   "labels": [
+    "anopheles gambiae"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta",
+    "Abuzz phone-comparison lab (unnamed)"
+   ],
+   "recordings": 50,
+   "clips": {
+    "n": 524,
+    "median": 568.82,
+    "q25": 545.16,
+    "q75": 594.79,
+    "q05": 472.74,
+    "q95": 622.72,
+    "lnMedian": 6.3436,
+    "lnRobustSD": 0.064409,
+    "lnIqrSD": 0.06459,
+    "lnMean": 6.3321,
+    "lnSD": 0.093393
+   },
+   "recordingMedians": {
+    "n": 50,
+    "median": 558.86,
+    "q25": 531.32,
+    "q75": 586.83,
+    "q05": 469.48,
+    "q95": 621.2,
+    "lnMedian": 6.3259,
+    "lnRobustSD": 0.075217,
+    "lnIqrSD": 0.073663,
+    "lnMean": 6.314,
+    "lnSD": 0.086624
+   },
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles minimus",
+   "labels": [
+    "anopheles minimus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "Abuzz phone-comparison lab (unnamed)"
+   ],
+   "recordings": 50,
+   "clips": {
+    "n": 383,
+    "median": 638.57,
+    "q25": 586.63,
+    "q75": 781.03,
+    "q05": 483.89,
+    "q95": 910.45,
+    "lnMedian": 6.4592,
+    "lnRobustSD": 0.18407,
+    "lnIqrSD": 0.21217,
+    "lnMean": 6.4968,
+    "lnSD": 0.19467
+   },
+   "recordingMedians": {
+    "n": 50,
+    "median": 641.21,
+    "q25": 607.52,
+    "q75": 751.8,
+    "q05": 548.9,
+    "q95": 813.02,
+    "lnMedian": 6.4634,
+    "lnRobustSD": 0.12359,
+    "lnIqrSD": 0.15795,
+    "lnMean": 6.4983,
+    "lnSD": 0.13522
+   },
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles stephensi",
+   "labels": [
+    "anopheles stephensi"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "Abuzz phone-comparison lab (unnamed)"
+   ],
+   "recordings": 58,
+   "clips": {
+    "n": 418,
+    "median": 627.86,
+    "q25": 599.21,
+    "q75": 735.77,
+    "q05": 518.93,
+    "q95": 873.43,
+    "lnMedian": 6.4423,
+    "lnRobustSD": 0.094955,
+    "lnIqrSD": 0.15218,
+    "lnMean": 6.473,
+    "lnSD": 0.17097
+   },
+   "recordingMedians": {
+    "n": 58,
+    "median": 631.62,
+    "q25": 599.47,
+    "q75": 726.55,
+    "q05": 526.52,
+    "q95": 823.09,
+    "lnMedian": 6.4483,
+    "lnRobustSD": 0.088523,
+    "lnIqrSD": 0.1425,
+    "lnMean": 6.4705,
+    "lnSD": 0.16269
+   },
+   "catalogue": [
+    {
+     "id": "anopheles_stephensi",
+     "femaleHzAtTref": 388,
+     "cv": 0.060052
+    }
+   ]
+  },
+  {
+   "species": "Culex pipiens",
+   "labels": [
+    "culex pipiens"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "San Mateo County MVCD"
+   ],
+   "recordings": 8,
+   "clips": {
+    "n": 115,
+    "median": 539.07,
+    "q25": 500.68,
+    "q75": 555.48,
+    "q05": 350.17,
+    "q95": 579.97,
+    "lnMedian": 6.2898,
+    "lnRobustSD": 0.055083,
+    "lnIqrSD": 0.076995,
+    "lnMean": 6.2306,
+    "lnSD": 0.15541
+   },
+   "recordingMedians": {
+    "n": 8,
+    "median": 537.29,
+    "q25": 520.93,
+    "q75": 551.96,
+    "q05": 482.44,
+    "q95": 556.02,
+    "lnMedian": 6.2865,
+    "lnRobustSD": 0.041755,
+    "lnIqrSD": 0.043032,
+    "lnMean": 6.2711,
+    "lnSD": 0.057289
+   },
+   "catalogue": [
+    {
+     "id": "culex_pipiens",
+     "femaleHzAtTref": 594,
+     "cv": 0.059933
+    }
+   ]
+  },
+  {
+   "species": "Culex quinquefasciatus",
+   "labels": [
+    "culex quinquefasciatus"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "datasets": [
+    "humbugdb-github",
+    "abuzz"
+   ],
+   "sensor": [
+    "phone",
+    "microphone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta",
+    "Oxford Zoology",
+    "San Mateo County MVCD"
+   ],
+   "recordings": 12,
+   "clips": {
+    "n": 144,
+    "median": 366.26,
+    "q25": 341.35,
+    "q75": 505.87,
+    "q05": 291.5,
+    "q95": 615.74,
+    "lnMedian": 5.9033,
+    "lnRobustSD": 0.16731,
+    "lnIqrSD": 0.2916,
+    "lnMean": 6.0019,
+    "lnSD": 0.24177
+   },
+   "recordingMedians": {
+    "n": 12,
+    "median": 353.5,
+    "q25": 341.86,
+    "q75": 393.73,
+    "q05": 332.54,
+    "q95": 551.01,
+    "lnMedian": 5.8679,
+    "lnRobustSD": 0.063664,
+    "lnIqrSD": 0.10057,
+    "lnMean": 5.953,
+    "lnSD": 0.19873
+   },
+   "catalogue": [
+    {
+     "id": "culex",
+     "femaleHzAtTref": 453,
+     "cv": 0.060044
+    }
+   ]
+  },
+  {
+   "species": "culex sp.",
+   "labels": [
+    "culex sp."
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "datasets": [
+    "humbug-culex"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "HumBug Culex culture (MFCC_features)"
+   ],
+   "recordings": 16,
+   "clips": {
+    "n": 30,
+    "median": 494.54,
+    "q25": 341.12,
+    "q75": 660.17,
+    "q05": 325.78,
+    "q95": 700.72,
+    "lnMedian": 6.2035,
+    "lnRobustSD": 0.51031,
+    "lnIqrSD": 0.48946,
+    "lnMean": 6.1495,
+    "lnSD": 0.33682
+   },
+   "recordingMedians": {
+    "n": 16,
+    "median": 420.03,
+    "q25": 345.59,
+    "q75": 543.55,
+    "q05": 333.87,
+    "q95": 672.83,
+    "lnMedian": 6.0277,
+    "lnRobustSD": 0.29457,
+    "lnIqrSD": 0.33525,
+    "lnMean": 6.0945,
+    "lnSD": 0.28429
+   },
+   "catalogue": null
+  }
+ ],
+ "bySpeciesSexSite": [
+  {
+   "species": "Aedes aegypti",
+   "labels": [
+    "aedes aegypti"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "Auburn University",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "Auburn University"
+   ],
+   "recordings": 5,
+   "clips": {
+    "n": 58,
+    "median": 539.71,
+    "q25": 509.64,
+    "q75": 556.86,
+    "q05": 445.32,
+    "q95": 607.29,
+    "lnMedian": 6.291,
+    "lnRobustSD": 0.068157,
+    "lnIqrSD": 0.065683,
+    "lnMean": 6.2751,
+    "lnSD": 0.15405
+   },
+   "recordingMedians": {
+    "n": 5,
+    "median": 543.73,
+    "q25": 542.12,
+    "q75": 544.95,
+    "q05": 523.33,
+    "q95": 552.57,
+    "lnMedian": 6.2984,
+    "lnRobustSD": 0.0043837,
+    "lnIqrSD": 0.003862,
+    "lnMean": 6.2928,
+    "lnSD": 0.02484
+   },
+   "catalogue": [
+    {
+     "id": "aedes_aegypti",
+     "femaleHzAtTref": 617,
+     "cv": 0.059968
+    }
+   ]
+  },
+  {
+   "species": "Aedes aegypti",
+   "labels": [
+    "aedes aegypti"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "CDC insect cultures, Atlanta",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 8,
+   "clips": {
+    "n": 193,
+    "median": 579.35,
+    "q25": 561.44,
+    "q75": 594.03,
+    "q05": 429.79,
+    "q95": 609.13,
+    "lnMedian": 6.3619,
+    "lnRobustSD": 0.0426,
+    "lnIqrSD": 0.041829,
+    "lnMean": 6.3262,
+    "lnSD": 0.14481
+   },
+   "recordingMedians": {
+    "n": 8,
+    "median": 562.74,
+    "q25": 556.12,
+    "q75": 582.5,
+    "q05": 540.39,
+    "q95": 589.53,
+    "lnMedian": 6.3328,
+    "lnRobustSD": 0.042989,
+    "lnIqrSD": 0.034371,
+    "lnMean": 6.3379,
+    "lnSD": 0.033905
+   },
+   "catalogue": [
+    {
+     "id": "aedes_aegypti",
+     "femaleHzAtTref": 617,
+     "cv": 0.059968
+    }
+   ]
+  },
+  {
+   "species": "Aedes aegypti",
+   "labels": [
+    "ae aegypti"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "CDC insect cultures, Atlanta",
+   "dataset": "humbugdb-github",
+   "datasets": [
+    "humbugdb-github"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 27,
+    "median": 710.45,
+    "q25": 675.15,
+    "q75": 734.24,
+    "q05": 550.98,
+    "q95": 752.32,
+    "lnMedian": 6.5659,
+    "lnRobustSD": 0.04931,
+    "lnIqrSD": 0.062279,
+    "lnMean": 6.5308,
+    "lnSD": 0.12197
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_aegypti",
+     "femaleHzAtTref": 617,
+     "cv": 0.059968
+    }
+   ]
+  },
+  {
+   "species": "Aedes aegypti",
+   "labels": [
+    "aedes aegypti"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "D1",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D1"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 104,
+    "median": 568.38,
+    "q25": 528.64,
+    "q75": 704.16,
+    "q05": 465.82,
+    "q95": 815.77,
+    "lnMedian": 6.3428,
+    "lnRobustSD": 0.19029,
+    "lnIqrSD": 0.21256,
+    "lnMean": 6.3908,
+    "lnSD": 0.17867
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_aegypti",
+     "femaleHzAtTref": 617,
+     "cv": 0.059968
+    }
+   ]
+  },
+  {
+   "species": "Aedes aegypti",
+   "labels": [
+    "aedes aegypti"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "D3",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D3"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 184,
+    "median": 537.6,
+    "q25": 507.4,
+    "q75": 720.59,
+    "q05": 421.34,
+    "q95": 894.98,
+    "lnMedian": 6.2871,
+    "lnRobustSD": 0.14618,
+    "lnIqrSD": 0.26003,
+    "lnMean": 6.3846,
+    "lnSD": 0.23604
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_aegypti",
+     "femaleHzAtTref": 617,
+     "cv": 0.059968
+    }
+   ]
+  },
+  {
+   "species": "Aedes aegypti",
+   "labels": [
+    "aedes aegypti"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "D4",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D4"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 22,
+    "median": 528.48,
+    "q25": 364.55,
+    "q75": 554.93,
+    "q05": 301.93,
+    "q95": 594.51,
+    "lnMedian": 6.27,
+    "lnRobustSD": 0.13653,
+    "lnIqrSD": 0.31195,
+    "lnMean": 6.1364,
+    "lnSD": 0.25356
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_aegypti",
+     "femaleHzAtTref": 617,
+     "cv": 0.059968
+    }
+   ]
+  },
+  {
+   "species": "Aedes aegypti",
+   "labels": [
+    "aedes aegypti"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "D5",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D5"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 463,
+    "median": 579.55,
+    "q25": 511.03,
+    "q75": 648.76,
+    "q05": 423.14,
+    "q95": 726.62,
+    "lnMedian": 6.3623,
+    "lnRobustSD": 0.17395,
+    "lnIqrSD": 0.1769,
+    "lnMean": 6.3477,
+    "lnSD": 0.16955
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_aegypti",
+     "femaleHzAtTref": 617,
+     "cv": 0.059968
+    }
+   ]
+  },
+  {
+   "species": "Aedes aegypti",
+   "labels": [
+    "aedes aegypti"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "UC Davis",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "UC Davis"
+   ],
+   "recordings": 7,
+   "clips": {
+    "n": 73,
+    "median": 302.42,
+    "q25": 299.48,
+    "q75": 356.8,
+    "q05": 293.01,
+    "q95": 494.07,
+    "lnMedian": 5.7118,
+    "lnRobustSD": 0.031604,
+    "lnIqrSD": 0.12983,
+    "lnMean": 5.8085,
+    "lnSD": 0.19183
+   },
+   "recordingMedians": {
+    "n": 7,
+    "median": 303.63,
+    "q25": 301.66,
+    "q75": 313.28,
+    "q05": 300.55,
+    "q95": 315.12,
+    "lnMedian": 5.7158,
+    "lnRobustSD": 0.015847,
+    "lnIqrSD": 0.028013,
+    "lnMean": 5.7267,
+    "lnSD": 0.021573
+   },
+   "catalogue": [
+    {
+     "id": "aedes_aegypti",
+     "femaleHzAtTref": 617,
+     "cv": 0.059968
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "ae albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "female",
+   "site": "CDC insect cultures, Atlanta",
+   "dataset": "humbugdb-github",
+   "datasets": [
+    "humbugdb-github"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 10,
+    "median": 473.41,
+    "q25": 449.46,
+    "q75": 494.98,
+    "q05": 428.81,
+    "q95": 565.21,
+    "lnMedian": 6.1598,
+    "lnRobustSD": 0.076551,
+    "lnIqrSD": 0.071551,
+    "lnMean": 6.1721,
+    "lnSD": 0.10543
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "ae albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "male",
+   "site": "CDC insect cultures, Atlanta",
+   "dataset": "humbugdb-github",
+   "datasets": [
+    "humbugdb-github"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 11,
+    "median": 651.9,
+    "q25": 642.71,
+    "q75": 671.05,
+    "q05": 617.87,
+    "q95": 689.87,
+    "lnMedian": 6.4799,
+    "lnRobustSD": 0.038897,
+    "lnIqrSD": 0.032019,
+    "lnMean": 6.4836,
+    "lnSD": 0.040368
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "aedes albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "CDC insect cultures, Atlanta",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 7,
+   "clips": {
+    "n": 185,
+    "median": 597.84,
+    "q25": 576.67,
+    "q75": 612.07,
+    "q05": 546.76,
+    "q95": 637.31,
+    "lnMedian": 6.3933,
+    "lnRobustSD": 0.047676,
+    "lnIqrSD": 0.044161,
+    "lnMean": 6.3788,
+    "lnSD": 0.086067
+   },
+   "recordingMedians": {
+    "n": 7,
+    "median": 593.97,
+    "q25": 588.92,
+    "q75": 597.51,
+    "q05": 566.08,
+    "q95": 604.95,
+    "lnMedian": 6.3868,
+    "lnRobustSD": 0.015403,
+    "lnIqrSD": 0.010725,
+    "lnMean": 6.38,
+    "lnSD": 0.027625
+   },
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "ae albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "CDC insect cultures, Atlanta",
+   "dataset": "humbugdb-github",
+   "datasets": [
+    "humbugdb-github"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 38,
+    "median": 645.06,
+    "q25": 619.4,
+    "q75": 665.75,
+    "q05": 409.31,
+    "q95": 695.64,
+    "lnMedian": 6.4693,
+    "lnRobustSD": 0.053184,
+    "lnIqrSD": 0.053493,
+    "lnMean": 6.3966,
+    "lnSD": 0.18007
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "aedes albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "D1",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D1"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 58,
+    "median": 640.09,
+    "q25": 503.42,
+    "q75": 663.78,
+    "q05": 414.39,
+    "q95": 690.03,
+    "lnMedian": 6.4616,
+    "lnRobustSD": 0.064013,
+    "lnIqrSD": 0.20499,
+    "lnMean": 6.3789,
+    "lnSD": 0.17829
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "aedes albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "D2",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D2"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 338,
+    "median": 608.3,
+    "q25": 559.02,
+    "q75": 1005.7,
+    "q05": 538.31,
+    "q95": 1096.5,
+    "lnMedian": 6.4107,
+    "lnRobustSD": 0.17745,
+    "lnIqrSD": 0.43533,
+    "lnMean": 6.6053,
+    "lnSD": 0.30948
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "aedes albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "D3",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D3"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 16,
+    "median": 513.36,
+    "q25": 479.96,
+    "q75": 529.75,
+    "q05": 417.94,
+    "q95": 750.52,
+    "lnMedian": 6.2408,
+    "lnRobustSD": 0.070828,
+    "lnIqrSD": 0.073512,
+    "lnMean": 6.2518,
+    "lnSD": 0.19507
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Aedes albopictus",
+   "labels": [
+    "aedes albopictus"
+   ],
+   "genus": "Aedes",
+   "sex": "unknown",
+   "site": "D5",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D5"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 398,
+    "median": 805.4,
+    "q25": 736.93,
+    "q75": 842.36,
+    "q05": 537.32,
+    "q95": 886.67,
+    "lnMedian": 6.6913,
+    "lnRobustSD": 0.083523,
+    "lnIqrSD": 0.099116,
+    "lnMean": 6.6254,
+    "lnSD": 0.16733
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "aedes_albopictus",
+     "femaleHzAtTref": 668,
+     "cv": 0.06003
+    }
+   ]
+  },
+  {
+   "species": "Anopheles arabiensis",
+   "labels": [
+    "anopheles arabiensis"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "CDC insect cultures, Atlanta",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 13,
+   "clips": {
+    "n": 376,
+    "median": 525.31,
+    "q25": 501.62,
+    "q75": 603.81,
+    "q05": 478.58,
+    "q95": 662.99,
+    "lnMedian": 6.264,
+    "lnRobustSD": 0.10644,
+    "lnIqrSD": 0.13745,
+    "lnMean": 6.2985,
+    "lnSD": 0.12727
+   },
+   "recordingMedians": {
+    "n": 13,
+    "median": 510.64,
+    "q25": 501.22,
+    "q75": 559.12,
+    "q05": 491.87,
+    "q95": 607.09,
+    "lnMedian": 6.2357,
+    "lnRobustSD": 0.071163,
+    "lnIqrSD": 0.081029,
+    "lnMean": 6.277,
+    "lnSD": 0.078343
+   },
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles arabiensis",
+   "labels": [
+    "anopheles arabiensis"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D1",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D1"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 467,
+    "median": 495.54,
+    "q25": 454.07,
+    "q75": 527.63,
+    "q05": 397.34,
+    "q95": 584.51,
+    "lnMedian": 6.2056,
+    "lnRobustSD": 0.10432,
+    "lnIqrSD": 0.1113,
+    "lnMean": 6.1974,
+    "lnSD": 0.14386
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles arabiensis",
+   "labels": [
+    "anopheles arabiensis"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D5",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D5"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 466,
+    "median": 652.68,
+    "q25": 494.28,
+    "q75": 784.85,
+    "q05": 445.77,
+    "q95": 846.17,
+    "lnMedian": 6.4811,
+    "lnRobustSD": 0.34484,
+    "lnIqrSD": 0.34276,
+    "lnMean": 6.4315,
+    "lnSD": 0.24207
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles arabiensis",
+   "labels": [
+    "an arabiensis"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "unknown (HumBug)",
+   "dataset": "humbug-platform",
+   "datasets": [
+    "humbug-platform"
+   ],
+   "sensor": [
+    "microphone"
+   ],
+   "sites": [
+    "unknown (HumBug)"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 5,
+    "median": 421.45,
+    "q25": 418.58,
+    "q75": 426.89,
+    "q05": 415.08,
+    "q95": 430.78,
+    "lnMedian": 6.0437,
+    "lnRobustSD": 0.019005,
+    "lnIqrSD": 0.014584,
+    "lnMean": 6.0463,
+    "lnSD": 0.016289
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles dirus",
+   "labels": [
+    "anopheles dirus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "Abuzz phone-comparison lab (unnamed)",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "Abuzz phone-comparison lab (unnamed)"
+   ],
+   "recordings": 37,
+   "clips": {
+    "n": 182,
+    "median": 567.48,
+    "q25": 499.68,
+    "q75": 704.15,
+    "q05": 424.18,
+    "q95": 796.13,
+    "lnMedian": 6.3412,
+    "lnRobustSD": 0.23562,
+    "lnIqrSD": 0.25427,
+    "lnMean": 6.3613,
+    "lnSD": 0.21151
+   },
+   "recordingMedians": {
+    "n": 37,
+    "median": 577.71,
+    "q25": 516.45,
+    "q75": 696.61,
+    "q05": 442.59,
+    "q95": 753.48,
+    "lnMedian": 6.3591,
+    "lnRobustSD": 0.17102,
+    "lnIqrSD": 0.22183,
+    "lnMean": 6.3751,
+    "lnSD": 0.17964
+   },
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles dirus",
+   "labels": [
+    "anopheles dirus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D1",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D1"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 84,
+    "median": 452.99,
+    "q25": 418.03,
+    "q75": 502.39,
+    "q05": 387.71,
+    "q95": 563.96,
+    "lnMedian": 6.1159,
+    "lnRobustSD": 0.14389,
+    "lnIqrSD": 0.13626,
+    "lnMean": 6.1297,
+    "lnSD": 0.12901
+   },
+   "recordingMedians": null,
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles dirus",
+   "labels": [
+    "anopheles dirus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D4",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D4"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 37,
+    "median": 549.16,
+    "q25": 511.86,
+    "q75": 654.33,
+    "q05": 447.48,
+    "q95": 777.24,
+    "lnMedian": 6.3084,
+    "lnRobustSD": 0.18461,
+    "lnIqrSD": 0.18203,
+    "lnMean": 6.3545,
+    "lnSD": 0.1868
+   },
+   "recordingMedians": null,
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles gambiae",
+   "labels": [
+    "anopheles gambiae"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "Abuzz phone-comparison lab (unnamed)",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "Abuzz phone-comparison lab (unnamed)"
+   ],
+   "recordings": 34,
+   "clips": {
+    "n": 82,
+    "median": 560.23,
+    "q25": 511.96,
+    "q75": 604.39,
+    "q05": 460.54,
+    "q95": 679.23,
+    "lnMedian": 6.3284,
+    "lnRobustSD": 0.12026,
+    "lnIqrSD": 0.12304,
+    "lnMean": 6.3194,
+    "lnSD": 0.12827
+   },
+   "recordingMedians": {
+    "n": 34,
+    "median": 557.07,
+    "q25": 521.95,
+    "q75": 593.29,
+    "q05": 456.57,
+    "q95": 628.74,
+    "lnMedian": 6.3227,
+    "lnRobustSD": 0.097787,
+    "lnIqrSD": 0.094974,
+    "lnMean": 6.3075,
+    "lnSD": 0.10132
+   },
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles gambiae",
+   "labels": [
+    "anopheles gambiae"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "CDC insect cultures, Atlanta",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 16,
+   "clips": {
+    "n": 442,
+    "median": 569.25,
+    "q25": 548.4,
+    "q75": 594.47,
+    "q05": 489.25,
+    "q95": 620.18,
+    "lnMedian": 6.3443,
+    "lnRobustSD": 0.060561,
+    "lnIqrSD": 0.059797,
+    "lnMean": 6.3345,
+    "lnSD": 0.085359
+   },
+   "recordingMedians": {
+    "n": 16,
+    "median": 560.12,
+    "q25": 551.53,
+    "q75": 573.53,
+    "q05": 521.8,
+    "q95": 591.4,
+    "lnMedian": 6.3282,
+    "lnRobustSD": 0.023444,
+    "lnIqrSD": 0.028933,
+    "lnMean": 6.3278,
+    "lnSD": 0.040365
+   },
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles gambiae",
+   "labels": [
+    "anopheles gambiae"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D1",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D1"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 163,
+    "median": 536.98,
+    "q25": 506.64,
+    "q75": 579.15,
+    "q05": 407.83,
+    "q95": 613.48,
+    "lnMedian": 6.286,
+    "lnRobustSD": 0.10274,
+    "lnIqrSD": 0.099152,
+    "lnMean": 6.2632,
+    "lnSD": 0.14927
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles gambiae",
+   "labels": [
+    "anopheles gambiae"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D5",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D5"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 479,
+    "median": 770.83,
+    "q25": 576.08,
+    "q75": 825.35,
+    "q05": 518.73,
+    "q95": 870.63,
+    "lnMedian": 6.6475,
+    "lnRobustSD": 0.13092,
+    "lnIqrSD": 0.26654,
+    "lnMean": 6.5644,
+    "lnSD": 0.18663
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "anopheles",
+     "femaleHzAtTref": 406,
+     "cv": 0.060099
+    }
+   ]
+  },
+  {
+   "species": "Anopheles minimus",
+   "labels": [
+    "anopheles minimus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "Abuzz phone-comparison lab (unnamed)",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "Abuzz phone-comparison lab (unnamed)"
+   ],
+   "recordings": 50,
+   "clips": {
+    "n": 383,
+    "median": 638.57,
+    "q25": 586.63,
+    "q75": 781.03,
+    "q05": 483.89,
+    "q95": 910.45,
+    "lnMedian": 6.4592,
+    "lnRobustSD": 0.18407,
+    "lnIqrSD": 0.21217,
+    "lnMean": 6.4968,
+    "lnSD": 0.19467
+   },
+   "recordingMedians": {
+    "n": 50,
+    "median": 641.21,
+    "q25": 607.52,
+    "q75": 751.8,
+    "q05": 548.9,
+    "q95": 813.02,
+    "lnMedian": 6.4634,
+    "lnRobustSD": 0.12359,
+    "lnIqrSD": 0.15795,
+    "lnMean": 6.4983,
+    "lnSD": 0.13522
+   },
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles minimus",
+   "labels": [
+    "anopheles minimus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D1",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D1"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 115,
+    "median": 670.46,
+    "q25": 577.38,
+    "q75": 785.57,
+    "q05": 464.89,
+    "q95": 839.3,
+    "lnMedian": 6.508,
+    "lnRobustSD": 0.23379,
+    "lnIqrSD": 0.22826,
+    "lnMean": 6.4891,
+    "lnSD": 0.20876
+   },
+   "recordingMedians": null,
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles minimus",
+   "labels": [
+    "anopheles minimus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D2",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D2"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 57,
+    "median": 640.41,
+    "q25": 588.18,
+    "q75": 784.33,
+    "q05": 462.18,
+    "q95": 848.53,
+    "lnMedian": 6.4621,
+    "lnRobustSD": 0.2789,
+    "lnIqrSD": 0.21333,
+    "lnMean": 6.5012,
+    "lnSD": 0.19599
+   },
+   "recordingMedians": null,
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles minimus",
+   "labels": [
+    "anopheles minimus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D3",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D3"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 119,
+    "median": 731.28,
+    "q25": 596.95,
+    "q75": 791.91,
+    "q05": 490.96,
+    "q95": 860.71,
+    "lnMedian": 6.5948,
+    "lnRobustSD": 0.19971,
+    "lnIqrSD": 0.2095,
+    "lnMean": 6.5311,
+    "lnSD": 0.19186
+   },
+   "recordingMedians": null,
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles minimus",
+   "labels": [
+    "anopheles minimus"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D4",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D4"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 50,
+    "median": 633.94,
+    "q25": 605.05,
+    "q75": 738.37,
+    "q05": 535.4,
+    "q95": 822.66,
+    "lnMedian": 6.4519,
+    "lnRobustSD": 0.098216,
+    "lnIqrSD": 0.14752,
+    "lnMean": 6.4862,
+    "lnSD": 0.13899
+   },
+   "recordingMedians": null,
+   "catalogue": null
+  },
+  {
+   "species": "Anopheles stephensi",
+   "labels": [
+    "anopheles stephensi"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "Abuzz phone-comparison lab (unnamed)",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "Abuzz phone-comparison lab (unnamed)"
+   ],
+   "recordings": 58,
+   "clips": {
+    "n": 418,
+    "median": 627.86,
+    "q25": 599.21,
+    "q75": 735.77,
+    "q05": 518.93,
+    "q95": 873.43,
+    "lnMedian": 6.4423,
+    "lnRobustSD": 0.094955,
+    "lnIqrSD": 0.15218,
+    "lnMean": 6.473,
+    "lnSD": 0.17097
+   },
+   "recordingMedians": {
+    "n": 58,
+    "median": 631.62,
+    "q25": 599.47,
+    "q75": 726.55,
+    "q05": 526.52,
+    "q95": 823.09,
+    "lnMedian": 6.4483,
+    "lnRobustSD": 0.088523,
+    "lnIqrSD": 0.1425,
+    "lnMean": 6.4705,
+    "lnSD": 0.16269
+   },
+   "catalogue": [
+    {
+     "id": "anopheles_stephensi",
+     "femaleHzAtTref": 388,
+     "cv": 0.060052
+    }
+   ]
+  },
+  {
+   "species": "Anopheles stephensi",
+   "labels": [
+    "anopheles stephensi"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D1",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D1"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 96,
+    "median": 587.12,
+    "q25": 502.5,
+    "q75": 624.05,
+    "q05": 446.85,
+    "q95": 795.78,
+    "lnMedian": 6.3752,
+    "lnRobustSD": 0.1678,
+    "lnIqrSD": 0.16058,
+    "lnMean": 6.3557,
+    "lnSD": 0.17314
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "anopheles_stephensi",
+     "femaleHzAtTref": 388,
+     "cv": 0.060052
+    }
+   ]
+  },
+  {
+   "species": "Anopheles stephensi",
+   "labels": [
+    "anopheles stephensi"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D2",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D2"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 90,
+    "median": 614.06,
+    "q25": 581.02,
+    "q75": 658.04,
+    "q05": 447.4,
+    "q95": 853.22,
+    "lnMedian": 6.4201,
+    "lnRobustSD": 0.086039,
+    "lnIqrSD": 0.092269,
+    "lnMean": 6.4344,
+    "lnSD": 0.18703
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "anopheles_stephensi",
+     "femaleHzAtTref": 388,
+     "cv": 0.060052
+    }
+   ]
+  },
+  {
+   "species": "Anopheles stephensi",
+   "labels": [
+    "anopheles stephensi"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D3",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D3"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 114,
+    "median": 614.44,
+    "q25": 577.51,
+    "q75": 656.08,
+    "q05": 449.09,
+    "q95": 878.88,
+    "lnMedian": 6.4207,
+    "lnRobustSD": 0.095832,
+    "lnIqrSD": 0.094553,
+    "lnMean": 6.4335,
+    "lnSD": 0.20159
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "anopheles_stephensi",
+     "femaleHzAtTref": 388,
+     "cv": 0.060052
+    }
+   ]
+  },
+  {
+   "species": "Anopheles stephensi",
+   "labels": [
+    "anopheles stephensi"
+   ],
+   "genus": "Anopheles",
+   "sex": "unknown",
+   "site": "D4",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D4"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 68,
+    "median": 609.49,
+    "q25": 446.08,
+    "q75": 653.2,
+    "q05": 382.46,
+    "q95": 861.39,
+    "lnMedian": 6.4126,
+    "lnRobustSD": 0.2845,
+    "lnIqrSD": 0.28273,
+    "lnMean": 6.3529,
+    "lnSD": 0.25394
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "anopheles_stephensi",
+     "femaleHzAtTref": 388,
+     "cv": 0.060052
+    }
+   ]
+  },
+  {
+   "species": "Culex pipiens",
+   "labels": [
+    "culex pipiens"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "D1",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D1"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 63,
+    "median": 655.8,
+    "q25": 629.84,
+    "q75": 671.87,
+    "q05": 549.68,
+    "q95": 718.23,
+    "lnMedian": 6.4859,
+    "lnRobustSD": 0.049234,
+    "lnIqrSD": 0.047905,
+    "lnMean": 6.4591,
+    "lnSD": 0.12172
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "culex_pipiens",
+     "femaleHzAtTref": 594,
+     "cv": 0.059933
+    }
+   ]
+  },
+  {
+   "species": "Culex pipiens",
+   "labels": [
+    "culex pipiens"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "D2",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D2"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 60,
+    "median": 651.57,
+    "q25": 631.84,
+    "q75": 674.44,
+    "q05": 550.87,
+    "q95": 703.8,
+    "lnMedian": 6.4794,
+    "lnRobustSD": 0.050569,
+    "lnIqrSD": 0.048362,
+    "lnMean": 6.4697,
+    "lnSD": 0.084538
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "culex_pipiens",
+     "femaleHzAtTref": 594,
+     "cv": 0.059933
+    }
+   ]
+  },
+  {
+   "species": "Culex pipiens",
+   "labels": [
+    "culex pipiens"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "D3",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D3"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 65,
+    "median": 641.26,
+    "q25": 619.84,
+    "q75": 671.28,
+    "q05": 524.97,
+    "q95": 690.73,
+    "lnMedian": 6.4634,
+    "lnRobustSD": 0.065456,
+    "lnIqrSD": 0.059109,
+    "lnMean": 6.4435,
+    "lnSD": 0.11635
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "culex_pipiens",
+     "femaleHzAtTref": 594,
+     "cv": 0.059933
+    }
+   ]
+  },
+  {
+   "species": "Culex pipiens",
+   "labels": [
+    "culex pipiens"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "D5",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D5"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 462,
+    "median": 623.2,
+    "q25": 595.91,
+    "q75": 649.56,
+    "q05": 422.21,
+    "q95": 694.36,
+    "lnMedian": 6.4349,
+    "lnRobustSD": 0.063387,
+    "lnIqrSD": 0.063898,
+    "lnMean": 6.4049,
+    "lnSD": 0.13506
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "culex_pipiens",
+     "femaleHzAtTref": 594,
+     "cv": 0.059933
+    }
+   ]
+  },
+  {
+   "species": "Culex pipiens",
+   "labels": [
+    "culex pipiens"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "San Mateo County MVCD",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "San Mateo County MVCD"
+   ],
+   "recordings": 8,
+   "clips": {
+    "n": 115,
+    "median": 539.07,
+    "q25": 500.68,
+    "q75": 555.48,
+    "q05": 350.17,
+    "q95": 579.97,
+    "lnMedian": 6.2898,
+    "lnRobustSD": 0.055083,
+    "lnIqrSD": 0.076995,
+    "lnMean": 6.2306,
+    "lnSD": 0.15541
+   },
+   "recordingMedians": {
+    "n": 8,
+    "median": 537.29,
+    "q25": 520.93,
+    "q75": 551.96,
+    "q05": 482.44,
+    "q95": 556.02,
+    "lnMedian": 6.2865,
+    "lnRobustSD": 0.041755,
+    "lnIqrSD": 0.043032,
+    "lnMean": 6.2711,
+    "lnSD": 0.057289
+   },
+   "catalogue": [
+    {
+     "id": "culex_pipiens",
+     "femaleHzAtTref": 594,
+     "cv": 0.059933
+    }
+   ]
+  },
+  {
+   "species": "Culex quinquefasciatus",
+   "labels": [
+    "culex quinquefasciatus"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "CDC insect cultures, Atlanta",
+   "dataset": "humbugdb-github",
+   "datasets": [
+    "humbugdb-github"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "CDC insect cultures, Atlanta"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 7,
+    "median": 618.94,
+    "q25": 612.74,
+    "q75": 643.96,
+    "q05": 581.64,
+    "q95": 653,
+    "lnMedian": 6.428,
+    "lnRobustSD": 0.049693,
+    "lnIqrSD": 0.036837,
+    "lnMean": 6.4328,
+    "lnSD": 0.047197
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "culex",
+     "femaleHzAtTref": 453,
+     "cv": 0.060044
+    }
+   ]
+  },
+  {
+   "species": "Culex quinquefasciatus",
+   "labels": [
+    "culex quinquefasciatus"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "D1",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D1"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 449,
+    "median": 480.12,
+    "q25": 402.57,
+    "q75": 591.56,
+    "q05": 313.52,
+    "q95": 642.79,
+    "lnMedian": 6.174,
+    "lnRobustSD": 0.28426,
+    "lnIqrSD": 0.28532,
+    "lnMean": 6.1645,
+    "lnSD": 0.23651
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "culex",
+     "femaleHzAtTref": 453,
+     "cv": 0.060044
+    }
+   ]
+  },
+  {
+   "species": "Culex quinquefasciatus",
+   "labels": [
+    "culex quinquefasciatus"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "D4",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D4"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 11,
+    "median": 364.61,
+    "q25": 344.16,
+    "q75": 377,
+    "q05": 310.44,
+    "q95": 381.28,
+    "lnMedian": 5.8988,
+    "lnRobustSD": 0.059986,
+    "lnIqrSD": 0.06755,
+    "lnMean": 5.8696,
+    "lnSD": 0.076159
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "culex",
+     "femaleHzAtTref": 453,
+     "cv": 0.060044
+    }
+   ]
+  },
+  {
+   "species": "Culex quinquefasciatus",
+   "labels": [
+    "culex quinquefasciatus"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "D5",
+   "dataset": "biodcase",
+   "datasets": [
+    "biodcase"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "D5"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 479,
+    "median": 454.55,
+    "q25": 437.54,
+    "q75": 474.22,
+    "q05": 414,
+    "q95": 506.27,
+    "lnMedian": 6.1193,
+    "lnRobustSD": 0.058714,
+    "lnIqrSD": 0.059669,
+    "lnMean": 6.1281,
+    "lnSD": 0.094042
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "culex",
+     "femaleHzAtTref": 453,
+     "cv": 0.060044
+    }
+   ]
+  },
+  {
+   "species": "Culex quinquefasciatus",
+   "labels": [
+    "culex quinquefasciatus"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "Oxford Zoology",
+   "dataset": "humbugdb-github",
+   "datasets": [
+    "humbugdb-github"
+   ],
+   "sensor": [
+    "microphone"
+   ],
+   "sites": [
+    "Oxford Zoology"
+   ],
+   "recordings": 1,
+   "clips": {
+    "n": 38,
+    "median": 495.43,
+    "q25": 402.14,
+    "q75": 597.86,
+    "q05": 306.35,
+    "q95": 619.92,
+    "lnMedian": 6.2052,
+    "lnRobustSD": 0.28233,
+    "lnIqrSD": 0.29397,
+    "lnMean": 6.1612,
+    "lnSD": 0.23787
+   },
+   "recordingMedians": null,
+   "catalogue": [
+    {
+     "id": "culex",
+     "femaleHzAtTref": 453,
+     "cv": 0.060044
+    }
+   ]
+  },
+  {
+   "species": "Culex quinquefasciatus",
+   "labels": [
+    "culex quinquefasciatus"
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "San Mateo County MVCD",
+   "dataset": "abuzz",
+   "datasets": [
+    "abuzz"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "San Mateo County MVCD"
+   ],
+   "recordings": 10,
+   "clips": {
+    "n": 99,
+    "median": 353.25,
+    "q25": 333.08,
+    "q75": 385.06,
+    "q05": 287.83,
+    "q95": 543.81,
+    "lnMedian": 5.8672,
+    "lnRobustSD": 0.099959,
+    "lnIqrSD": 0.1075,
+    "lnMean": 5.9103,
+    "lnSD": 0.17949
+   },
+   "recordingMedians": {
+    "n": 10,
+    "median": 348.55,
+    "q25": 339.53,
+    "q75": 360.04,
+    "q05": 331.61,
+    "q95": 423.76,
+    "lnMedian": 5.8537,
+    "lnRobustSD": 0.047522,
+    "lnIqrSD": 0.043468,
+    "lnMean": 5.8803,
+    "lnSD": 0.1012
+   },
+   "catalogue": [
+    {
+     "id": "culex",
+     "femaleHzAtTref": 453,
+     "cv": 0.060044
+    }
+   ]
+  },
+  {
+   "species": "culex sp.",
+   "labels": [
+    "culex sp."
+   ],
+   "genus": "Culex",
+   "sex": "unknown",
+   "site": "HumBug Culex culture (MFCC_features)",
+   "dataset": "humbug-culex",
+   "datasets": [
+    "humbug-culex"
+   ],
+   "sensor": [
+    "phone"
+   ],
+   "sites": [
+    "HumBug Culex culture (MFCC_features)"
+   ],
+   "recordings": 16,
+   "clips": {
+    "n": 30,
+    "median": 494.54,
+    "q25": 341.12,
+    "q75": 660.17,
+    "q05": 325.78,
+    "q95": 700.72,
+    "lnMedian": 6.2035,
+    "lnRobustSD": 0.51031,
+    "lnIqrSD": 0.48946,
+    "lnMean": 6.1495,
+    "lnSD": 0.33682
+   },
+   "recordingMedians": {
+    "n": 16,
+    "median": 420.03,
+    "q25": 345.59,
+    "q75": 543.55,
+    "q05": 333.87,
+    "q95": 672.83,
+    "lnMedian": 6.0277,
+    "lnRobustSD": 0.29457,
+    "lnIqrSD": 0.33525,
+    "lnMean": 6.0945,
+    "lnSD": 0.28429
+   },
+   "catalogue": null
+  }
+ ]
+}

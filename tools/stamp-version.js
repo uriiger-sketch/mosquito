@@ -6,7 +6,7 @@
  *   node tools/stamp-version.js <index.html> <run-number> <commit-sha> [YYYY-MM-DD]
  *
  * APP_VERSION keeps its hand-set major.minor and takes the deploy's run number
- * as the last part (3.1.0 → 3.1.42), so every deployment shows a new, higher
+ * as the last part (3.3.0 → 3.3.42), so every deployment shows a new, higher
  * version without anyone remembering to bump it. APP_BUILD becomes
  * "<commit> · <date>" (shown in About → Advanced). Used by the Pages deploy.
  */

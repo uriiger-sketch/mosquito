@@ -49,8 +49,9 @@ Capacity note: the server keeps the most recent `DETECTION_LOG_MAX` (default
 20000) detections in RAM for `/log`; the on-disk JSONL keeps the full history and
 is append-only. Raise it with the `DETECTION_LOG_MAX` env var if you have memory
 to spare, but it is the setting that keeps memory bounded — don't remove it.
-The JSONL grows forever (~300–500 bytes per detection): watch `disk_free_mb` in
-`/health`. When the disk fills, detections are refused with `503` (clients keep
+The JSONL grows forever (~300–500 bytes per detection): watch `disk_free_mb` on
+the admin **Server** tab (operator only: free space moves with every stored row,
+so the public `/health` no longer shows it). When the disk fills, detections are refused with `503` (clients keep
 them queued and retry) and `/health` reports `"status": "degraded"` — nothing is
 lost, but nothing new is stored until you free or grow the disk.
 
@@ -58,6 +59,18 @@ lost, but nothing new is stored until you free or grow the disk.
 fine). All state lives in that process; a second writer silently corrupts it.
 The server takes a lock on `DATA_DIR` and logs a loud warning plus
 `"single_instance": false` in `/health` if it ever finds another process there.
+The one step that would lose acknowledged rows with two processes on one log,
+rewriting it (`RETENTION_DAYS`), runs only in a process that holds that lock and
+finds no other server process on `DATA_DIR` (`.mosquitonet.writers`, locked
+shared by every process from boot to exit, exclusively by a compaction pass);
+otherwise it is skipped with a `[Retention] compaction skipped` warning and
+retried within the hour. If the log is not exactly the file it copied when it
+would replace it, the pass is abandoned and the log left as it is. Railway never runs
+two deployments of a service with a volume at once: "To prevent data
+corruption, we prevent multiple deployments from being active and mounted to
+the same service. This means that there will be a small amount of downtime
+when re-deploying a service that has a volume attached, even if there is a
+healthcheck endpoint configured" (Railway docs, *Volumes → Caveats*).
 
 ---
 
@@ -73,13 +86,18 @@ default (a typo never stops the server from booting).
 | `ALLOWED_ORIGINS` | — | Comma-separated **extra** origins allowed to POST (e.g. `https://my-fork.netlify.app`). The GitHub Pages app (`https://uriiger-sketch.github.io`), `https://mosquito.charity` and its subdomains, and `localhost`/`127.0.0.1` on any port are always allowed. `ALLOWED_ORIGIN` (older name) is read too. |
 | `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of gunicorn whose `X-Forwarded-For` is trusted for per-IP rate limits. `1` for Railway / Render / Fly / nginx / Caddy, `2` for Cloudflare → Railway, **`0` if gunicorn is exposed directly** (otherwise clients can spoof their IP). |
 | `RATE_LIMIT_SCALE` | `1` | Multiplies every rate limit below. `0` disables rate limiting. |
-| `DETECTION_LOG_MAX` | `20000` | Detections kept in RAM for `/log`. |
+| `DETECTION_LOG_MAX` | `20000` | Detections kept in RAM for `/log`. Also the most rows waiting for release at once (`PUBLIC_TIME_STEP`): past it the oldest are released early, so a flood cannot grow memory; at boot, waiting rows the in-memory log no longer holds are released (counted, never with a point), not held. |
 | `SEEN_EVENTS_MAX` | `20000` | Size of the idempotency window (eventIds remembered to drop client retries). |
 | `DETECTION_CELLS_MAX` | `20000` | Hotspot cells tracked (least recently hit cells are evicted first). |
-| `PUBLIC_GEO_OFFSET` | `0.02` | Max secret per-device shift (degrees: ≈ 2.2 km north–south, less east–west away from the equator) applied to coordinates in the public `/log` and `/log.txt`. `0` disables it (not recommended). |
-| `PUBLIC_COORD_STEP` | `0.05` | Grid (degrees, ≈ 5.5 km, the hotspot cell size) that public `/log` and `/log.txt` points snap to after the offset, so many phones share each public point and a phone's days don't link by location. `0` turns it off (not recommended). |
+| `PUBLIC_GEO_OFFSET` | `0.02` | Max secret per-device shift (degrees: ≈ 2.2 km north–south, less east–west away from the equator) applied to coordinates in the public `/log` and `/log.txt` and to the presence squares on `/hotspots`. `0` disables it (not recommended). |
+| `PUBLIC_COORD_STEP` | `0.05` | Grid (degrees, ≈ 5.5 km, the hotspot cell size) that public points snap to after the offset (`/log`, `/log.txt`, the presence squares), so many phones share each public point. `0` turns it off (not recommended). |
 | `PUBLIC_COORD_DECIMALS` | `2` | Decimals of lat/lng shown by the public `/log` and `/log.txt` (2 ≈ 1.1 km). The private JSONL keeps 4. |
-| `PSEUDONYM_SECRET` | generated once | Key for the public device pseudonyms and offsets. By default a random key is created on first boot in `DATA_DIR/.server_secret` (mode 0600) and reused; set this only to manage the key yourself. Changing it re-randomises every public offset. |
+| `PUBLIC_TIME_STEP` | `3600` | A row becomes public (`/log`, `/log.txt`, the `/hotspots` squares and the public detection counts) only once the UTC-aligned interval of this many seconds it reached the server in has ended — on the hour, by default. The rows released together get public ids shuffled among themselves (a keyed permutation: the id order no longer gives the arrival order within the hour), and the log gets one small release record (`{"op":"rel",…}`) saying which of them showed a point, so a restart or rebuild shows exactly what was released. The model and its counters on `/federated/stats` and `/federated/model` are published as of the start of the interval. `0` publishes at once (the test suites; then every row writes its own release record). Public times are shown to the UTC hour either way. |
+| `PRESENCE_MIN_INSTALLS` | `3` | k-anonymity of the presence map: a square is on `/hotspots` only while this many distinct installs **and** this many distinct networks (a keyed tag of the sender's /24, IPv6 /48 — device ids are free, networks are not) were heard there within `PRESENCE_WINDOW_DAYS`. A presence row shows a location on `/log` and `/log.txt` only if its square was public when the row was released, never later: rows released below it stay published with `lat`/`lng` null for good (and count on the map only from then on), so a square reaching k never places a phone's earlier nights. A row from an address that cannot be read counts for no network. Each phone still draws its own detections. `1` turns it off. |
+| `PRESENCE_WINDOW_DAYS` | `30` | The rolling window of `PRESENCE_MIN_INSTALLS` (a square whose installs or networks age out of it is hidden again). |
+| `PRESENCE_PUBLIC_MAX` | `2000` | Most presence squares `/hotspots` lists: those public longest (a later flood adds squares after them, never in their place), in key order. |
+| `RETENTION_DAYS` | `30` | Rows older than this (by their time) are rewritten in `detections.jsonl` to what was published of them — no device hash, no eventId, the time to the hour, the public point and pseudonym — plus their acoustic fields and the room temperature (`tempC`, `tempSource`), which, with no device hash left, no longer ties to an install. Atomic (temp file + rename), at boot and daily, and only in a process alone on `DATA_DIR` (else skipped and retried within the hour). The network tag goes with the device hash; the presence squares forget installs and networks heard longer ago than this (hourly). Ids, counters, `/log` paging and the boot recount are unaffected; every public output is unchanged. `0` keeps everything. |
+| `PSEUDONYM_SECRET` | generated once | Key for the public device pseudonyms and offsets, the public-id shuffle, and the install and network tags that count a presence square's installs and networks. By default a random key is created on first boot in `DATA_DIR/.server_secret` (mode 0600) and reused; set this only to manage the key yourself. Changing it re-randomises every public offset and pseudonym, and the next boot recounts the presence squares (their tags are keyed with it) from the log; the network tags stored on rows under the old key count for no network, so a square needs fresh networks to be public again. |
 | `ADMIN_PASSWORD` | — (admin off) | Turns on the operator's admin views (see *Admin view*). Use a long random password (a warning is logged under 12 characters). Unset, every `/admin/*` path is a 404. |
 | `ADMIN_SESSION_SEC` | `14400` (4 h) | Lifetime of one admin session, 300–86400 s. |
 | `FED_CLIP_NORM` | `2.0` | Max L2 distance one federated upload can pull the model per round. |
@@ -104,6 +122,7 @@ address; per-device limits sit well above what the app actually sends.
 | per IP, model uploads | 10 | 1 / min | `POST /federated/upload` (caps how many learning rounds one address can drive; phones send one per confident detection, so a shared address only queues them — a throttled update is retried with the next one) |
 | per IP, logs | 30 | 1 / 2 s | `/log`, `/log.txt` |
 | per IP, health | 120 | 2 / s | `/health` only (separate, so probes never starve behind busy traffic) |
+| per IP, new presence squares | 30 | 1 / 2 min | a presence row that would open a **new** square on the presence map (IPv6: per /48, not /64). Over it the row is still stored, acknowledged and counted, but never mapped (`presence_unmapped`, an admin-only counter); a phone's point moves only with its ~2 km grid cell, so honest phones never get near it |
 | per device, detections | 60 | 15 / min | `POST /detection` (burst = draining an offline queue) |
 | per device, heartbeats | 60 | 60 / min | `/heartbeat` (one open app sends ~9 / min) |
 | per device, uploads | 6 | 2 / min | `POST /federated/upload` |
@@ -116,7 +135,15 @@ retry 5xx with backoff. A throttled find is delayed, never lost.
 
 ### Health check fields
 
-`GET /health` (its own generous rate-limit bucket) returns the public stats plus:
+`GET /health` (its own generous rate-limit bucket) returns the public stats
+plus the fields below. Nothing in it moves when a detection arrives, only when
+rows are released: the detection counts and `log_size` are as of the public
+watermark (rows of the current hour are not counted yet), `total_uploads` /
+`total_rounds` as of the start of the hour (a phone uploads its model after its
+own detections), and a detection touches no device counter (heartbeats do).
+`active_now` and `uptime_seconds` are live. The operator's view of the same
+body, with the live counts and the fields marked *admin*, is on the admin
+**Server** tab (`GET /admin/server`).
 
 | Field | Meaning |
 |---|---|
@@ -125,34 +152,84 @@ retry 5xx with backoff. A throttled find is delayed, never lost.
 | `writable`, `ephemeral` | `DATA_DIR` is writable / would be lost on redeploy (must be `true` / `false` in production). |
 | `ephemeral_reason` | Why storage is ephemeral (`no Railway volume is attached to this service`, `DATA_DIR is under /tmp`, …), `null` when it is persistent. |
 | `single_instance` | `false` = another process holds `DATA_DIR` — fix immediately. |
-| `disk_free_mb` | Free space on the `DATA_DIR` volume. |
-| `last_state_save` | Time of the last successful state-file save (every ~5 s while there is activity). |
-| `client_ip` | The address rate limits use for *your* request. **Check it once after deploying:** it must be your own public IP. A Cloudflare/Railway/proxy address means `TRUSTED_PROXY_HOPS` is wrong and all users share one bucket. |
-| `counters` | Since process start: `rejected_detections`, `rejected_uploads`, `rejected_origin`, `rate_limited`, `clipped_updates`, `dropped_fields`, `write_errors`, `admin_logins`, `admin_login_failures`. A climbing `rejected_origin` / `rate_limited` / `clipped_updates` means someone is probing or poisoning. |
-| `python`, `log_cap`, `seen_events`, `min_conf`, `data_dir`, `log_file` | Runtime facts (Python is reported as major.minor only). |
+| `disk_free_mb` | *Admin.* Free space on the `DATA_DIR` volume. |
+| `last_state_save` | *Admin.* Time of the last successful state-file save (every ~5 s while there is activity). |
+| `client_ip` | The address rate limits use for *your* request. **Check it once after deploying, twice:** plain, it must be your own public IP; with a forged header (`curl -s -H 'X-Forwarded-For: 203.0.113.9' https://mosquito.charity/health`) it must *still* be your own IP, not `203.0.113.9`. A Cloudflare/Railway/proxy address means `TRUSTED_PROXY_HOPS` is wrong and all users share one bucket; the forged address coming back means it is too high. Either way the presence map's network count (k networks per square) is wrong too, since it uses this address. |
+| `counters` | Since process start: `rejected_detections`, `rejected_uploads`, `rejected_origin`, `rate_limited`, `write_errors`, `admin_logins`, `admin_login_failures`; *admin* also `clipped_updates` (it moves at a model round, live after an upload), `dropped_fields` (unknown fields stripped from accepted rows) and `presence_unmapped` (presence rows over the new-square budget), which move with an accepted detection, and `compacted_rows` (log lines rewritten by `RETENTION_DAYS`). A climbing `rejected_origin` / `rate_limited` / `clipped_updates` / `presence_unmapped` means someone is probing, poisoning or filling the map. |
+| `python`, `log_cap`, `min_conf`, `data_dir`, `log_file`, `rate_limit_scale` | Runtime facts (Python is reported as major.minor only). |
+| `seen_events` | *Admin.* eventIds remembered for retries (every new detection adds one). |
 
 ### Privacy of the public log
 
-`/log` and `/log.txt` are public. Three layers keep a phone's home out of them:
+`/log`, `/log.txt` and `/hotspots` are public. Three layers keep a phone's home out of them:
 
 1. **On the phone**, the fix is snapped to a fixed ~2 km worldwide grid and then
    moved by the phone's own secret offset (≤ ~1.5 km, kept in its storage). The
    grid matters when storage is wiped (private tabs, Safari's 7-day limit): a
    new offset is drawn, but every session still starts from the same cell
    centre, so averaging sessions ends there, never at the home. Without the grid,
-   52 wiped sessions recovered a home to ~280 m in simulation.
+   52 wiped sessions recovered a home to ~280 m in simulation. Every report from
+   that cell carries the same point (no per-report jitter: near a public grid
+   line it used to put one phone on two public points, a signature).
 2. **On the server**, every phone's public points are shifted by a second
    **secret, constant** offset of up to `PUBLIC_GEO_OFFSET` (≈ 2.2 km): averaging
    any number of reports, over any number of days, lands on the offset point.
-3. The result snaps to the `PUBLIC_COORD_STEP` grid (≈ 5.5 km). A phone's public
-   point is the same every day, so its days could be linked by location despite
-   the daily pseudonym (~80 % in a simulated city); on the grid many phones share
-   each point (~20–35 %).
+3. The result snaps to the `PUBLIC_COORD_STEP` grid (≈ 5.5 km), and a presence
+   square is on the map only while `PRESENCE_MIN_INSTALLS` (3) phones **on as
+   many networks** were heard there within `PRESENCE_WINDOW_DAYS` (30). A
+   presence row shows the square's point in `/log` only if the square was
+   public when the row was released; a row released below the threshold is
+   published without a point and keeps none, even after the square becomes
+   public (the log's release records say which rows showed one, so a restart,
+   a rebuild or compaction changes nothing). A phone's public point is the
+   same every day, so it is never alone on the public map, and no phone's
+   past nights appear there when others join. Device ids are free to invent;
+   networks are not: the server counts a keyed tag of each sender's /24
+   (IPv6: /48), kept with the private row and in the square for at most
+   `RETENTION_DAYS`, never published, so ids rotated from one network open
+   no square.
 
-Devices appear as a pseudonym that changes every UTC day; it stops linking days
-*by id*, not by location (layer 3 handles that). The stable device hash,
-eventIds and 4-decimal (client-offset) coordinates stay in the private JSONL;
-`/hotspots` uses ~5 km cells of the stored point.
+What a public row says, and when (3.3.x privacy review):
+
+- **Time to the UTC hour, released by the hour.** A row is public only once the
+  hour it reached the server in has ended (`PUBLIC_TIME_STEP`), with its time to
+  the hour — one public watermark for `/log`, `/log.txt`, the `/hotspots`
+  squares and the public detection counts. Polling them every minute used to
+  give a phone's bedtime and waking to within minutes; now it gives the hour.
+  Nothing public moves before then: `/health` and `/federated/stats` count as of
+  the watermark, the model and its counters change by the hour, and the
+  `detection_id` a phone gets back is `null` until its row is released (then
+  its public id; the app does not use it). The rows released
+  together get public ids shuffled among themselves with a keyed permutation,
+  so the order of ids no longer says which arrived first within the hour (a
+  phone's rows used to be a run of consecutive ids). Nights a phone did not
+  listen still show as hours without its rows (nothing is sent then), but no
+  longer at a point of its own (below).
+- **A pseudonym per row** for presence rows (keyed with `PSEUDONYM_SECRET`), per
+  UTC day for species rows; `appVersion` as major.minor. Grouping one phone's
+  rows for a day — by pseudonym, then by their point set, version and mean
+  wingbeat — linked its days: in a simulated city (300 phones, 14 nights) 34 %
+  of day-to-day links, 56 % adding the mean wingbeat. Now each row stands alone;
+  a row at a phone's public point is that phone's ~13 % of the time (~18 % with
+  its wingbeat), and in a sparse area (30 phones) 71 % of rows carry no point,
+  where without the threshold 39 % of a phone's day links were trivial.
+- **Retention.** The stable device hash, eventIds, exact times and 4-decimal
+  (client-offset) coordinates stay in the private JSONL for `RETENTION_DAYS`
+  (30), with the row's network tag, then that row is rewritten to its public
+  form; the presence squares forget installs and networks heard longer ago.
+  Species hotspots
+  (≥ 50 / 100 rows of one species) use ~5 km cells of the stored point; the
+  presence squares use the public point, exactly as `/log` shows it.
+
+What stays visible: a public row is still a detection at a ~5 km point within
+an hour; `active_now` (from heartbeats) and `uptime_seconds` are live. What
+the threshold cannot stop: someone with phones (or ids) on
+`PRESENCE_MIN_INSTALLS` networks near a home can open its square, and the
+rows released from then on show its point (never the earlier ones). A
+household or a carrier's CGNAT on one /24 counts as one network, so a square
+with only such phones stays off the map. Rows a phone queued offline all
+night arrive together and are released in one hour: their order is hidden,
+not the fact that they are a queued night.
 Keep `DATA_DIR/.server_secret` with the data — losing it re-randomises the
 offsets, and averaging across old and new offsets weakens the protection.
 Request logs never contain the raw device id: the Docker image's access log
@@ -170,8 +247,11 @@ never a raw GPS fix), the files in `DATA_DIR` (names and sizes only, never
 contents) and the configuration.
 
 There is deliberately **no list of connected or listening devices**: the
-"N listening" pill is a count for everyone, admin included, and the server
-keeps no per-device listening state (heartbeats carry no location either).
+"N listening" pill is a count for everyone, admin included. For that count the
+server keeps, in memory only, each open app's device hash with when it was
+last heard (dropped after 90 s) and its session id, and a bounded set of
+hashes seen (no times) for the "devices ever" count; none of it is saved,
+shown or tied to a location (heartbeats carry none).
 
 The password exists only in the server's environment. The page holds it in no
 form, not even a hash, because a hash in a public page can be guessed offline.
@@ -299,7 +379,7 @@ ss -tlnp | grep 8080
 curl http://localhost:8080/health
 # Should return {"status":"ok","service":"MosquitoNet v13",...}
 # If this works but the public URL fails → nginx/Caddy proxy is broken
-# "status":"degraded" → the disk is full or the volume is gone (see disk_free_mb)
+# "status":"degraded" → the disk is full or the volume is gone (disk_free_mb: admin Server tab)
 ```
 
 ### Check 3b: Requests rejected with 403 / 429 / 503?
@@ -367,9 +447,9 @@ passes, republishes the static site to that same URL.
 
 **Every deployment shows its own version.** The workflow stamps `index.html`
 (`tools/stamp-version.js`): `APP_VERSION` keeps its hand-set major.minor and
-takes the deploy's run number as the last part (`3.1.0` in the repo → `3.1.10`
+takes the deploy's run number as the last part (`3.3.0` in the repo → `3.3.10`
 for deploy run #10), and `APP_BUILD` becomes the commit and date. About shows
-`MosquitoNet v3.1.10`; About → Advanced shows `3.1.10 · de25d72 · 2026-10-27`.
+`MosquitoNet v3.3.10`; About → Advanced shows `3.3.10 · <commit> · <date>`.
 Bump only major.minor by hand, for releases worth naming.
 
 **One-time setup to activate it:**
@@ -440,6 +520,43 @@ the Dockerfile). Waiting for the browser tests matters: the service
 worker caches what we ship on users' phones, so a broken release would outlive
 its own rollback. In an emergency, run **Actions → Deploy to GitHub Pages → Run
 workflow** with **skip_e2e** ticked; unit and server tests still gate it.
+
+**Rolling the backend back, once 3.3 is out: the server only.** Keep the 3.3
+app and revert only the server to the last one before 3.3 (1855bb5), on
+`main`, and roll forward the same way:
+
+```bash
+git restore --source=1855bb5 --staged --worktree -- federated_server.py tests/server
+git commit -m "Server: roll back to 1855bb5" && git push      # forward again: git revert that commit
+```
+
+Nothing else the server runs changed since (`gunicorn.conf.py`, `Dockerfile`,
+`requirements.txt`). The push's own deploy stops at the browser tests (they
+store presence rows, which the old server refuses): publish it with **Actions →
+Deploy to GitHub Pages → Run workflow** and **skip_e2e** ticked. The old server
+boots on the 3.3 data directory (it skips the release records with a
+`[Log] skipped N unparseable/invalid line(s)` warning; the next 3.3 boot reads
+them again) and refuses presence rows with `400` "unknown species". The 3.3 app
+never sends it one: it sends presence rows only to a server whose
+`/federated/stats` lists `presence` in `levels`, and keeps them queued
+meanwhile, across reloads, so none is lost; they are stored when the server is
+forward again. Its state file has no presence squares and no watermark: the
+next 3.3 boot recounts the squares from the log, with the threshold.
+
+**Do not use Railway's rollback button.** It redeploys a whole earlier image,
+and the image serves the app it was built with: `https://mosquito.charity`
+would serve the 3.1.x app again, next to the 3.3 app on GitHub Pages and in
+phones' caches.
+
+**What a pre-3.3 server publishes while it runs** — it does not know the 3.3
+privacy rules, and reads every row back from the log: `/log` and `/log.txt`
+show the rows still within `RETENTION_DAYS` with their **exact times**, the
+presence rows **with their points** where the square was below the threshold
+(on its ~5 km public grid), and one pseudonym per install per UTC day, which
+links an install's presence rows again; rows older than `RETENTION_DAYS` with
+their hour and public point (also below the threshold); the counts live. Roll
+back only for a server fault worse than that, and as briefly as possible:
+what it published stays published.
 
 Run the same checks locally:
 ```bash
