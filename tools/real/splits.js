@@ -62,11 +62,12 @@
  *     model is not recorded), so a phone model may still straddle a LOSO fold.
  *   • The SHIPPED engine has seen every site here. Its plausibility weights
  *     were fitted on the first half of every MozzBNN recording (refitting per
- *     fold removes that leak). The burst operating points of levels 3–4 were
+ *     fold removes that leak). The burst operating point of level 3 was
  *     chosen on all six sites by tools/real/burst-choose.js, whose nested
- *     leave-one-site-out figures are held out; those of levels 1–2 were chosen
- *     in an earlier round on the first half of every recording, so no
- *     MozzBNN figure for levels 1–2 is fully held out (docs/REAL_DATA.md).
+ *     leave-one-site-out figures are held out; those of levels 1, 2 and 4
+ *     were chosen in an earlier round on the first half of every recording,
+ *     so no MozzBNN figure for those levels is fully held out
+ *     (docs/REAL_DATA.md).
  *   • ESC-50 and the HumBug Culex labelled set are separate sources, never
  *     used for any choice; they need no grouping here.
  */

@@ -462,7 +462,7 @@ with this first.
 ### 7.2 F_LO: 225 Hz measured, not adopted
 
 Measured as §1.4 states, after the onset-frame fix of §7.1 and with the
-burst operating points current then (before the level 3–4 re-choice of
+burst operating points current then (before the level-3 re-choice of
 `docs/REAL_DATA.md`, which was made at 262 Hz), with a copy of the engine
 that differs only in `F_LO` (same tools as §7):
 

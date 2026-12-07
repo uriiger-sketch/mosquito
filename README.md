@@ -150,18 +150,18 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   this set; with it switched off, detection on the set is unchanged.
 - How uncertain this is: there are only three mosquito sites (two field, one
   culture), so each held-out figure rests on one or two sites and could differ
-  widely at a new one. At sensitivities 1–2 the burst operating points were
-  chosen on part of every MozzBNN recording (the leakage-free choice failed
-  its stated rule there), so those figures may be optimistic.
+  widely at a new one. At sensitivities 1, 2 and 4 the burst operating
+  points were chosen on part of every MozzBNN recording, so those figures may
+  be optimistic: the leakage-free choice failed its stated rule at 1 and a
+  regression test at 2, and at 4 it raised more false alarms on hummed, sung
+  and played notes than the default does. A stricter sensitivity must never
+  do that; `npm run eval:quick` now checks it.
 - The synthetic figures above are an upper bound; real-world performance must be
   re-measured on phone recordings of free-flying mosquitoes in bedrooms.
 - Known weak spots: hummed notes, pop-music pads, AC units, traffic and small
   fans still produce false alarms (church bells and snoring occasionally, in
   ESC-50); at the default level a run of syllables near one pitch can add up
   to a burst detection (synthetic voiced speech, `npm run bench:quick`);
-  sensitivity 4 raises more false alarms than the default on hummed, sung and
-  played notes and on ESC-50, though fewer on the real backgrounds
-  (`docs/REAL_DATA.md`, "Level 4 is no longer clearly stricter");
   non-biting midges are detected as mosquitoes; male mosquitoes are
   flagged but still counted;
   loud TV or speech masks a mosquito.

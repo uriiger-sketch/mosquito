@@ -3,12 +3,14 @@
  * MosquitoNet detection/identification evaluation harness.
  *
  *   node tools/eval/eval.js [--quick | --full] [--root <checkout>] [--split test|dev]
- *                           [--only detect,id,fa,mix,levels] [--workers N] [--minutes M]
+ *                           [--only detect,id,fa,mix,levels,order] [--workers N] [--minutes M]
  *                           [--out <file.json>] [--raw <file.json>] [--check] [--no-compute]
  *
  *   --quick     CI mode (< ~90 s on 4 cores): all 12 species at 3 SNRs, 14 hard
- *               adversary classes × 1 min, 4 mixtures; with --check, fails (exit 1)
- *               if any metric regresses past tools/eval/thresholds.json.
+ *               adversary classes × 1 min, 4 mixtures, and the strictness order
+ *               (7 tonal classes × levels 2–5 × run 0 of both splits, 1 min);
+ *               with --check, fails (exit 1) if any metric regresses past
+ *               tools/eval/thresholds.json.
  *   --full      the reported evaluation (default): see jobs.js MODES.full.
  *   --root      evaluate another checkout (e.g. a baseline `git worktree`).
  *   --split     'test' (default, reported) or 'dev' (the seeds used for tuning).
@@ -112,6 +114,19 @@ function printSummary(m, log) {
   if (m.levels) {
     log('\nSENSITIVITY LEVELS   mean SNR50   worst   P(det loud)   FA/h pooled hard set [CI]');
     for (const [lv, v] of Object.entries(m.levels)) log(`  level ${lv}            ${f1(v.meanSNR50)}      ${f1(v.worstSNR50)}    ${f1(v.pDetectLoud, 3)}        ${f1(v.faPooled.perHour, 2)} [${f1(v.faPooled.ci[0], 2)}, ${f1(v.faPooled.ci[1], 2)}]`);
+  }
+  if (m.levelOrder) {
+    const o = m.levelOrder;
+    log(`\nSTRICTNESS ORDER  false-alarm events on ${o.classes.length} tonal classes × ${o.minutes} min, run 0 of each split`);
+    log('  split   ' + o.levels.map(l => `level ${l}`.padStart(9)).join(''));
+    for (const s of o.splits) {
+      log(`  ${s.padEnd(6)}  ${o.levels.map(l => String(o.events[s][l]).padStart(9)).join('')}`);
+      for (const l of o.levels) {
+        const pc = Object.entries(o.perClass[s][l]);
+        if (pc.length) log(`          level ${l}: ${pc.map(([k, n]) => k + ' ' + n).join(', ')}`);
+      }
+    }
+    log('  ' + o.levels.slice(1).map((b, i) => `rise ${o.levels[i]}→${b}: ${o[`rise${o.levels[i]}${b}`]}`).join(', '));
   }
   if (m.compute) log(`\nCOMPUTE  analyze(): mean ${m.compute.meanMs} ms, p50 ${m.compute.p50Ms}, p95 ${m.compute.p95Ms}, max ${m.compute.maxMs} (${m.compute.calls} calls, single thread)`);
 }

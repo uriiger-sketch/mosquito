@@ -155,23 +155,25 @@ const MN_DSP = {
 // (docs/REAL_DATA.md, "Burst operating points chosen without the held-out
 // site"; tools/real/burst-choose.js): per level, the highest MozzBNN recall
 // within a false-alarm budget (40/20/10/5 per h on real backgrounds), chosen
-// on whole sites. Levels 3–4 carry that choice; nested leave-one-site-out
-// (each site scored by a choice that never saw it) gives field recall 14 % at
-// level 3 and 11 % at level 4, at 9 and 8 false alarms/h on street,
-// construction and speech audio. Levels 1–2 keep their earlier points, chosen
-// on the first half of every MozzBNN recording, so their MozzBNN figures are
-// not fully held out: the new choice failed the rule at level 1 (false alarms)
-// and a regression test at level 2 (K = 2 joins unrelated short tones).
-// Costs of the new points on synthetic audio (measured after the choice,
-// reported, not chosen on): level 3 fires on a voice holding one pitch
-// (bench "voiced speech" 33 frames; eval:quick 7 false alarms vs 5), and
-// level 4 (K = 2) fires more than level 3 on hummed, sung and played notes
-// (34 vs 23 events on the 14 hard adversaries, test seeds; ESC-50 8 vs 6).
+// on whole sites. Level 3 carries that choice: nested leave-one-site-out (each
+// site scored by a choice that never saw it) gives field recall 14 % at 9
+// false alarms/h on street, construction and speech audio. Its cost on
+// synthetic audio (measured after the choice, not chosen on): it fires on a
+// voice holding one pitch (bench "voiced speech" 33 frames; eval:quick 7 false
+// alarms vs 5). Levels 1, 2 and 4 keep their earlier points, chosen on the
+// first half of every MozzBNN recording, so their MozzBNN figures are not
+// fully held out: the new choice failed the rule at level 1 (false alarms), a
+// regression test at level 2 (K = 2 joins unrelated short tones), and at
+// level 4 it passed the rule but broke the strictness order: K = 2 within
+// 15 s fired more than level 3 on hummed, sung and played notes (34 vs 23
+// events on the 14 hard adversaries; ESC-50 8 vs 6). A stricter level must
+// never raise more false alarms on tonal sounds: eval:quick checks it
+// (levelOrder, tools/eval/thresholds.json).
 const MN_LEVELS = [
   { VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.1 },
   { VOTE_S: 1.5, VOTE_ON: 0.6,  Z_MOD: 2.0, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
   { VOTE_S: 2.0, VOTE_ON: 0.7,  Z_MOD: 2.0, BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
-  { VOTE_S: 2.5, VOTE_ON: 0.75, Z_MOD: 3.0, BURST_THETA: 0.8, BURST_K: 2, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.3 },
+  { VOTE_S: 2.5, VOTE_ON: 0.75, Z_MOD: 3.0, BURST_THETA: 0.8, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.3 },
   { VOTE_S: 3.0, VOTE_ON: 0.8,  Z_MOD: 4.0, BURST_K: 0 },      // strictest: lock path only
 ];
 
