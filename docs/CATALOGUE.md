@@ -459,6 +459,52 @@ catch. At 900 Hz no constant tone at 380, 400 or 430 Hz (second harmonic in
 the band) produced it in 96 runs. A future attempt to raise F_HI has to deal
 with this first.
 
+### 7.2 F_LO: 225 Hz measured, not adopted
+
+Measured as §1.4 states, after the onset-frame fix of §7.1 and with the
+current burst operating points, with a copy of the engine that differs only
+in `F_LO` (same tools as §7):
+
+| criterion (§1.4), level 3 | 262 Hz | 225 Hz | met |
+|---|---|---|---|
+| 1. ESC-50, all 2,000 clips run; events in the 1,960 non-insect clips (insect clips: 0 at both edges) | 6 (1.84/h; Poisson 95 % 2.2–13.1 events) | 7 (2.14/h) | yes: +17 %, inside the 262 Hz interval |
+| 2. Real backgrounds, leave-one-site-out test folds (fold models): events | 9 in 1.10 h (8.2/h; 95 % 4.1–17.1 events) | 11 (10.0/h) | yes: +22 %, inside the interval |
+| 3. Labelled *Culex*, 94 episodes: recall | 12.8 % (12) | 17.0 % (16) | yes |
+| 4. `eval:quick --check` | passes | passes | — |
+| — mean SNR50 / pDetectLoud / pre-onset false frames | −19.7 dB / 1.0 / 0 | the same | yes |
+| — pooled false-alarm events | 5 | **8** | **no** |
+| 5. `npm test` (symlink failure aside) | passes | **2 failures** | **no** |
+
+**F_LO stays 262 Hz.** The two failures are the predicted risk. Synthetic
+voiced speech (f0 gliding over 150–280 Hz, 12 harmonics;
+`tests/detector-p1.test.js`) became a detection (115 frames), and short
+tones at scattered pitches of 350–800 Hz (`tests/detector-robustness.test.js`)
+were accumulated into a burst detection (33 frames, sensitivity 2) — a tone at
+450–524 Hz has its f0/2 inside a 225 Hz band. The extra synthetic false alarms
+were speech_child, singing, music_flute, tv and one more humming event
+(fan_small went from 3 to 1).
+
+Reported, not criteria. ESC-50 events that one band has and the other has
+not, at level 3 (class, median f0 of the class's event frames, genus):
+262 Hz only — glass breaking (389 Hz, *Culex*); 225 Hz only — one more
+snoring event (300 Hz, *Toxorhynchites*) and a door creak (881 Hz, *Aedes*).
+Leave-one-site-out, fold models, 262 → 225 Hz:
+
+| level | field recall | CDC recall | real-background events (1.10 h) |
+|---|---|---|---|
+| 1 | 33.8 → 28.2 % | 4.9 → 9.3 % | 31 → 34 |
+| 2 | 24.6 → 22.5 % | 5.6 → 8.0 % | 20 → 21 |
+| 3 | 9.2 → 7.7 % | 0 → 0 % | 9 → 11 |
+
+Labelled *Culex* at levels 1 / 2: 36 → 38 and 35 → 34 of 94 episodes, with
+unlabelled events 23 → 27 and 17 → 22. ESC-50 at levels 1 / 2: 20 → 21
+and 15 → 18 events (new at 225 Hz: chainsaw, train, keyboard typing,
+fireworks, and more snoring, church-bell and clock-tick events; gone: cow,
+airplane, glass breaking, one door creak). The lower edge therefore stays at −0.8σ of *Toxorhynchites*
+(21 % of its females below the band, about 1–2 % of *Cs. annulata*,
+*Cx. quinquefasciatus* and *Ae. aegypti*). Lowering it needs a voice and
+sub-harmonic defence that holds in 225–262 Hz first.
+
 ## 8. The synthetic regression gate (`npm run eval:quick`)
 
 The synthetic corpus draws each female at her species' catalogue centre
@@ -520,7 +566,9 @@ reference values) and leaves every detection limit unchanged.
   users as an identification, but it trains on labels that are no better than
   chance; this is left for the federated-learning owner.
 - F_LO (262 Hz) now sits at −0.8σ of *Toxorhynchites*' widened spread (was
-  −1.4σ); unlike F_HI it was not re-examined.
+  −1.4σ): about a fifth of its females fly below the band. 225 Hz (−2.0σ) was
+  measured under a stated rule (§1.4, §7.2) and not adopted: it detected
+  synthetic voiced speech and accumulated sub-harmonic bursts.
 - The species fixtures of the end-to-end tests now assert presence, not a
   genus (tests/e2e/detection.e2e.js).
 
@@ -531,6 +579,19 @@ reference values) and leaves every detection limit unchanged.
 mkdir -p /tmp/base && git archive 2f46b07 | tar -x -C /tmp/base
 node tools/real/catalogue-fit.js --baseline-root /tmp/base \
      --json tools/real/results/catalogue-fit.json      # ≈ 10 min; --cache DIR keeps the f0s
+
+# §7.2 (F_LO): an engine copy that differs only in F_LO
+mkdir -p /tmp/flo225/js && cp js/species.js /tmp/flo225/js/
+sed 's/^  F_LO: 262,/  F_LO: 225,/' js/detector.js > /tmp/flo225/js/detector.js
+node tools/real/realdata.js --only esc50 --level 3 --root /tmp/flo225          # criterion 1
+echo '[{"level":3},{"level":3,"F_LO":225}]' > /tmp/flo.json                     # criterion 2
+node tools/real/tune.js sweep /tmp/flo.json --scheme loso --side test --plaus folds-loso.json
+node tools/real/labelled.js --root /tmp/flo225 --levels 1,2,3                  # criterion 3
+node tools/eval/eval.js --quick --check --root /tmp/flo225                      # criterion 4
+# criterion 5: npm test in a checkout with F_LO 225
 ```
+
+(`folds-loso.json`: `tools/real/train.js --cv site --folds-out`, as in
+docs/REAL_DATA.md, *Reproduce*.)
 
 Data locations and fetching: tools/real/SOURCES.md and tools/real/benchmark.js.

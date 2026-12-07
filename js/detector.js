@@ -115,7 +115,8 @@
 // to frames with the actual hop at configure time.
 const MN_DSP = {
   F_LO: 262,              // f0 search band: Toxorhynchites (290 Hz) −0.8σ with its widened spread
-                          // (docs/CATALOGUE.md §4; was −1.4σ; not re-examined) …
+                          // (docs/CATALOGUE.md §4; was −1.4σ). 225 Hz (−2.0σ) failed its
+                          // pre-stated rule: voiced speech and f0/2 bursts (§7.2) …
   F_HI: 900,              // … Ae. japonicus (730 Hz) +1.6σ with its widened spread (was +2.6σ).
                           // 1100 Hz met its pre-stated rule but made a constant-level 500 Hz
                           // tone a detection: not adopted. The cause, an onset frame read as
