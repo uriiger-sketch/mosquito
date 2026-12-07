@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rng } = require('../tools/lib/dsp');
 const E = require('../tools/real/benchmark-eval');
-const { buckets } = require('../tools/real/benchmark');
+const { buckets, claimRule } = require('../tools/real/benchmark');
 
 // Synthetic corpus: `nRec` recordings at `nSite` sites; each recording holds one
 // class (as a single-insect cup recording does) and 1–12 clips.
@@ -152,4 +152,10 @@ test('f0 work is partitioned by recording', () => {
     const owner = new Map();
     b.forEach((idx, j) => idx.forEach(i => { const r = items[i].recording; assert.ok(!owner.has(r) || owner.get(r) === j); owner.set(r, j); }));
   }
+});
+
+test('the benchmark states a null claims threshold as "no threshold", not "≥ never"', () => {
+  assert.equal(claimRule(0.6), 'species posterior ≥ 0.6');
+  assert.equal(claimRule(null), 'no threshold, species claims disabled');
+  assert.equal(claimRule(undefined), 'no threshold, species claims disabled');
 });
