@@ -219,7 +219,7 @@ function replayDets(tr, p, g, idf) {
       }
       if (bl && now <= bl.until && !lockOf(i).some(d => Math.abs(d.f0 - bl.f) <= 0.1 * bl.f)) {
         const id = idf(bl.f);
-        if (id) bd = { track: bl.id, genus: id.genus, sp: id.species.id, level: id.taxonLevel, conf: Math.max(0.01, Math.min(0.9, 0.9 * bl.p)) };
+        if (id) bd = { track: bl.id, f0: bl.f, mode: 'burst', genus: id.genus, sp: id.species.id, level: id.taxonLevel, conf: Math.max(0.01, Math.min(0.9, 0.9 * bl.p)) };
       }
     } else if (bi < bs.length && bs[bi].fr < i) throw new Error('burst on a frame without a burst-path call');
     if (i < tr.calib || tr.exclMask[i]) { dets[i] = []; continue; }
@@ -245,22 +245,12 @@ function identifier(rec) {
   };
 }
 
-// tune.js evaluateRecording on replayed detections.
+// tune.js evaluateRecording on replayed detections (the same counting code, so
+// the f0-matched and chance-rate fields are replayed too: lock detections
+// carry the f0 the trace recorded, burst detections the cluster's).
 function scoreRecording(rec, dets, labels) {
-  const evs = T.countEvents(dets.map(ds => ds.map(d => ({ track: d.track, genus: d.genus, sp: d.sp, level: d.level, conf: d.conf }))));
-  const r = { site: rec.site, kind: rec.kind, events: evs.length, hours: +(dets.length * HOP / SR / 3600).toFixed(4) };
-  if (rec.kind !== 'background') {
-    const win = T.audibleWindows(labels[rec.id]);
-    let h = 0;
-    win.forEach((a, k) => { if (a && dets.slice(k * T.W10, (k + 1) * T.W10).some(d => d.length)) h++; });
-    r.audibleWindows = win.filter(Boolean).length; r.detectedWindows = h;
-  }
-  if (rec.kind === 'mosquito') {
-    r.genusOk = evs.filter(e => e.genus === rec.genus).length;
-    const sl = evs.filter(e => e.level === 'species');
-    r.speciesN = sl.length; r.speciesOk = sl.filter(e => e.sp === rec.sp).length;
-  }
-  return r;
+  const bg = rec.kind === 'background';
+  return T.scoreRecording(rec, dets, bg ? null : labels[rec.id], bg ? null : T.tonesFor([rec])[rec.id]);
 }
 
 // A replay context: traces, per-model scores, identifiers, labels (memoised).

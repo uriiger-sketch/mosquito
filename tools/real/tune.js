@@ -26,6 +26,23 @@
  *     bin's median, nothing at f0/2. A 10-s window with ≥ 3 such frames is
  *     "audible". Recall = audible windows with ≥ 1 detection / audible windows,
  *     separately for the CDC cultures and the field recordings.
+ *   • That recall counts a detection at ANY pitch, so a false alarm inside a
+ *     mosquito recording scores as a hit. Two controls are reported beside it
+ *     (scoreRecording):
+ *       f0-matched recall — the window counts only if a detection in it has
+ *         its f0 within ±6 % (F0_TOL) of the independent tone f0 of an audible
+ *         frame of the same window. Windows whose only agreement is at an
+ *         octave (detection ≈ 2× or ≈ ½× the tone) are counted separately and
+ *         are NOT hits: the tone estimator searches 380–900 Hz and the engine
+ *         262–900 Hz, so "½×" can be the engine on a fundamental the estimator
+ *         cannot see, or a sub-harmonic error; the count shows how many.
+ *       chance rate — share of the 10-s windows of the real BACKGROUND
+ *         recordings with ≥ 1 detection: the same statistic on audio with no
+ *         mosquito. A recall gain no larger than the rise of this rate is not
+ *         a gain. (Also given: the same share over the windows of the mosquito
+ *         recordings that are NOT audible — same phone and room, but faint
+ *         insects below the estimator's 12 dB are in there, so it is an upper
+ *         bound on chance, not a false-alarm rate.)
  *   • False alarms: detection events (counted like the app) per hour on the
  *     real non-mosquito recordings.
  *   • ESC-50 is NOT used here — it is the held-out false-alarm test
@@ -122,14 +139,21 @@ function audibleWindows(lab) {
 
 // Labels of the mosquito/field recordings in recs (all, by default); memoised
 // because a sweep asks for the same recordings once per configuration.
-const labelMemo = new Map();
+// tonesFor: the independent tone f0 (Hz) of every audible frame, 0 elsewhere.
+const labelMemo = new Map(), toneMemo = new Map();
+function label(r) {
+  if (labelMemo.has(r.id)) return;
+  const { data, from, to } = span(r), f0s = new Float32Array(to - from);
+  labelMemo.set(r.id, audibleFrames(data.spec, from, to, f0s)); toneMemo.set(r.id, f0s);
+}
 function labelsFor(recs = S.RECORDINGS) {
   const L = {};
-  for (const r of recs) {
-    if (r.kind === 'background') continue;
-    if (!labelMemo.has(r.id)) { const { data, from, to } = span(r); labelMemo.set(r.id, audibleFrames(data.spec, from, to)); }
-    L[r.id] = labelMemo.get(r.id);
-  }
+  for (const r of recs) { if (r.kind === 'background') continue; label(r); L[r.id] = labelMemo.get(r.id); }
+  return L;
+}
+function tonesFor(recs = S.RECORDINGS) {
+  const L = {};
+  for (const r of recs) { if (r.kind === 'background') continue; label(r); L[r.id] = toneMemo.get(r.id); }
   return L;
 }
 
@@ -152,7 +176,11 @@ function runRecording(rec, cfg, level = 3) {
     FULL.fill(-160);
     FULL.set(data.spec.subarray(i * BINS, i * BINS + BINS));
     const d = clf.analyze(FULL, null);
-    dets.push(i - from < calib || data.excl[i] ? [] : d.map(q => ({ track: q.trackId, genus: q.genus, sp: q.species.id, level: q.taxonLevel, conf: q.confidence })));
+    // Array.from: plain arrays of this realm, not the engine's vm realm. f0 and
+    // mode ('burst' = _burstDetection, 'lock' = a voted track) are kept for the
+    // f0-matched scoring and for per-path analysis.
+    dets.push(i - from < calib || data.excl[i] ? [] : Array.from(d, q => ({ track: q.trackId, genus: q.genus, sp: q.species.id, level: q.taxonLevel, conf: q.confidence,
+                                                                             f0: q.f0, mode: q.mode || 'lock' })));
   }
   return dets;
 }
@@ -172,22 +200,62 @@ function countEvents(dets) {
   return evs;
 }
 
-// Counts of one recording; aggregate() sums them over any set of recordings.
-function evaluateRecording(rec, cfg, labels) {
-  const dets = runRecording(rec, cfg);
+// Does a detection at fd agree with the independent tone at ft? 1 = the same
+// pitch (±F0_TOL), 2 = an octave above (fd ≈ 2·ft), 3 = an octave below
+// (fd ≈ ft/2), 0 = neither. ±6 %: a 10-s window holds passes that glide at
+// ≈ 65 Hz/s (docs/REAL_DATA.md) and the burst path reports the median of
+// bursts agreeing within 3–6 %, while two unrelated pitches in 380–900 Hz agree
+// this closely by chance about one time in seven (0.12 / ln(900/380)).
+const F0_TOL = 0.06;
+function f0Relation(fd, ft, tol = F0_TOL) {
+  if (!(fd > 0) || !(ft > 0)) return 0;
+  if (Math.abs(fd - ft) <= tol * ft) return 1;
+  if (Math.abs(fd - 2 * ft) <= tol * 2 * ft) return 2;
+  if (Math.abs(fd - ft / 2) <= tol * ft / 2) return 3;
+  return 0;
+}
+
+// Counts of one recording from its per-frame detections; aggregate() sums them
+// over any set of recordings. dets[i]: detections of frame i ({ track, genus,
+// sp, level, f0 }); lab / tones: the recording's audible-frame flags and tone
+// f0s (labelsFor / tonesFor; not needed for a background recording).
+//   windows, windowsDetected          every whole 10-s window / those with ≥ 1 detection
+//   audibleWindows, detectedWindows   audible ones / those with ≥ 1 detection at any pitch
+//   f0MatchedWindows                  … with a detection within ±6 % of an audible frame's tone
+//   octaveOnlyWindows                 … with none, but one at 2× or ½× a tone (not a hit)
+//   octaveHalfWindows                 … of those, with one at ½× a tone
+function scoreRecording(rec, dets, lab = null, tones = null) {
   const evs = countEvents(dets), r = { site: rec.site, kind: rec.kind, events: evs.length, hours: +(dets.length * HOP / SR / 3600).toFixed(4) };
+  const nWin = Math.floor(dets.length / W10), hit = new Uint8Array(nWin);
+  for (let k = 0; k < nWin; k++) for (let i = k * W10; i < (k + 1) * W10; i++) if (dets[i].length) { hit[k] = 1; break; }
+  const x = { windows: nWin, windowsDetected: hit.reduce((s, v) => s + v, 0) };
   if (rec.kind !== 'background') {
-    const win = audibleWindows(labels[rec.id]);
-    let h = 0;
-    win.forEach((a, k) => { if (a && dets.slice(k * W10, (k + 1) * W10).some(d => d.length)) h++; });
+    const win = audibleWindows(lab);
+    let h = 0, m = 0, oct = 0, half = 0;
+    win.forEach((a, k) => {
+      if (!a || !hit[k]) return;
+      h++;
+      if (!tones) return;
+      const seen = [false, false, false, false];
+      for (let i = k * W10; i < (k + 1) * W10 && !seen[1]; i++) for (const d of dets[i]) {
+        for (let j = k * W10; j < (k + 1) * W10 && !seen[1]; j++) if (lab[j]) seen[f0Relation(d.f0, tones[j])] = true;
+      }
+      if (seen[1]) m++; else if (seen[2] || seen[3]) { oct++; if (seen[3]) half++; }
+    });
     r.audibleWindows = win.filter(Boolean).length; r.detectedWindows = h;
+    if (tones) Object.assign(x, { f0MatchedWindows: m, octaveOnlyWindows: oct, octaveHalfWindows: half });
   }
   if (rec.kind === 'mosquito') {
     r.genusOk = evs.filter(e => e.genus === rec.genus).length;
     const sl = evs.filter(e => e.level === 'species');
     r.speciesN = sl.length; r.speciesOk = sl.filter(e => e.sp === rec.sp).length;
   }
-  return r;
+  return Object.assign(r, x);          // the earlier fields first, in their earlier order
+}
+
+function evaluateRecording(rec, cfg, labels, tones = null) {
+  const bg = rec.kind === 'background';
+  return scoreRecording(rec, runRecording(rec, cfg), bg ? null : labels[rec.id], bg ? null : (tones || tonesFor([rec]))[rec.id]);
 }
 
 // Totals and 95 % intervals over a set of recordings. The intervals are
@@ -208,6 +276,15 @@ function aggregate(files) {
     genusAcc: gN ? +(sum('mosquito', 'genusOk') / gN).toFixed(3) : null,
     speciesAcc: sN ? +(sum('mosquito', 'speciesOk') / sN).toFixed(3) : null,
     speciesN: sN,
+    // Controls of the any-pitch recall above (header): f0-matched recall,
+    // octave-only agreements (not hits), and the chance rate on backgrounds.
+    cdcRecallF0: prop(sum('mosquito', 'f0MatchedWindows'), sum('mosquito', 'audibleWindows')),
+    fieldRecallF0: prop(sum('field', 'f0MatchedWindows'), sum('field', 'audibleWindows')),
+    cdcOctaveOnly: prop(sum('mosquito', 'octaveOnlyWindows'), sum('mosquito', 'audibleWindows')),
+    fieldOctaveOnly: prop(sum('field', 'octaveOnlyWindows'), sum('field', 'audibleWindows')),
+    bgChance: prop(sum('background', 'windowsDetected'), sum('background', 'windows')),
+    cdcInaudible: prop(sum('mosquito', 'windowsDetected') - sum('mosquito', 'detectedWindows'), sum('mosquito', 'windows') - sum('mosquito', 'audibleWindows')),
+    fieldInaudible: prop(sum('field', 'windowsDetected') - sum('field', 'detectedWindows'), sum('field', 'windows') - sum('field', 'audibleWindows')),
   };
 }
 
@@ -277,4 +354,5 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { FILES, evaluate, evaluateRecording, aggregate, countEvents, labelsFor, load, span, cache, audibleFrames, audibleWindows, W10 };
+module.exports = { FILES, evaluate, evaluateRecording, runRecording, scoreRecording, f0Relation, F0_TOL, aggregate, countEvents,
+                   labelsFor, tonesFor, load, span, cache, audibleFrames, audibleWindows, W10 };
