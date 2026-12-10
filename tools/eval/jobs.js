@@ -56,7 +56,7 @@ const MODES = {
     mix:    { classes: ['fan_small', 'tv', 'speech_child', 'fan_desk'], trials: 2, snr: -12 },
     levels: null,
     // Strictness order: run 0 of BOTH splits (whatever --split says), 1 min each.
-    order:  { levels: [2, 3, 4, 5], classes: TONAL_FA, splits: ['dev', 'test'], minutes: 1 },
+    order:  { levels: [0, 1, 2, 3, 4, 5], classes: TONAL_FA, splits: ['dev', 'test'], minutes: 1 },
     compute: { seconds: 30 },
   },
   // Tuning mode (use with --split dev): every adversary class, moderate trials.
@@ -73,7 +73,7 @@ const MODES = {
     id:     { locs: ['none', 'accra', 'rome', 'mumbai'], trials: 12, snr: [-15, -5], nonNative: 3 },
     fa:     { classes: Object.keys(C.CLASSES), runs: 4, minutes: 5 },
     mix:    { classes: MIX_CLASSES, trials: 20, snr: -12 },
-    levels: { levels: [1, 2, 4, 5], detect: { snrs: [-32, -24, -16, -8, 0], trials: 4 }, fa: { classes: HARD_FA, runs: 1, minutes: 5 } },
+    levels: { levels: [0, 1, 2, 4, 5], detect: { snrs: [-32, -24, -16, -8, 0], trials: 4 }, fa: { classes: HARD_FA, runs: 1, minutes: 5 } },
     compute: { seconds: 60 },
   },
 };

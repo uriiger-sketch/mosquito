@@ -110,17 +110,18 @@ test('a level that names the structure constants sets them, and the next level d
   const vm = require('vm'), fs = require('fs'), path = require('path');
   const ctx = vm.createContext({ console: { log() {}, info() {}, debug() {}, warn() {}, error() {} } });
   for (const f of ['js/species.js', 'js/detector.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
-  vm.runInContext('Object.assign(MN_LEVELS[0], { MAX_TRACKS: 8, TRACK_BLANK_S: 1.5, BURST_EPISODE: 1, BURST_MIN_FR: 3 })', ctx);
+  // MN_LEVELS[level]. The burst-rule constants are named by levels 0, 1 and 3 (expected below).
+  vm.runInContext('Object.assign(MN_LEVELS[1], { MAX_TRACKS: 8, TRACK_BLANK_S: 1.5, BURST_EPISODE: 1, BURST_MIN_FR: 3 })', ctx);
   const clf = new (vm.runInContext('MosquitoClassifier', ctx))({ sampleRate: H.SR, fftSize: H.N, binHz: H.BIN_HZ });
   const pick = () => [clf.cfg.MAX_TRACKS, clf.cfg.TRACK_BLANK_S, clf.cfg.BURST_EPISODE, clf.cfg.BURST_MIN_FR, clf.ff.maxBlank > 0];
-  assert.deepEqual(pick(), [4, 0, 0, 1, false], 'level 3, the default');
+  assert.deepEqual(pick(), [4, 0, 1, 3, false], 'level 3, the default');
   clf.setSensitivity(1);
   assert.deepEqual(pick(), [8, 1.5, 1, 3, true]);
   // A track that was waiting through a blank run when the level changes is not ended by its counter.
   clf.ff.tracks = [{ id: 1, k: 100, T: 50, miss: 0, blank: 3, age: 9, hist: [], votes: [] }];
-  for (const level of [2, 3, 4, 5]) {
+  for (const [level, ep, minFr] of [[2, 0, 1], [3, 1, 3], [4, 0, 1], [5, 0, 1], [0, 1, 1]]) {
     clf.setSensitivity(level);
-    assert.deepEqual(pick(), [4, 0, 0, 1, false], `level ${level}`);
+    assert.deepEqual(pick(), [4, 0, ep, minFr, false], `level ${level}`);
   }
   clf.ff._prune();
   assert.equal(clf.ff.tracks.length, 1);

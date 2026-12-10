@@ -7,7 +7,8 @@
  * ══ ENGINE ⇄ UI CONTRACT (stable; extend, never break) ══════════════════
  *
  *  const clf = new MosquitoClassifier(engine)   // engine: { binHz, freqToBin(hz), sampleRate?, fftSize? }
- *  clf.setSensitivity(level)                    // 1 (most sensitive) … 5 (strictest)
+ *  clf.setSensitivity(level)                    // 0 ("Max", most sensitive) … 5 (strictest); default 3.
+ *                                               // Was 1 … 5: level 0 is an addition. Not a number → 3.
  *  clf.setLocation(lat, lng)                    // null/null when unknown
  *  clf.setDisabledSpecies(set)                  // Set of species ids to ignore
  *  clf.beginCalibration() / clf.endCalibration()// fast noise learning, then clean vote buffers
@@ -169,39 +170,59 @@ const MN_DSP = {
   VOTE_OFF: 0.3,          // … and below which a lock is released (hysteresis)
 };
 
-// Sensitivity levels 1 (most sensitive) … 5 (strictest).
-// BURST_*: the burst-accumulation path (see _burstDetection). Its operating
-// points are chosen on REAL recordings by a rule stated before measuring
-// (docs/REAL_DATA.md, "Burst operating points chosen without the held-out
-// site"; tools/real/burst-choose.js): per level, the highest MozzBNN recall
-// within a false-alarm budget (40/20/10/5 per h on real backgrounds), chosen
-// on whole sites. Level 3 carries that choice: nested leave-one-site-out (each
-// site scored by a choice that never saw it) gives field recall 14 % at 9
-// false alarms/h on street, construction and speech audio. Its cost on
-// synthetic audio (measured after the choice, not chosen on): it fires on a
-// voice holding one pitch (bench "voiced speech" 33 frames; eval:quick 7 false
-// alarms vs 5). Levels 1, 2 and 4 keep their earlier points, chosen on the
-// first half of every MozzBNN recording, so their MozzBNN figures are not
-// fully held out: the new choice failed the rule at level 1 (false alarms), a
-// regression test at level 2 (K = 2 joins unrelated short tones), and at
-// level 4 it passed the rule but broke the strictness order: K = 2 within
-// 15 s fired more than level 3 on hummed, sung and played notes (34 vs 23
-// events on the 14 hard adversaries; ESC-50 8 vs 6). A stricter level must
-// never raise more false alarms on tonal sounds: eval:quick checks it
-// (levelOrder, tools/eval/thresholds.json).
+// Sensitivity levels 0 ("Max", most sensitive) … 5 (strictest); index = level.
+// VOTE_*, Z_MOD and the CUSUM threshold (FarFieldTracker.setSensitivity) set
+// the lock path; BURST_* the burst-accumulation path (see _burstDetection),
+// which is what finds real mosquitoes.
+// Levels 0, 1 and 3 carry the ladder chosen on REAL recordings by a rule
+// stated before measuring (docs/REAL_DATA.md, "Fifth round: the sensitivity
+// ladder"; tools/real/ladder.js): per level, the point of the episode rule
+// (BURST_EPISODE 1) that finds the most audible mosquito windows at the
+// mosquito's own pitch within the false alarms the level had before on street,
+// construction-site and speech recordings (1.10 h: at most 31 events and 82
+// ten-second windows with a detection at level 1, 10 and 15 at level 3);
+// level 0 within 60 events/h. Windows found, of 304, and background events,
+// every recording scored by a plausibility model that never saw its site:
+//     level 0: 173, 47      level 1: 110, 30 (was 45, 31)     level 2: 37, 20
+//     level 3:  28, 10 (was 17, 10)     level 4: 6, 6          level 5:  3, 2
+// With the point itself chosen without the scored site the rule finds 163, 92
+// and 24 at levels 0, 1 and 3. On sounds no choice ever touched (ESC-50, 3.27 h
+// of household sound): 58 / 17 / 15 / 10 false alarms at levels 0 / 1 / 2 / 3
+// (20 / 15 / 6 before at 1 / 2 / 3).
+// Level 0 has level 1's lock path and wants two bursts where level 1 wants
+// three. Level 3's point is the third best of its budget: the two better ones
+// (W 30 s) raised 15 false alarms in eval:quick, over its limit of 10 (more
+// on hummed and played notes and a child's voice); this one raises 9, the
+// point before it 7.
+// Level 2 keeps its earlier point, chosen on the first half of every MozzBNN
+// recording: the three best points of its budget each made a detection out of
+// unrelated short tones (tests/detector-robustness.test.js). Level 4 keeps
+// its earlier point too (the leakage-free choice of the second round, K = 2
+// within 15 s, fired more than level 3 then did on hummed, sung and played
+// notes); level 5 is the lock path alone.
+// The burst rules of neighbouring levels are not nested (θ, K and W move in
+// different directions), so single sounds exist that a level reports and its
+// more sensitive neighbour does not. What holds, and is checked, is the order
+// of pooled counts: a stricter level never raises more false alarms on tonal
+// sounds at any step 0 → 5 (eval:quick, levelOrder in
+// tools/eval/thresholds.json), and on the real recordings background events,
+// windows with a detection and pitch-matched recall all fall from each level
+// to the next (tools/real/ladder.js).
 // A level may name any constant of MN_DSP or MN_PL (setSensitivity returns
 // every constant that some level names to its default first). None names the
-// structure constants BURST_EPISODE, BURST_MIN_FR, MAX_TRACKS or TRACK_BLANK_S:
-// the operating points above were chosen without them, and with them the best
-// points lie elsewhere (docs/REAL_DATA.md, "Fourth round"). A level that sets
-// MAX_TRACKS or TRACK_BLANK_S needs a PLAUS_MODEL fitted on rows collected with
-// them (tools/real/collect.js --cfg): continuity is then measured differently.
+// tracker constants MAX_TRACKS or TRACK_BLANK_S: with them and a refitted
+// model (structure "ET" of the fourth round) the held-out figure at level 1
+// was higher (116 of 304) but so were the held-out false alarms (37 events,
+// one over the rule's limit; 14 against 13 at level 3). A level that sets them
+// needs a PLAUS_MODEL fitted on rows collected with them
+// (tools/real/collect.js --cfg): continuity is then measured differently.
 const MN_LEVELS = [
-  { VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.1 },
-  { VOTE_S: 1.5, VOTE_ON: 0.6,  Z_MOD: 2.0, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
-  { VOTE_S: 2.0, VOTE_ON: 0.7,  Z_MOD: 2.0, BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
-  { VOTE_S: 2.5, VOTE_ON: 0.75, Z_MOD: 3.0, BURST_THETA: 0.8, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.3 },
-  { VOTE_S: 3.0, VOTE_ON: 0.8,  Z_MOD: 4.0, BURST_K: 0 },      // strictest: lock path only
+  { VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, BURST_THETA: 0.6, BURST_K: 2, BURST_W_S: 30, BURST_TOL: 0.03, BURST_GAP_S: 0.1, BURST_EPISODE: 1 },                    // 0 "Max"
+  { VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, BURST_THETA: 0.5, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03, BURST_GAP_S: 0.1, BURST_EPISODE: 1, BURST_MIN_FR: 3 },   // 1
+  { VOTE_S: 1.5, VOTE_ON: 0.6,  Z_MOD: 2.0, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },                                      // 2
+  { VOTE_S: 2.0, VOTE_ON: 0.7,  Z_MOD: 2.0, BURST_THETA: 0.8, BURST_K: 2, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.3, BURST_EPISODE: 1, BURST_MIN_FR: 3 },   // 3 (default)
+  { VOTE_S: 2.5, VOTE_ON: 0.75, Z_MOD: 3.0, BURST_THETA: 0.8, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.3 },                                      // 4
+  { VOTE_S: 3.0, VOTE_ON: 0.8,  Z_MOD: 4.0, BURST_K: 0 },      // 5, strictest: lock path only
 ];
 
 // Plausibility thresholds (see MosquitoClassifier._plausibility; measured on
@@ -254,11 +275,11 @@ const MN_PL = {
   // gates reject mosquito tracks"). Held out by site at ≤ 33 background events
   // in 1.10 h, 1 finds 93 of 304 audible windows at the tone's pitch against 69,
   // and 116 with MAX_TRACKS 8 and TRACK_BLANK_S 1.5; at ≤ 66 events there is no
-  // measurable difference ("Fourth round"). No level sets it yet.
+  // measurable difference ("Fourth round"). Levels 0, 1 and 3 set it (MN_LEVELS).
   BURST_EPISODE: 0,
   BURST_MIN_FR: 1,           // frames with the model score ≥ BURST_THETA (over the track, or over
                              // the episode) before the burst counts; 1 = the first such frame
-  BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03,   // level 3 (MN_LEVELS sets them)
+  BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03,   // defaults; levels 0-4 set their own (MN_LEVELS)
   // Logistic flight-plausibility model on MosquitoClassifier.plausVector(feat),
   // fitted by tools/real/train.js on the first half of every HumBug/MozzBNN
   // recording (mosquito tracks vs. real street/construction/speech tracks and
@@ -346,7 +367,8 @@ class FarFieldTracker {
   }
 
   setSensitivity(level) {
-    const scale = [0.70, 0.85, 1.0, 1.3, 1.7][Math.max(0, Math.min(4, (level | 0) - 1))];
+    // Index = level, 0 … 5. Level 0 ("Max") has level 1's threshold: the two differ in the burst path only (MN_LEVELS).
+    const scale = [0.70, 0.70, 0.85, 1.0, 1.3, 1.7][Math.max(0, Math.min(5, level | 0))];
     this.TAU = (this.cfg.TAU_BASE || 30) * scale;
   }
 
@@ -793,7 +815,7 @@ class MosquitoClassifier {
     this.MIN_TRACK = fr(this.cfg.MIN_TRACK_S);
     this.BURST_MIN_AGE = fr(this.cfg.BURST_MIN_AGE_S);
     this.VOTE_FRAMES = fr(this.cfg.VOTE_S);
-    if (this.level) this.ff.setSensitivity(this.level);
+    this.ff.setSensitivity(this.level);
   }
   // Tools only (tools/eval): override configuration constants, then rebuild.
   _tune(o) { this._tuned = true; Object.assign(this.cfg, o || {}); this._cfgKey = ''; this.ff = null; this._configure(this.fftSize / 2); }
@@ -834,16 +856,19 @@ class MosquitoClassifier {
   }
 
   // Sensitivity = operating point on the detection/false-alarm trade-off.
-  // Each level scales the CUSUM threshold τ, the vote window/quorum and the
-  // flight-modulation evidence required (MN_LEVELS; measured operating points
-  // in docs/EVALUATION.md).
+  // Each level sets the CUSUM threshold τ, the vote window/quorum, the
+  // flight-modulation evidence required and the burst path's constants
+  // (MN_LEVELS; measured operating points in docs/REAL_DATA.md, "Fifth round",
+  // and docs/EVALUATION.md).
   setSensitivity(level) {
-    this.level = Math.max(1, Math.min(5, Math.round(level) || 3));
+    // 0 … 5; a number or a numeric string. Anything else (missing, null, '', NaN) is the default 3.
+    const lv = typeof level === 'number' ? level : typeof level === 'string' && level.trim() !== '' ? Number(level) : NaN;
+    this.level = Number.isFinite(lv) ? Math.max(0, Math.min(5, Math.round(lv))) : 3;
     // A level sets only the constants it names; every constant that any level
     // names first returns to its default, so nothing of the previous level stays.
     if (!this._tuned) {
       for (const lv of MN_LEVELS) for (const k of Object.keys(lv)) this.cfg[k] = k in MN_PL ? MN_PL[k] : MN_DSP[k];
-      Object.assign(this.cfg, MN_LEVELS[this.level - 1]);
+      Object.assign(this.cfg, MN_LEVELS[this.level]);
     }
     this._cfgKey = '';
     if (this.fftSize) this._configure(this.fftSize / 2);

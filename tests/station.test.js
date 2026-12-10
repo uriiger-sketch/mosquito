@@ -176,6 +176,11 @@ test('summary text to copy: counts per hour, conditions, battery; no detection t
     cond: P.conditionShares({ good: 3 * 3600e3, paused: 30 * 60e3 }), version: '3.4.0', sens: 3, browser: 'TestBrowser/1' });
   const lines = text.split('\n');
   assert.equal(lines[0], 'MosquitoNet station summary (app 3.4.0, sensitivity 3 of 5)');
+  // Level 0 ("Max") is a level, not "no sensitivity given".
+  const first = (sens) => P.stationSummaryText(sum, { version: '3.4.0', sens }).split('\n')[0];
+  assert.equal(first(0), 'MosquitoNet station summary (app 3.4.0, sensitivity Max (level 0; levels 1 to 5 are stricter))');
+  assert.equal(first(1), 'MosquitoNet station summary (app 3.4.0, sensitivity 1 of 5)');
+  assert.equal(first(null), 'MosquitoNet station summary (app 3.4.0)');
   assert.match(text, /Detections: 3 \(0\.9 per hour listened\)/);
   assert.match(text, /Per hour: .* 1 · .* 2 · .* 0 · .* 0$/m);
   assert.match(text, /Listening conditions: Quiet 86% · Too loud, paused 14%/);

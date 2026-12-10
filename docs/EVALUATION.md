@@ -204,10 +204,15 @@ constrained. The absolute values are conditional on the harness's exposure mix
 in a real deployment the prior differs. Species certainty lives in
 `posterior` / `taxonLevel`, not in `confidence`.
 
-**Sensitivity levels** scale the CUSUM threshold τ (×0.70, 0.85, 1, 1.3, 1.7),
+**Sensitivity levels** 1–5 scale the CUSUM threshold τ (×0.70, 0.85, 1, 1.3, 1.7),
 the vote window/quorum (1.2 s/55 %, 1.5 s/60 %, 2 s/70 %, 2.5 s/75 %,
-3 s/80 %) and the modulation evidence required (z ≥ 1.5, 2, 2, 3, 4). Their
-measured operating points are in the levels table. Sweeps on dev showed that
+3 s/80 %) and the modulation evidence required (z ≥ 1.5, 2, 2, 3, 4). Level 0
+("Max", added in December 2026) has level 1's values and a looser burst rule.
+Their measured operating points are in the levels table, which was generated
+before level 0 existed and before levels 1 and 3 got other burst points
+(`docs/REAL_DATA.md`, "Fifth round"); the lock path it mostly measures is
+unchanged at levels 1–5, the full run has not been repeated, and `npm run
+eval` now includes level 0. Sweeps on dev showed that
 raising τ alone buys almost no false-alarm reduction (the remaining false
 alarms are strong, structured tones), so the levels act mostly on evidence
 duration and modulation strictness.

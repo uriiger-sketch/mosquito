@@ -5,6 +5,11 @@
  * BURST_THETA, BURST_K, BURST_W_S, BURST_TOL, BURST_GAP_S) WITHOUT the
  * held-out site — the protocol stated in docs/REAL_DATA.md ("Burst operating
  * points chosen without the held-out site"), before any of its numbers.
+ * That was the second round. Since the fifth (tools/real/ladder.js on the
+ * points of tools/real/frontier.js, which replays with this file's functions)
+ * levels 0, 1 and 3 carry episode points outside this file's grid, and
+ * `--levels` means the levels as they are now; the second round's numbers
+ * reproduce from the checkout named in docs/REAL_DATA.md, "Reproduce".
  *
  *   node tools/real/burst-choose.js record <dir> [--levels 1,2,3,4] [--cfg '{"F_LO":225}'] [--jobs 4]
  *   node tools/real/burst-choose.js validate <dir> --plaus <folds.json|model.json> [--fold NAME]
@@ -69,11 +74,14 @@ function shippedPoint(level) {
   const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
   clf.setSensitivity(level);
   const c = clf.cfg;
-  return c.BURST_K > 0 ? { theta: c.BURST_THETA, K: c.BURST_K, W: c.BURST_W_S, tol: c.BURST_TOL, gap: c.BURST_GAP_S } : { K: 0 };
+  return c.BURST_K > 0 ? { theta: c.BURST_THETA, K: c.BURST_K, W: c.BURST_W_S, tol: c.BURST_TOL, gap: c.BURST_GAP_S,
+                           ...(c.BURST_EPISODE ? { ep: 1 } : {}), ...(c.BURST_MIN_FR > 1 ? { M: c.BURST_MIN_FR } : {}) } : { K: 0 };
 }
+// BURST_EPISODE and BURST_MIN_FR are always written: a level may set them
+// (MN_LEVELS), and a point without them means 0 and 1, not the level's values.
 const toCfg = (g) => g.K === 0 ? { BURST_K: 0 }
   : { BURST_THETA: g.theta, BURST_K: g.K, BURST_W_S: g.W, BURST_TOL: g.tol, BURST_GAP_S: g.gap,
-      ...(g.ep ? { BURST_EPISODE: 1 } : {}), ...(g.M > 1 ? { BURST_MIN_FR: g.M } : {}) };
+      BURST_EPISODE: g.ep ? 1 : 0, BURST_MIN_FR: g.M > 1 ? g.M : 1 };
 
 // ── record ────────────────────────────────────────────────────────────────
 // One engine run at `level` with the burst path held open. `src` is a stream of
@@ -82,7 +90,7 @@ const toCfg = (g) => g.K === 0 ? { BURST_K: 0 }
 function traceRun(level, extra, src) {
   const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
   clf.setSensitivity(level);
-  clf._tune({ ...extra, BURST_K: 1, BURST_THETA: 2, BURST_GAP_S: 0, BURST_EPISODE: 0 });   // burst path held open
+  clf._tune({ ...extra, BURST_K: 1, BURST_THETA: 2, BURST_GAP_S: 0, BURST_EPISODE: 0, BURST_MIN_FR: 1 });   // burst path held open
   clf.setTimeOfDay('none');
   if (src.loc) clf.setLocation(src.loc[0], src.loc[1]);
   const rows = [], xs = [], bc = {}, calls = [], lock = [], trk = [], seen = new Set();

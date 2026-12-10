@@ -20,7 +20,7 @@
  *     and real non-mosquito backgrounds (bus stop, construction site, speech).
  *   • ESC-50 (Piczak 2015): 2,000 labelled 5-s real recordings, 50 classes.
  *
- *   node tools/real/realdata.js [--only name,name] [--json out.json] [--level 3]
+ *   node tools/real/realdata.js [--only name,name] [--json out.json] [--level 3]      (0 … 5)
  *        [--root <engine checkout>] [--plaus model.json]
  *
  * MozzBNN whole files are DESCRIPTIVE, not held out, for the shipped engine:

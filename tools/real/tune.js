@@ -165,7 +165,7 @@ function runRecording(rec, cfg, level = 3) {
   const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
   // cfg.level selects a shipped sensitivity level; other keys override constants.
   const { level: lv, ...over } = cfg || {};
-  clf.setSensitivity(lv || level);
+  clf.setSensitivity(lv ?? level);                      // level 0 is a level, not "missing"
   if (Object.keys(over).length) clf._tune(over);
   clf.setTimeOfDay('none');
   if (rec.loc) clf.setLocation(rec.loc[0], rec.loc[1]);
