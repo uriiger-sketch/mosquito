@@ -23,7 +23,8 @@
  *     are counted the way the app counts them (index.html handleDetections:
  *     one per tracked insect, a new track within REACQUIRE_TOL of the
  *     wingbeat of an insect heard within LOCAL_CD is that insect, a new event
- *     needs confidence ≥ CONF_MIN;
+ *     needs confidence ≥ CONF_MIN, where the app has one: since the sixth
+ *     round of docs/REAL_DATA.md it has none and every detection is an event;
  *     the constants are read from index.html). Only the scoring window
  *     [score_from_s, score_to_s) counts.
  *   • An INDEPENDENT f0 from the project's detector-independent estimator
@@ -412,13 +413,15 @@ function tonalF0(sp, idx, ref, band = [250, 1100]) {
 
 // App constants read from index.html, so the counting cannot drift from the app.
 function appConstants(root = ROOT) {
-  const out = { CONF_MIN: 0.5, CONF_UPLOAD: 0.7, LOCAL_CD_S: 60, REACQUIRE_TOL: 0.1, source: 'built-in defaults (index.html not readable)' };
+  // CONF_MIN: 0 when index.html defines none (every detection the engine
+  // reports starts or joins an event; below CONF_UPLOAD it is "possible").
+  const out = { CONF_MIN: 0, CONF_UPLOAD: 0.7, LOCAL_CD_S: 60, REACQUIRE_TOL: 0.1, source: 'built-in defaults (index.html not readable)' };
   try {
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const num = (name) => { const m = html.match(new RegExp(`const\\s+${name}\\s*=\\s*([0-9.]+)`)); return m ? +m[1] : null; };
     const a = num('CONF_MIN'), b = num('CONF_UPLOAD'), c = num('LOCAL_CD'), d = num('REACQUIRE_TOL');
-    if (a !== null && b !== null && c !== null && d !== null) {
-      Object.assign(out, { CONF_MIN: a, CONF_UPLOAD: b, LOCAL_CD_S: c / 1000, REACQUIRE_TOL: d, source: 'index.html' });
+    if (b !== null && c !== null && d !== null) {
+      Object.assign(out, { CONF_MIN: a === null ? 0 : a, CONF_UPLOAD: b, LOCAL_CD_S: c / 1000, REACQUIRE_TOL: d, source: 'index.html' });
     }
   } catch (e) { /* defaults */ }
   return out;
@@ -946,7 +949,7 @@ function renderMarkdown(rep) {
   if (rep.engine.files) {
     L.push(`Engine: the unmodified \`js/species.js\` + \`js/detector.js\` (sha256 ${Object.values(rep.engine.files).map(h => h.slice(0, 12)).join(' / ')}), ` +
            `driven as \`tools/real/realdata.js\` drives it (44.1 kHz, 8192-point frames, hop 4096, 2 s calibration). A detection EVENT is counted as the app counts it ` +
-           `(new event at confidence ≥ ${rep.engine.confMin}; same insect if re-acquired within ±${rnd(100 * rep.engine.reacquireTol, 1)} % of its wingbeat within ${rep.engine.sameInsectWindowS} s; shared once its confidence reaches ${rep.engine.confUpload}; constants from ${rep.engine.constantsFrom}). ` +
+           `(${rep.engine.confMin > 0 ? `new event at confidence ≥ ${rep.engine.confMin}` : 'every detection starts or joins an event'}; same insect if re-acquired within ±${rnd(100 * rep.engine.reacquireTol, 1)} % of its wingbeat within ${rep.engine.sameInsectWindowS} s; shared once its confidence reaches ${rep.engine.confUpload}; constants from ${rep.engine.constantsFrom}). ` +
            `Sensitivity level(s): ${rep.settings.levels.join(', ')}.`, '');
   }
   L.push('Phones: ' + rep.input.phones.join(', ') + '.', '');

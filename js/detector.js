@@ -35,6 +35,11 @@
  *                 do not bite; species/posterior sum both sexes,
  *    mode:        'burst' when accumulated from repeated short passes (see
  *                 _burstDetection; confidence then NOT calibrated), else absent,
+ *    evidence:    with mode 'burst' only (additive): { bursts, recurrences, score } —
+ *                 short passes agreeing in pitch inside the level's window at the
+ *                 latest one, passes within ±6 % of that pitch over the last 5 min
+ *                 (those included), and the highest mean plausibility score of the
+ *                 agreeing passes (confidence = 0.9 × score, at most 0.9),
  *    // extensions (additive):
  *    genusPosterior: [{ genus, p }] sorted desc,
  *    taxonLevel:  'species' | 'genus' | 'presence' — the claims rule
@@ -280,6 +285,13 @@ const MN_PL = {
   BURST_MIN_FR: 1,           // frames with the model score ≥ BURST_THETA (over the track, or over
                              // the episode) before the burst counts; 1 = the first such frame
   BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03,   // defaults; levels 0-4 set their own (MN_LEVELS)
+  // Recurrence, reported as Detection.evidence.recurrences: bursts within ±6 % of
+  // the detection's pitch over the last 5 min. Reported, NOT part of the
+  // confidence: a logistic confidence on (mean score, agreeing bursts,
+  // recurrences, track threshold) fitted on real recordings did not hold on
+  // held-out sites (Brier 0.34 against 0.24 for 0.9 × the mean score; 159 of 296
+  // background firings ≥ 0.70 against 16: docs/REAL_DATA.md, "Sixth round").
+  BURST_REC_S: 300, BURST_REC_TOL: 0.06,
   // Logistic flight-plausibility model on MosquitoClassifier.plausVector(feat),
   // fitted by tools/real/train.js on the first half of every HumBug/MozzBNN
   // recording (mosquito tracks vs. real street/construction/speech tracks and
@@ -789,6 +801,7 @@ class MosquitoClassifier {
     this.model = new SpeciesModel();
     this.cfg = Object.assign({}, MN_DSP, MN_PL);      // per-instance copy (tools may _tune it)
     this._burstList = []; this._burstLock = null; this._burstSeq = 0;   // burst-accumulation state
+    this._burstLog = [];                                                // every burst of the last BURST_REC_S (recurrence)
     this._toneLog = [];
     this._eps = []; this._epOf = new Map();                             // episodes (BURST_EPISODE)
     this.ff = null; this._cfgKey = '';
@@ -845,7 +858,7 @@ class MosquitoClassifier {
   beginCalibration() { this._fastCalib = true; this._calFrames = 0; if (this.ff) { this.ff.forceCal = true; this.ff.calCount = 0; } }
   endCalibration() {
     this._fastCalib = false;
-    this._burstList = []; this._burstLock = null; this._toneLog = [];
+    this._burstList = []; this._burstLock = null; this._toneLog = []; this._burstLog = [];
     this._eps = []; this._epOf = new Map();
     if (this.ff) { this.ff.forceCal = false; this.ff.tracks = []; }
     this.resetVotes();
@@ -1170,6 +1183,7 @@ class MosquitoClassifier {
             if (c.burstN >= this.cfg.BURST_MIN_FR) {
               t.burst = true; if (ep) ep.burst = true;
               this._burstList.push({ fr: this.ff.frames, f: fNow, p: pr });
+              this._burstLog.push({ fr: this.ff.frames, f: fNow });
             }
           }
         }
@@ -1354,18 +1368,23 @@ class MosquitoClassifier {
   // Not emitted when the lock path already reports the same insect.
   _burstDetection(ctx, out, gctx = ctx) {
     const now = this.ff.frames, W = Math.round(this.cfg.BURST_W_S / this.hopSec);
-    const L = this._burstList;
+    const L = this._burstList, G = this._burstLog, REC = Math.round(this.cfg.BURST_REC_S / this.hopSec);
     while (L.length && now - L[0].fr > W) L.shift();
     if (L.length > 64) L.splice(0, L.length - 64);
+    while (G.length && now - G[0].fr > REC) G.shift();
+    if (G.length > 512) G.splice(0, G.length - 512);
     const last = L[L.length - 1];
     if (last && last.fr === now) {
       const agree = L.filter(b => Math.abs(b.f - last.f) <= this.cfg.BURST_TOL * last.f);
       if (agree.length >= this.cfg.BURST_K) {
         const fs = agree.map(b => b.f).sort((a, b) => a - b), f0 = fs[fs.length >> 1];
         const pMean = agree.reduce((s, b) => s + b.p, 0) / agree.length;
+        // How often this pitch has come back: bursts within ±BURST_REC_TOL of it
+        // in the last BURST_REC_S (the agreeing ones included).
+        const r = G.reduce((s, b) => s + (Math.abs(b.f - f0) <= this.cfg.BURST_REC_TOL * f0 ? 1 : 0), 0);
         const bl = this._burstLock;
-        if (bl && Math.abs(bl.f - f0) <= 0.1 * f0 && now <= bl.until + W) Object.assign(bl, { f: f0, p: Math.max(bl.p, pMean), n: agree.length });
-        else this._burstLock = { id: `b${++this._burstSeq}`, f: f0, p: pMean, n: agree.length, first: now };
+        if (bl && Math.abs(bl.f - f0) <= 0.1 * f0 && now <= bl.until + W) Object.assign(bl, { f: f0, p: Math.max(bl.p, pMean), n: agree.length, r });
+        else this._burstLock = { id: `b${++this._burstSeq}`, f: f0, p: pMean, n: agree.length, r, first: now };
         this._burstLock.until = now + Math.round(this.cfg.BURST_HOLD_S / this.hopSec);
       }
     }
@@ -1380,10 +1399,15 @@ class MosquitoClassifier {
     // Pseudo-track for _detection(): f0 history = the cluster's f0.
     const pseudo = { id: bl.id, hist: [], voteFraction: 1, T: this.ff.TAU, feat: {}, lockedFrames: now - bl.first, busy: 0 };
     const d = this._detection(pseudo, bl.f, post);
-    // Burst confidence: mean model score of the agreeing bursts, discounted.
-    // NOT calibrated like the lock path's (too little labelled real data yet).
+    // Burst confidence: mean model score of the agreeing bursts, discounted
+    // (the highest of the detection's firings). NOT calibrated like the lock
+    // path's: a calibration on real recordings was fitted and did not hold on
+    // held-out sites (MN_PL.BURST_REC_S; docs/REAL_DATA.md, "Sixth round").
     d.confidence = Math.max(0.01, Math.min(0.9, 0.9 * bl.p));
     d.range = 'far'; d.mode = 'burst'; d.snr = 0; d.snrLinear = 1; d.voteFraction = Math.min(1, bl.n / this.cfg.BURST_K);
+    // What it rests on, for the UI and the tools (the latest firing's counts,
+    // the best firing's score).
+    d.evidence = { bursts: bl.n, recurrences: bl.r, score: bl.p };
     return d;
   }
 
