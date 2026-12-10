@@ -78,7 +78,7 @@ const MODES = {
   },
 };
 
-const SR = 44100, N = 8192;
+const SR = 44100, N = +process.env.MN_FFT || 8192;       // MN_FFT / MN_HOP: another analysis geometry (runner.js)
 
 function buildJobs(mode, split, opts = {}) {
   const M = MODES[mode], jobs = [];

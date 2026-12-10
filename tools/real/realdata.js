@@ -113,7 +113,7 @@ function readSegments(file) {
 // plaus: a plausibility model to use instead of the engine's own (train.js
 // output); patch(clf): a diagnostic change to the classifier (labelled.js).
 function analyse(x, { level = 3, lat = null, lng = null, exclude = [], eng, plaus = null, patch = null }) {
-  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: SR / N,
+  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: SR / N, hopSamples: HOP,
     freqToBin: (hz) => Math.min(Math.round(hz / (SR / N)), N / 2 - 1) });   // legacy engine shape too
   clf.setSensitivity(level);
   if (plaus) clf._tune({ PLAUS_MODEL: plaus });

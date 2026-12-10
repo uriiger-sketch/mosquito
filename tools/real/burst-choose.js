@@ -54,7 +54,8 @@ const H = require('../../tests/helpers');
 const S = require('./splits');
 const T = require('./tune');
 
-const SR = 44100, HOP = H.HOP, N = H.N, BIN = SR / N, BINS = 1120, HOP_S = HOP / SR;
+const SR = 44100, HOP = H.HOP, N = H.N, BIN = SR / N, BINS = T.BINS, HOP_S = HOP / SR;
+const OV = Math.max(1, Math.round(N / (2 * HOP)));        // frames per half window (js/detector.js _configure): BURST_MIN_FR counts half windows
 const ROOT = path.join(__dirname, '..', '..');
 const BUDGET = { 1: 40, 2: 20, 3: 10, 4: 5 };            // false alarms/h on dev real backgrounds
 const GAPS = [0.1, 0.3], TOLS = [0.03, 0.06];
@@ -71,7 +72,7 @@ for (const gap of GAPS) for (const theta of [0.5, 0.6, 0.7, 0.8]) for (const K o
 const keyOf = (g) => g.K === 0 ? 'off' : `θ${g.theta} K${g.K} W${g.W} tol${g.tol} gap${g.gap}` + (g.ep ? ' ep' : '') + (g.M > 1 ? ` M${g.M}` : '');
 // The shipped points, read from the engine (level → point).
 function shippedPoint(level) {
-  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
+  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN, hopSamples: HOP });
   clf.setSensitivity(level);
   const c = clf.cfg;
   return c.BURST_K > 0 ? { theta: c.BURST_THETA, K: c.BURST_K, W: c.BURST_W_S, tol: c.BURST_TOL, gap: c.BURST_GAP_S,
@@ -88,7 +89,7 @@ const toCfg = (g) => g.K === 0 ? { BURST_K: 0 }
 // analyser spectra: { n, frame(i) → Float32Array(N/2), excl(i) → bool, loc }.
 // Returns the trace (in memory; `record` writes it to disk).
 function traceRun(level, extra, src) {
-  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
+  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN, hopSamples: HOP });
   clf.setSensitivity(level);
   clf._tune({ ...extra, BURST_K: 1, BURST_THETA: 2, BURST_GAP_S: 0, BURST_EPISODE: 0, BURST_MIN_FR: 1 });   // burst path held open
   clf.setTimeOfDay('none');
@@ -205,7 +206,7 @@ function scores(tr, model) {
 function bursts(tr, p, g) {
   if (g.ep) return burstsEp(tr, p, g);
   const bcIdx = GAPS.indexOf(g.gap) * TOLS.length + TOLS.indexOf(g.tol), done = new Set(), out = [];
-  const M = g.M || 1, cnt = M > 1 ? new Map() : null;
+  const M = (g.M || 1) * OV, cnt = M > 1 ? new Map() : null;
   for (let r = 0; r < tr.rows.length; r++) {
     const [i, id, f] = tr.rows[r];
     if (done.has(id)) continue;
@@ -223,7 +224,7 @@ function bursts(tr, p, g) {
 // prunes episodes that can no longer be joined; here `hot` holds the joinable
 // ones and the earliest created wins, which is the engine's first match.
 function burstsEp(tr, p, g) {
-  const gap = Math.round(g.gap / HOP_S), tol = g.tol, M = g.M || 1, out = [];
+  const gap = Math.round(g.gap / HOP_S), tol = g.tol, M = (g.M || 1) * OV, out = [];
   const epOf = new Map(), done = new Set();
   let hot = [], seq = 0, ti = 0, r = 0;
   const trk = tr.trk, rows = tr.rows;
@@ -270,7 +271,7 @@ const tauMemo = new Map();
 function tauRel(tr) {
   const k = `${tr.level}|${(tr.extra || {}).TAU_BASE || ''}`;
   if (!tauMemo.has(k)) {
-    const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
+    const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN, hopSamples: HOP });
     clf.setSensitivity(tr.level); if (tr.extra && Object.keys(tr.extra).length) clf._tune(tr.extra);
     clf.analyze(new Float32Array(N / 2).fill(-160), null);
     tauMemo.set(k, clf.ff.TAU / 30);
@@ -333,7 +334,7 @@ function replayDets(tr, p, g, idf, conf = engineConf, onFire = null) {
 
 // The identification a burst detection carries (null when the engine emits none).
 function identifier(rec) {
-  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
+  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN, hopSamples: HOP });
   clf.setTimeOfDay('none');
   if (rec.loc) clf.setLocation(rec.loc[0], rec.loc[1]);
   const memo = new Map();
@@ -382,7 +383,7 @@ function readModels(file) {
   if (j.folds) return j.folds;
   return { all: j.model || j };
 }
-const SHIPPED_CFG = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN }).cfg;
+const SHIPPED_CFG = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN, hopSamples: HOP }).cfg;
 const SHIPPED = SHIPPED_CFG.PLAUS_MODEL, HOLD_S = SHIPPED_CFG.BURST_HOLD_S;
 
 // ── validate: replay vs the engine (tune.js) ──────────────────────────────

@@ -6,7 +6,8 @@
  *
  * ══ ENGINE ⇄ UI CONTRACT (stable; extend, never break) ══════════════════
  *
- *  const clf = new MosquitoClassifier(engine)   // engine: { binHz, freqToBin(hz), sampleRate?, fftSize? }
+ *  const clf = new MosquitoClassifier(engine)   // engine: { binHz, freqToBin(hz), sampleRate?, fftSize?, hopSamples? }
+ *                                               // hopSamples: new samples per analysed spectrum (default fftSize / 2)
  *  clf.setSensitivity(level)                    // 0 ("Max", most sensitive) … 5 (strictest); default 3.
  *                                               // Was 1 … 5: level 0 is an addition. Not a number → 3.
  *  clf.setLocation(lat, lng)                    // null/null when unknown
@@ -229,6 +230,20 @@ const MN_LEVELS = [
   { VOTE_S: 2.5, VOTE_ON: 0.75, Z_MOD: 3.0, BURST_THETA: 0.8, BURST_K: 4, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.3 },                                      // 4
   { VOTE_S: 3.0, VOTE_ON: 0.8,  Z_MOD: 4.0, BURST_K: 0 },      // 5, strictest: lock path only
 ];
+// Analysis geometries other than the app's 8192-point window every 4096 samples
+// (docs/REAL_DATA.md, "Seventh round"). Key: "<fftSize>/<hop in samples>", as
+// the classifier is configured (engine.fftSize, engine.hopSamples). An entry
+// replaces the ladder for that geometry: LEVELS (as MN_LEVELS; a level names
+// its PLAUS_MODEL, fitted on tracks of that geometry) and TAU_SCALE (the track
+// threshold of each level as a multiple of TAU_BASE). A geometry without an
+// entry runs MN_LEVELS, whose points and model were chosen at 8192 / 4096.
+// EMPTY in this build: the one geometry that passed its screening on real
+// recordings (8192 / 2048) did not give a ladder that passes the synthetic gate
+// (tools/real/geometry-8192-2048.json is that ladder; tools enter it with
+// MN_GEOMETRY_JSON, tools/lib/load-engine.js). Nothing here changes 8192 / 4096.
+const MN_GEOMETRY = {};
+const MN_TAU_SCALE = [0.70, 0.70, 0.85, 1.0, 1.3, 1.7];   // index = level; level 0 ("Max") has level 1's threshold: the two differ in the burst path only (MN_LEVELS)
+
 
 // Plausibility thresholds (see MosquitoClassifier._plausibility; measured on
 // the dev split of tools/eval — never on the reported test split).
@@ -284,6 +299,7 @@ const MN_PL = {
   BURST_EPISODE: 0,
   BURST_MIN_FR: 1,           // frames with the model score ≥ BURST_THETA (over the track, or over
                              // the episode) before the burst counts; 1 = the first such frame
+                             // (frames half a window apart: × OV at a denser hop, _configure)
   BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03,   // defaults; levels 0-4 set their own (MN_LEVELS)
   // Recurrence, reported as Detection.evidence.recurrences: bursts within ±6 % of
   // the detection's pitch over the last 5 min. Reported, NOT part of the
@@ -327,16 +343,20 @@ const MN_PL = {
 //      tracking) rather than each frame having to win alone.
 // ═══════════════════════════════════════════════════════════════════
 class FarFieldTracker {
-  constructor(binHz, hopSec, cfg) {
+  constructor(binHz, hopSec, cfg, ov) {
     this.TAU = 30;                                    // CUSUM threshold (set by setSensitivity)
     this.cfg = cfg || MN_DSP;
-    this.configure(binHz || 44100 / 8192, hopSec || 4096 / 44100);
+    this.configure(binHz || 44100 / 8192, hopSec || 4096 / 44100, ov);
   }
 
-  configure(binHz, hopSec) {
+  // ov: frames per half window (MosquitoClassifier._configure, OV; 1 = the app's
+  // framing). The statistic is a sum over frames taken half a window apart; at
+  // a denser hop each frame adds 1/ov of its evidence, so what a steady tone
+  // gains per second, and where it settles against TAU, do not depend on the hop.
+  configure(binHz, hopSec, ov = 1) {
     const D = this.cfg;
     const geo = [this.binHz, this.hopSec, this.kLo, this.kHi].join();
-    this.binHz = binHz; this.hopSec = hopSec;
+    this.binHz = binHz; this.hopSec = hopSec; this.ov = ov;
     this.kLo  = Math.max(6, Math.round(D.F_LO / binHz));
     this.kHi  = Math.round(D.F_HI / binHz);
     this.kMin = Math.max(2, Math.floor(this.kLo / 3) - 2);    // room for the f0/3 veto
@@ -378,9 +398,9 @@ class FarFieldTracker {
     this.blanked = false;
   }
 
-  setSensitivity(level) {
-    // Index = level, 0 … 5. Level 0 ("Max") has level 1's threshold: the two differ in the burst path only (MN_LEVELS).
-    const scale = [0.70, 0.70, 0.85, 1.0, 1.3, 1.7][Math.max(0, Math.min(5, level | 0))];
+  // scales: the geometry's own multiples (MN_GEOMETRY), else MN_TAU_SCALE.
+  setSensitivity(level, scales) {
+    const scale = (scales || MN_TAU_SCALE)[Math.max(0, Math.min(5, level | 0))];
     this.TAU = (this.cfg.TAU_BASE || 30) * scale;
   }
 
@@ -566,7 +586,7 @@ class FarFieldTracker {
     }
 
     // ── 3. harmonic sum + sub-harmonic veto + Viterbi/CUSUM update ────
-    const V = this.cfg.SUB_VETO, WH = this.WH, bias = this.BIAS;
+    const V = this.cfg.SUB_VETO, WH = this.WH, bias = this.BIAS, ov = this.ov;
     for (let k = kLo; k <= kHi; k++) {
       if (keep > 0 && W[k] < keep) { this.veto[k] = 0; S2[k] = lam * S[k]; continue; }   // loud frame, no line here: decay only
       const w1 = W[k], cap = 2 * w1 + 2;              // H2, H3 count at most ≈ 3 dB above H1
@@ -579,7 +599,7 @@ class FarFieldTracker {
       this.veto[k] = v ? 1 : 0;
       if (v) hs = 0;
       const prev = Math.max(S[k - 1] || 0, S[k], S[k + 1] || 0);
-      S2[k] = Math.max(0, lam * prev + hs - bias);
+      S2[k] = Math.max(0, ov === 1 ? lam * prev + hs - bias : lam * prev + (hs - bias) / ov);
     }
     for (let k = kLo; k <= kHi; k++) S[k] = S2[k];
 
@@ -816,19 +836,31 @@ class MosquitoClassifier {
     if (nBins && 2 * nBins !== N) N = 2 * nBins;
     const sr = e.sampleRate || (e.binHz ? e.binHz * N : 44100);
     const binHz = sr / N;
-    const hop = this._hopSamples || N / 2;          // the app analyses every N/2 new samples
+    const hop = this._hopSamples || e.hopSamples || N / 2;   // the app analyses every N/2 new samples
+    // Frames per half window. Everything counted per frame below (the track
+    // statistic, the pitch-rate difference, the modulation test, BURST_MIN_FR)
+    // was written for frames half a window apart, which under a Blackman window
+    // are nearly independent. At a denser hop (OV 2 = 75 % overlap) they are not:
+    // those four are then taken per half window, not per frame (FarFieldTracker
+    // .configure, _plausibility, _steadiness, analyze). OV is 1 in the app, where
+    // nothing changes (docs/REAL_DATA.md, "Seventh round": measured at 8192 / 2048,
+    // 4096 / 2048 and 4096 / 1024; none adopted).
+    const OV = Math.max(1, Math.round(N / (2 * hop)));
     const key = `${sr}|${N}|${hop}`;
     if (key === this._cfgKey) return;
     this._cfgKey = key;
-    this.sampleRate = sr; this.fftSize = N; this.binHz = binHz; this.hopSec = hop / sr;
-    if (!this.ff) this.ff = new FarFieldTracker(binHz, this.hopSec, this.cfg);
-    else this.ff.configure(binHz, this.hopSec);
+    // The ladder of this geometry, if it has its own (MN_GEOMETRY).
+    const geo = MN_GEOMETRY[`${N}/${hop}`] || null;
+    if (geo !== this._geo) { this._geo = geo; if (this.level !== undefined && !this._tuned) this._applyLevel(); }
+    this.sampleRate = sr; this.fftSize = N; this.binHz = binHz; this.hopSec = hop / sr; this.OV = OV;
+    if (!this.ff) this.ff = new FarFieldTracker(binHz, this.hopSec, this.cfg, OV);
+    else this.ff.configure(binHz, this.hopSec, OV);
     const fr = (s) => Math.max(1, Math.round(s / this.hopSec));
     this.WIN = fr(this.cfg.WIN_S);
     this.MIN_TRACK = fr(this.cfg.MIN_TRACK_S);
     this.BURST_MIN_AGE = fr(this.cfg.BURST_MIN_AGE_S);
     this.VOTE_FRAMES = fr(this.cfg.VOTE_S);
-    this.ff.setSensitivity(this.level);
+    this.ff.setSensitivity(this.level, this._geo && this._geo.TAU_SCALE);
   }
   // Tools only (tools/eval): override configuration constants, then rebuild.
   _tune(o) { this._tuned = true; Object.assign(this.cfg, o || {}); this._cfgKey = ''; this.ff = null; this._configure(this.fftSize / 2); }
@@ -879,17 +911,21 @@ class MosquitoClassifier {
     this.level = Number.isFinite(lv) ? Math.max(0, Math.min(5, Math.round(lv))) : 3;
     // A level sets only the constants it names; every constant that any level
     // names first returns to its default, so nothing of the previous level stays.
-    if (!this._tuned) {
-      for (const lv of MN_LEVELS) for (const k of Object.keys(lv)) this.cfg[k] = k in MN_PL ? MN_PL[k] : MN_DSP[k];
-      Object.assign(this.cfg, MN_LEVELS[this.level]);
-    }
+    if (!this._tuned) this._applyLevel();
     this._cfgKey = '';
     if (this.fftSize) this._configure(this.fftSize / 2);
     if (this.ff) {
-      this.ff.setSensitivity(this.level);
+      this.ff.setSensitivity(this.level, this._geo && this._geo.TAU_SCALE);
       // Vote windows may have shrunk: keep each track's most recent votes.
       for (const t of this.ff.tracks) if (t.votes && t.votes.length > this.VOTE_FRAMES) t.votes.splice(0, t.votes.length - this.VOTE_FRAMES);
     }
+  }
+
+  // The constants of this.level, from the ladder of the configured geometry.
+  _applyLevel() {
+    for (const tab of [MN_LEVELS, ...Object.values(MN_GEOMETRY).map(g => g.LEVELS)])
+      for (const lv of tab) for (const k of Object.keys(lv)) this.cfg[k] = k in MN_PL ? MN_PL[k] : MN_DSP[k];
+    Object.assign(this.cfg, ((this._geo && this._geo.LEVELS) || MN_LEVELS)[this.level]);
   }
 
   // Feature vector of the learned flight-plausibility model (tools/real/train.js
@@ -974,14 +1010,14 @@ class MosquitoClassifier {
     // TRACK_BLANK_S, which enter the history as `false`: FarFieldTracker._absent)
     f.pres = recent.filter(h => h && h.w1 >= 2).length / (recent.length - recent.filter(h => h === false).length);
     if (f.pres < P.PRES) fails.push(`gaps:${f.pres.toFixed(2)}`);
-    // smooth pitch (median |Δf| per frame, scaled to Hz/s)
-    const dfs = [];
-    for (let i = 1; i < recent.length; i++) if (recent[i] && recent[i - 1]) dfs.push(Math.abs(recent[i].f - recent[i - 1].f));
+    // smooth pitch (median |Δf| over half a window = one frame in the app, scaled to Hz/s)
+    const dfs = [], lag = this.OV, lagSec = lag * this.hopSec;
+    for (let i = lag; i < recent.length; i++) if (recent[i] && recent[i - lag]) dfs.push(Math.abs(recent[i].f - recent[i - lag].f));
     dfs.sort((a, b) => a - b);
-    f.dfRate = dfs.length ? dfs[dfs.length >> 1] / this.hopSec : 0;
+    f.dfRate = dfs.length ? dfs[dfs.length >> 1] / lagSec : 0;
     // allowance for estimator noise: median |Δf| of pure noise = 0.674·√2·σ_f
     const snrs = live.map(h => h.s1 / (h.n1 + 1e-30)).sort((a, b) => a - b), snrMed = Math.max(1, snrs[snrs.length >> 1]);
-    const dfNoise = 0.954 * this.binHz * Math.sqrt(0.5 / snrMed + 3 / (snrMed * snrMed)) / this.hopSec;
+    const dfNoise = 0.954 * this.binHz * Math.sqrt(0.5 / snrMed + 3 / (snrMed * snrMed)) / lagSec;
     if (f.dfRate > P.DF_RATE + 2 * dfNoise) fails.push(`pitch:${f.dfRate.toFixed(0)}Hz/s`);
     // sub-harmonic evidence on many frames → harmonic of a lower source
     f.subFrac = live.filter(h => h.veto).length / live.length;
@@ -1057,7 +1093,12 @@ class MosquitoClassifier {
   // onset frame made a constant-level tone look level-modulated (ub above
   // STEADY_LEVEL, z far above Z_MOD) for the 4 s it stayed in the history:
   // long enough to lock (docs/CATALOGUE.md §7).
+  // At a hop denser than half a window (OV > 1) the test takes every OV-th
+  // frame, counted back from the newest: its variance model is for independent
+  // frames, and minN and edge keep their meaning (frames half a window apart).
   _steadiness(hist, minSnr = this.cfg.STEADY_MIN_SNR, minN = this.cfg.STEADY_MIN_N, edge = 0) {
+    const ov = this.OV;
+    if (ov > 1) { const thin = []; for (let i = (hist.length - 1) % ov; i < hist.length; i += ov) thin.push(hist[i]); hist = thin; }
     const xs = [], lf = [], lv = [], vf = [], vl = [];
     const snrOf = (h) => (h ? h.s1 / (h.n1 + 1e-30) : 0);
     let runStart = -1;
@@ -1087,7 +1128,7 @@ class MosquitoClassifier {
                ub: Math.sqrt(Math.max(0, (r2 - e0 + 2 * sd0) / n)) };
     };
     const pf = one(lf, vf), pl = one(lv, vl);
-    return { n, pitchEx: pf.ex, levelEx: pl.ex, zf: pf.z, zl: pl.z, ubf: pf.ub, ubl: pl.ub, slope: pl.slope / this.hopSec };
+    return { n, pitchEx: pf.ex, levelEx: pl.ex, zf: pf.z, zl: pl.z, ubf: pf.ub, ubl: pl.ub, slope: pl.slope / (this.hopSec * ov) };
   }
 
   // Mean f0 of the track, SNR-weighted over its live history.
@@ -1180,7 +1221,7 @@ class MosquitoClassifier {
           if (pr >= this.cfg.BURST_THETA) {
             const c = ep || t;                              // where the qualifying frames are counted
             if (c.burstFr !== this.ff.frames) { c.burstFr = this.ff.frames; c.burstN = (c.burstN || 0) + 1; }
-            if (c.burstN >= this.cfg.BURST_MIN_FR) {
+            if (c.burstN >= this.cfg.BURST_MIN_FR * this.OV) {     // BURST_MIN_FR counts half windows
               t.burst = true; if (ep) ep.burst = true;
               this._burstList.push({ fr: this.ff.frames, f: fNow, p: pr });
               this._burstLog.push({ fr: this.ff.frames, f: fNow });

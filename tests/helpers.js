@@ -3,7 +3,11 @@
 // (8192-sample window, hop 4096, Blackman dB spectrum like an AnalyserNode).
 const loadEngine = require('../tools/lib/load-engine');
 
-const SR = 44100, N = 8192, HOP = 4096, BIN_HZ = SR / N;
+// The app's framing: an 8192-point spectrum every 4096 new samples. MN_FFT / MN_HOP
+// (samples; hop defaults to half the window) run the tools and tests that take
+// their geometry from here at another one (docs/REAL_DATA.md, "Seventh round").
+const SR = 44100, N = +process.env.MN_FFT || 8192, HOP = +process.env.MN_HOP || N / 2, BIN_HZ = SR / N;
+if (N & (N - 1) || !(HOP > 0) || HOP > N || HOP % 1) throw new Error(`MN_FFT must be a power of two and 0 < MN_HOP <= MN_FFT (got ${N} / ${HOP})`);
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -90,7 +94,7 @@ function runClassifier(signal, { level = 3, lat = null, lng = null, disabled, sr
   const eng = loadEngine();
   const binHz = sr / N;
   const clf = new eng.MosquitoClassifier({
-    binHz, sampleRate: sr, fftSize: N,
+    binHz, sampleRate: sr, fftSize: N, hopSamples: HOP,
     freqToBin: hz => Math.min(Math.round(hz / binHz), N / 2 - 1),
   });
   clf.getActivityFactor = () => 1.0;                       // legacy engines

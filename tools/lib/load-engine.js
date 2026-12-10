@@ -32,6 +32,20 @@ module.exports = function loadEngine(opts = {}) {
     const file = path.join(root, f);
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   }
+  // MN_GEOMETRY_JSON (tools only): ladders of other analysis geometries, entered
+  // into the engine's MN_GEOMETRY, which is empty in the build: { "<fftSize>/<hop>":
+  // { TAU_SCALE, LEVELS, PLAUS_MODEL? } }; PLAUS_MODEL goes into every level
+  // with a burst path (tools/real/geometry-8192-2048.json).
+  if (process.env.MN_GEOMETRY_JSON) {
+    const g = JSON.parse(fs.readFileSync(process.env.MN_GEOMETRY_JSON, 'utf8'));
+    vm.runInContext(`(function (g) {
+      if (typeof MN_GEOMETRY === 'undefined') return;
+      for (const [k, v] of Object.entries(g)) {
+        if (k[0] === '_') continue;
+        MN_GEOMETRY[k] = { TAU_SCALE: v.TAU_SCALE, LEVELS: v.LEVELS.map(l => (v.PLAUS_MODEL && l.BURST_K !== 0 ? { ...l, PLAUS_MODEL: v.PLAUS_MODEL } : { ...l })) };
+      }
+    })`, ctx)(g);
+  }
   // Lexical (const/class) globals are not properties of the context object;
   // read them out through a final script evaluated in the same scope.
   const body = NAMES.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(',\n');
