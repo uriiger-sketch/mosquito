@@ -265,7 +265,26 @@ function burstsEp(tr, p, g) {
 
 // Per-frame detections of one point (lock path + replayed burst path), as
 // tune.js runRecording returns them.
-function replayDets(tr, p, g, idf) {
+// The track threshold of a trace's run over level 3's (the engine's e.t).
+const tauMemo = new Map();
+function tauRel(tr) {
+  const k = `${tr.level}|${(tr.extra || {}).TAU_BASE || ''}`;
+  if (!tauMemo.has(k)) {
+    const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
+    clf.setSensitivity(tr.level); if (tr.extra && Object.keys(tr.extra).length) clf._tune(tr.extra);
+    clf.analyze(new Float32Array(N / 2).fill(-160), null);
+    tauMemo.set(k, clf.ff.TAU / 30);
+  }
+  return tauMemo.get(k);
+}
+// conf: the burst confidence of one firing's evidence e = { p, n, r, t } (mean
+// score of the agreeing bursts, their number, bursts within ±BURST_REC_TOL of
+// the pitch in the last BURST_REC_S, track threshold over level 3's); a
+// detection carries the highest of its firings. Default: the engine's
+// 0.9 × p, at most 0.9. onFire(i, f0, e): called at every firing
+// (tools/real/burst-conf.js fits and scores other confidences with the two).
+const engineConf = (e) => Math.max(0.01, Math.min(0.9, 0.9 * e.p));
+function replayDets(tr, p, g, idf, conf = engineConf, onFire = null) {
   const dets = new Array(tr.n);
   const lockOf = (i) => tr.lockAt.get(i) || [];
   if (g.K === 0) {
@@ -273,8 +292,8 @@ function replayDets(tr, p, g, idf) {
     return dets;
   }
   const bs = bursts(tr, p, g), W = Math.round(g.W / HOP_S), HOLD = Math.round(HOLD_S / HOP_S);
-  const L = [];
-  let bl = null, seq = 0, bi = 0;
+  const L = [], REC = Math.round(SHIPPED_CFG.BURST_REC_S / HOP_S), REC_TOL = SHIPPED_CFG.BURST_REC_TOL;
+  let bl = null, seq = 0, bi = 0, g0 = 0;                      // bs[g0 … bi): the engine's _burstLog
   for (let i = 0; i < tr.n; i++) {
     while (bi < bs.length && bs[bi].fr === i) L.push(bs[bi++]);
     let bd = null;
@@ -282,20 +301,26 @@ function replayDets(tr, p, g, idf) {
       const now = i;
       while (L.length && now - L[0].fr > W) L.shift();
       if (L.length > 64) L.splice(0, L.length - 64);
+      while (g0 < bi && now - bs[g0].fr > REC) g0++;
+      if (bi - g0 > 512) g0 = bi - 512;
       const last = L[L.length - 1];
       if (last && last.fr === now) {
         const agree = L.filter(b => Math.abs(b.f - last.f) <= g.tol * last.f);
         if (agree.length >= g.K) {
           const fs = agree.map(b => b.f).sort((a, b) => a - b), f0 = fs[fs.length >> 1];
           const pMean = agree.reduce((s, b) => s + b.p, 0) / agree.length;
-          if (bl && Math.abs(bl.f - f0) <= 0.1 * f0 && now <= bl.until + W) Object.assign(bl, { f: f0, p: Math.max(bl.p, pMean), n: agree.length });
-          else bl = { id: `b${++seq}`, f: f0, p: pMean, n: agree.length, first: now };
+          let r = 0;
+          for (let q = g0; q < bi; q++) if (Math.abs(bs[q].f - f0) <= REC_TOL * f0) r++;
+          const e = { p: pMean, n: agree.length, r, t: tauRel(tr) }, c = conf(e);
+          if (bl && Math.abs(bl.f - f0) <= 0.1 * f0 && now <= bl.until + W) Object.assign(bl, { f: f0, p: Math.max(bl.p, pMean), n: e.n, r: e.r, c: Math.max(bl.c, c) });
+          else bl = { id: `b${++seq}`, f: f0, p: pMean, n: e.n, r: e.r, c, first: now };
           bl.until = now + HOLD;
+          if (onFire) onFire(i, f0, e, bl.id);
         }
       }
       if (bl && now <= bl.until && !lockOf(i).some(d => Math.abs(d.f0 - bl.f) <= 0.1 * bl.f)) {
         const id = idf(bl.f);
-        if (id) bd = { track: bl.id, f0: bl.f, mode: 'burst', genus: id.genus, sp: id.species.id, level: id.taxonLevel, conf: Math.max(0.01, Math.min(0.9, 0.9 * bl.p)) };
+        if (id) bd = { track: bl.id, f0: bl.f, mode: 'burst', genus: id.genus, sp: id.species.id, level: id.taxonLevel, conf: bl.c };
       }
     } else if (bi < bs.length && bs[bi].fr < i) throw new Error('burst on a frame without a burst-path call');
     if (i < tr.calib || tr.exclMask[i]) { dets[i] = []; continue; }
@@ -557,4 +582,4 @@ function main() {
 
 if (require.main === module) main();
 module.exports = { GRID, BUDGET, GAPS, TOLS, keyOf, shippedPoint, toCfg, traceRun, prepTrace, replayDets, bursts, scores, identifier, rank, recordOne, loadTrace,
-                   recordingSource, scoreRecording, readModels, SHIPPED };
+                   recordingSource, scoreRecording, readModels, SHIPPED, tauRel, engineConf };

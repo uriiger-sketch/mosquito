@@ -45,6 +45,15 @@
  *         bound on chance, not a false-alarm rate.)
  *   • False alarms: detection events (counted like the app) per hour on the
  *     real non-mosquito recordings.
+ *   • What reaches the USER (docs/REAL_DATA.md, "Sixth round"): all of the above
+ *     counts every detection the engine reports. The app turns detections into
+ *     events (index.html App.handleDetections; appEvents below mirrors it) and
+ *     shows an event as "Mosquito detected", shares it, only once its peak
+ *     confidence has reached CONF_UPLOAD; until this round it also dropped a
+ *     new event below a confidence of 0.50. Every recording therefore carries
+ *     `app` (and every aggregate `tiers`): the same window counts restricted
+ *     to the detections of events the app keeps, and to those of events that
+ *     have reached CONF_UPLOAD, under both rules.
  *   • ESC-50 is NOT used here — it is the held-out false-alarm test
  *     (tools/real/realdata.js).
  */
@@ -200,6 +209,61 @@ function countEvents(dets) {
   return evs;
 }
 
+// ── What the app makes of the detections ──────────────────────────────────
+// App.handleDetections on per-frame detections (realdata.js appEvents; one
+// frame = one call, HOP/SR seconds apart): { evs, tag } with tag[i][j] = null
+// (the user never sees detection j of frame i) or { ev, conf }.
+const APP = R.APP, OLD_CONF_MIN = R.OLD_CONF_MIN;
+function appEvents(dets, opts = {}) {
+  return R.appEvents(dets.map((ds, i) => ({ t: i * HOP / SR, dets: ds })), opts);
+}
+
+// The window counts of scoreRecording over a subset of the detections
+// (keep(i, j) → count detection j of frame i), and which events have a
+// detection at the tone's pitch (ev.matched, for the events of `tag`).
+function windowCounts(rec, dets, lab, tones, keep, tag = null) {
+  const nWin = Math.floor(dets.length / W10), win = rec.kind === 'background' ? null : audibleWindows(lab);
+  const x = { windowsDetected: 0, detectedWindows: 0, f0MatchedWindows: 0 };
+  for (let k = 0; k < nWin; k++) {
+    let any = false, m = false;
+    for (let i = k * W10; i < (k + 1) * W10; i++) for (let j = 0; j < dets[i].length; j++) {
+      if (!keep(i, j)) continue;
+      any = true;
+      if (!win || !win[k] || !tones) continue;
+      const ev = tag && tag[i][j] ? tag[i][j].ev : null;
+      if (m && (!ev || ev.matched)) continue;
+      for (let q = k * W10; q < (k + 1) * W10; q++) if (lab[q] && f0Relation(dets[i][j].f0, tones[q]) === 1) { m = true; if (ev) ev.matched = true; break; }
+    }
+    if (any) x.windowsDetected++;
+    if (any && win && win[k]) { x.detectedWindows++; if (m) x.f0MatchedWindows++; }
+  }
+  return x;
+}
+
+// A recording as the app's user gets it (scoreRecording's `app`). Four tiers:
+//   all        every detection is an event (confMin 0): the windows are those of
+//              all engine detections; `events` are the APP's events, which join
+//              by wingbeat (±10 %), where `events` of scoreRecording joins by genus
+//   confident  … the detections of events that have reached CONF_UPLOAD
+//   old        the app until the sixth round: a new event needs confidence ≥ 0.50
+//   oldConfident  … of those, the events that have reached CONF_UPLOAD
+// Each: { events, eventsMatched, windowsDetected, detectedWindows, f0MatchedWindows }.
+// eventsMatched: events with a detection within ±6 % of an audible tone of its
+// own 10-s window (always 0 on a background recording).
+function appScore(rec, dets, lab = null, tones = null) {
+  const out = {};
+  for (const [name, confMin] of [['all', 0], ['old', OLD_CONF_MIN]]) {
+    const { evs, tag } = appEvents(dets, { confMin });
+    const vis = windowCounts(rec, dets, lab, tones, (i, j) => !!tag[i][j], tag);
+    const conf = windowCounts(rec, dets, lab, tones, (i, j) => !!tag[i][j] && tag[i][j].conf);
+    const cEvs = evs.filter(e => e.tConf !== null);
+    out[name] = { events: evs.length, eventsMatched: evs.filter(e => e.matched).length, ...vis };
+    out[name === 'all' ? 'confident' : 'oldConfident'] = { events: cEvs.length, eventsMatched: cEvs.filter(e => e.matched).length, ...conf };
+  }
+  return out;
+}
+const TIERS = ['all', 'confident', 'old', 'oldConfident'];
+
 // Does a detection at fd agree with the independent tone at ft? 1 = the same
 // pitch (±F0_TOL), 2 = an octave above (fd ≈ 2·ft), 3 = an octave below
 // (fd ≈ ft/2), 0 = neither. ±6 %: a 10-s window holds passes that glide at
@@ -250,7 +314,9 @@ function scoreRecording(rec, dets, lab = null, tones = null) {
     const sl = evs.filter(e => e.level === 'species');
     r.speciesN = sl.length; r.speciesOk = sl.filter(e => e.sp === rec.sp).length;
   }
-  return Object.assign(r, x);          // the earlier fields first, in their earlier order
+  Object.assign(r, x);                 // the earlier fields first, in their earlier order
+  r.app = appScore(rec, dets, lab, tones);
+  return r;
 }
 
 function evaluateRecording(rec, cfg, labels, tones = null) {
@@ -285,6 +351,22 @@ function aggregate(files) {
     bgChance: prop(sum('background', 'windowsDetected'), sum('background', 'windows')),
     cdcInaudible: prop(sum('mosquito', 'windowsDetected') - sum('mosquito', 'detectedWindows'), sum('mosquito', 'windows') - sum('mosquito', 'audibleWindows')),
     fieldInaudible: prop(sum('field', 'windowsDetected') - sum('field', 'detectedWindows'), sum('field', 'windows') - sum('field', 'audibleWindows')),
+    // What reaches the user (appScore): per tier, pitch-matched recall (CDC,
+    // field, pooled), background events (the app's) and chance rate, and of
+    // the tier's events on ALL recordings the share on a mosquito or field
+    // recording at the tone's pitch (`matchedShare`; background events and
+    // events at another pitch count against it).
+    tiers: rs.every(r => r.app) ? Object.fromEntries(TIERS.map(t => {
+      const s = (kind, k) => rs.filter(r => r.kind === kind).reduce((a, r) => a + (r.app[t][k] || 0), 0);
+      const ev = s('mosquito', 'events') + s('field', 'events') + s('background', 'events'), evM = s('mosquito', 'eventsMatched') + s('field', 'eventsMatched');
+      return [t, {
+        cdcRecallF0: prop(s('mosquito', 'f0MatchedWindows'), sum('mosquito', 'audibleWindows')),
+        fieldRecallF0: prop(s('field', 'f0MatchedWindows'), sum('field', 'audibleWindows')),
+        recallF0: prop(s('mosquito', 'f0MatchedWindows') + s('field', 'f0MatchedWindows'), sum('mosquito', 'audibleWindows') + sum('field', 'audibleWindows')),
+        bgEvents: s('background', 'events'), bgChance: prop(s('background', 'windowsDetected'), sum('background', 'windows')),
+        events: ev, eventsMatched: evM, matchedShare: prop(evM, ev),
+      }];
+    })) : undefined,
   };
 }
 
@@ -355,4 +437,5 @@ function main() {
 
 if (require.main === module) main();
 module.exports = { FILES, evaluate, evaluateRecording, runRecording, scoreRecording, f0Relation, F0_TOL, aggregate, countEvents,
+                   appEvents, appScore, windowCounts, APP, OLD_CONF_MIN, TIERS,
                    labelsFor, tonesFor, load, span, cache, audibleFrames, audibleWindows, W10 };
