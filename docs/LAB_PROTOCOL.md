@@ -406,7 +406,8 @@ does: resampled to 44.1 kHz, 8192-point frames every 4096 samples, the app's
 2 s start-up calibration. Events are counted as the app counts them
 (`index.html` `handleDetections`):
 
-* a new event needs confidence ≥ 0.5;
+* every detection the engine reports starts or joins an event (through app 3.5.0 a
+  new event needed confidence ≥ 0.5; `lab.js` reads the rule from `index.html`);
 * a new track within ±10 % of the wingbeat frequency of an insect heard in the
   last 60 s is that insect, re-acquired;
 * an event is "shared" if its confidence reached 0.7 (the app then sends one

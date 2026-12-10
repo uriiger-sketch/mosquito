@@ -1475,7 +1475,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
             <div class="card-head">
               <div class="grow">
                 <h2 class="card-title" id="hc-title">Activity by hour</h2>
-                <p class="card-sub" id="hc-sub">All detections, local time</p>
+                <p class="card-sub" id="hc-sub">All detections, possible ones included, local time</p>
               </div>
             </div>
             <div class="chart-box" id="hour-chart"></div>
@@ -3762,7 +3762,7 @@ const SERVER_CD   = 60000;    // independent upload cooldown: per published spec
 const REACQUIRE_TOL = 0.10;   // a new track within ±10 % of a recent insect's wingbeat is that insect (the engine's own "same insect" tolerance)
 // The sensitivity level IS the user's operating point: every detection the
 // engine reports at that level reaches the user. There is no second, hidden
-// threshold (until 3.4 a new event below 50 % confidence was dropped silently;
+// threshold (through 3.5.0 a new event below 50 % confidence was dropped silently;
 // held out by site that hid 12 of 37 audible mosquito windows at level 2, 4 of
 // 28 at level 3 and all of them at levels 4 and 5: docs/REAL_DATA.md, "Sixth
 // round"). Two tiers by the event's peak confidence:
@@ -6401,8 +6401,8 @@ class App {
     const now = Date.now();
     if (this.running && this.sessionStart) {
       setText(this.ro.session, fmtClock(now - this.sessionStart));
-      const n = this.session ? this.session.detections : 0;
-      setText(this.ro.sessionSub, n ? `${n} detection${n === 1 ? '' : 's'}` : 'No detections yet');
+      const n = this.session ? this.session.detections : 0, p = this.session ? this.session.possible : 0;
+      setText(this.ro.sessionSub, n || p ? countsText(n, p) : 'No detections yet');
       // Keep relative times ("Heard 2 min ago") fresh even when nothing else changes.
       if (this._heroState === 'detected' || this._heroState === 'listening') this.renderNow();
       if (this._heroState === 'detected' && this._lastLock) {
@@ -6413,8 +6413,7 @@ class App {
       if (this.settings.dim && !this._dimmed && !dlgOpen && now - this._lastActivity > DIM_AFTER) this.dim();
     } else if (this._lastSession) {
       setText(this.ro.session, fmtClock(this._lastSession.end - this._lastSession.start));
-      const n = this._lastSession.detections;
-      setText(this.ro.sessionSub, `Last session · ${n} detection${n === 1 ? '' : 's'}`);
+      setText(this.ro.sessionSub, `Last session · ${countsText(this._lastSession.detections, this._lastSession.possible)}`);
     }
     if (this.station) {
       this.renderStation(now);
@@ -6478,7 +6477,7 @@ class App {
       // This device.
       const sess = this.running && this.session ? this.session : this._lastSession;
       setText($('#dbg-session-det'), !sess ? 'No session yet'
-        : `${plural(sess.detections, 'detection', 'detections')}${this.running ? ' · listening' : ' · last session'}`);
+        : `${countsText(sess.detections, sess.possible)}${this.running ? ' · listening' : ' · last session'}`);
       const q = this.fedClient._loadQueue().length;
       setText($('#dbg-queue'), q ? plural(q, 'detection', 'detections') : 'None');
       setText($('#dbg-last-upload'), (s.uploadSuccess || s.uploadFailed)

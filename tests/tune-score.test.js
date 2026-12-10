@@ -145,7 +145,7 @@ test('appEvents: one event per track; a new track within ±10 % and 60 s joins; 
 
 test('appEvents: of two recent events at the pitch the latest heard wins; the strongest detection of a frame comes first', () => {
   const ds = Array.from({ length: 40 }, () => []);
-  ds[1].push(cd(500, 0.6, 1)); ds[5].push(cd(530, 0.6, 2).track === 2 ? { ...cd(560, 0.6, 2) } : null);   // 500 and 560: 12 % apart, two events
+  ds[1].push(cd(500, 0.6, 1)); ds[5].push(cd(560, 0.6, 2));   // 500 and 560 Hz: 12 % apart, two events
   ds[20].push(cd(530, 0.9, 3));                 // within 10 % of both: joins the one heard last (560)
   const { evs } = T.appEvents(ds);
   assert.deepEqual(evs.map(e => [e.n, +e.peak.toFixed(1)]), [[1, 0.6], [2, 0.9]]);
