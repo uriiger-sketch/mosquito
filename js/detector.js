@@ -137,7 +137,9 @@ const MN_DSP = {
   CAL_S: 1.86,            // initial noise-floor learning before any decision
   BLANK_NORM: 2,          // mean local normaliser above which a frame is blanked (dev: traffic FA −56 %)
   BLANK_KEEP_W: 0,        // > 0: such a frame is not discarded whole; bins whose locally normalised
-                          // level reaches this value keep their evidence (process() §2). 0 = blank.
+                          // level reaches this value keep their evidence (process() §2). 0 = blank:
+                          // 8 and 16 were measured on held-out sites and not adopted (false alarms
+                          // rose more than pitch-matched recall; docs/REAL_DATA.md, "Third round").
   SUB_VETO: 5,            // whitened level that marks a sub-harmonic as present
   MAX_TRACKS: 4,
   TRACK_MISS_S: 0.4,      // a track survives this long without a supporting peak
@@ -468,15 +470,19 @@ class FarFieldTracker {
     // BLANK_NORM × its noise value: bangs, a passing vehicle's tyre roar) carry
     // no usable tonal evidence: let the track statistics decay instead.
     //
-    // BLANK_KEEP_W > 0 keeps the lines of such a frame instead (0, the default,
-    // discards the frame as above). On real recordings the frames in which a
-    // mosquito is audible are themselves broadband-loud: 19-59 % of them per
-    // recording were blanked, although the tone stood 15-17 dB (median) above
-    // the LOCAL level in them, as far as in the frames that were kept
-    // (docs/REAL_DATA.md, "Noise floor and frame blanking"). In a loud frame a
-    // bin then counts only if its locally normalised level reaches
-    // BLANK_KEEP_W; every other bin, and every track without such a line,
-    // is treated exactly as in a blanked frame.
+    // What that costs: on real recordings the frames in which a mosquito is
+    // audible are themselves broadband-loud. 21.5-58.9 % of them per recording
+    // are blanked, although the tone stands 15-17 dB (median) above the LOCAL
+    // level in them, at least as far as in the audible frames that are kept
+    // (docs/REAL_DATA.md, "Third round"). BLANK_KEEP_W > 0 keeps the lines of
+    // such a frame: a bin counts only if its locally normalised level reaches
+    // BLANK_KEEP_W; every other bin decays as in a blanked frame, and a track
+    // without such a line misses the frame. It is 0 (off) in this build:
+    // keeping the lines (8, 16), like blanking less (BLANK_NORM 8 or off),
+    // found more of the culture-cup mosquitoes on held-out sites but raised
+    // real-background false alarms by up to 61 % and, at every level 1-3, the
+    // chance rate by more than the pitch-matched recall. The constant stays
+    // for a detector whose track evidence can tell those lines apart.
     this.blanked = false;
     let keep = 0;                                     // > 0: loud frame, lines ≥ keep only
     if (this.cfg.BLANK_NORM > 0) {
