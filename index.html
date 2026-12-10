@@ -1409,7 +1409,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
         <div class="map-overlay map-top">
           <div class="map-title-card">
             <h2>Disease-vector records</h2>
-            <p class="num"><span id="map-records">—</span> documented sites · <span data-ever>—</span> community detections</p>
+            <p class="num"><span id="map-records">—</span> documented records · <span data-ever>—</span> community detections</p>
           </div>
         </div>
         <div class="map-overlay map-bottom">
@@ -1431,7 +1431,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
               <label for="year-slider">Documented up to</label>
               <output class="year-val num" id="year-label" for="year-slider">All years</output>
             </div>
-            <input type="range" id="year-slider" min="0" max="10" value="10" step="1" aria-valuetext="All years">
+            <input type="range" id="year-slider" min="0" max="11" value="11" step="1" aria-valuetext="All years">
             <div class="year-ticks num" id="year-ticks" aria-hidden="true"></div>
           </div>
         </div>
@@ -1565,7 +1565,8 @@ dialog.station.dim .st-end { border-color: #1c2427; }
             </summary>
             <div class="acc-body">
               <p>Each circle is one documented site where the vector is present; ringed circles are invasive first detections, dashed circles are populations that are not established. Light squares show where MosquitoNet users heard mosquitoes — any mosquito, no species claimed — darker where more were heard; each is about 5 km across, placed by the shifted, rounded locations shared with the detections. Coloured squares are species hotspots, from versions that name species: places with many detections consistent with one species — unconfirmed.</p>
-              <p>Sources: WHO World Malaria Report 2025, Sinka et al. 2012, PAHO, CDC ArboNET, ECDC and Kraemer et al. 2015 — checked against a land mask and de-duplicated.</p>
+              <p>Sources: WHO World Malaria Report 2025, Sinka et al. 2012, PAHO, CDC ArboNET, ECDC and Kraemer et al. 2015 — checked against a land mask and de-duplicated. First detections reported in 2025 and 2026 come from the national agencies and journals that published them (Iceland, Angola, Saint Barthélemy, the United Kingdom, Luxembourg, California).</p>
+              <p>Circles marked “Recorded occurrence” with the year 2025 or 2026 are observations published through <a href="https://www.gbif.org" target="_blank" rel="noopener">GBIF.org</a>: surveillance programmes, museum collections and verified citizen science. At most one is shown per species in each half-degree square, placed to about 1 km; tap a circle for its dataset and licence. Where the place ends in “(region)”, the circle is the status that ECDC and EFSA’s VectorNet experts gave a whole administrative region in that year, drawn at the region’s centre. All of these show where somebody looked and found the species, not where it is absent.</p>
             </div>
           </details>
 
@@ -2041,10 +2042,10 @@ dialog.station.dim .st-end { border-color: #1c2427; }
 <!-- ?v= pins the app code to THIS page version, so no HTTP/memory/SW cache can
      ever pair a new index.html with an old engine. The deploy workflow rewrites
      it to the commit SHA; keep them in step when editing by hand. -->
-<script src="js/species.js?v=3.6.0"></script>
-<script src="js/audio-engine.js?v=3.6.0"></script>
-<script src="js/detector.js?v=3.6.0"></script>
-<script src="js/climate.js?v=3.6.0"></script>
+<script src="js/species.js?v=3.7.0"></script>
+<script src="js/audio-engine.js?v=3.7.0"></script>
+<script src="js/detector.js?v=3.7.0"></script>
+<script src="js/climate.js?v=3.7.0"></script>
 <script>
 (() => {
 'use strict';
@@ -2062,7 +2063,7 @@ const SERVER_URLS = ['https://mosquito.charity', 'https://web-production-de7b5.u
 // Set by every Pages deploy (tools/stamp-version.js): the last part of
 // APP_VERSION becomes the deploy's run number, APP_BUILD its commit and date.
 // Bump only major.minor by hand.
-const APP_VERSION = '3.6.0';
+const APP_VERSION = '3.7.0';
 const APP_BUILD = '';
 
 /* ════════════════════════════════════════════════════════════
@@ -3340,13 +3341,20 @@ class MapController {
       this._mapData = recs.filter(r =>
         r && Number.isFinite(r.lat) && Number.isFinite(r.lng) &&
         Math.abs(r.lat) <= 90 && Math.abs(r.lng) <= 180 && typeof r.sp === 'string');
-      this._mapMeta = { generated: d.generated, sources: d.sources || {} };
+      // GBIF records name their dataset by index (`ds`): title and licence for the popup.
+      const ds = Array.isArray(d.datasets) ? d.datasets : [];
+      this._mapMeta = { generated: d.generated, sources: d.sources || {},
+                        datasets: ds.map(x => ({ title: String((x && x.title) || '').slice(0, 120),
+                                                 license: MapController.LICENCES[x && x.license] || '' })) };
     } catch (e) {
       console.warn('[map] map-data.json unavailable:', e);
       this._mapData = [];
     }
     return this._mapData;
   }
+
+  // Licences a GBIF record can carry, as shown in its popup.
+  static LICENCES = { CC0_1_0: 'CC0', CC_BY_4_0: 'CC BY 4.0', CC_BY_NC_4_0: 'CC BY-NC 4.0' };
 
   // Render records, optionally only those documented up to `filterYear`
   // (cumulative: shows how the vectors' known range grew over time).
@@ -3358,14 +3366,29 @@ class MapController {
     this._layerGroup = L.layerGroup().addTo(this.map);
     this.markers = [];
     const gen = (this._heatGen = (this._heatGen || 0) + 1);
+    // Drawn on one canvas, not as an SVG node each: the file holds well over a
+    // thousand records. Its pane lies below the overlay pane, so the squares,
+    // this phone's detections and the position marker (SVG) stay on top and
+    // keep their taps; `tolerance` widens the tap target for a finger.
+    if (!this._occRenderer) {
+      this.map.createPane('occurrence').style.zIndex = 390;
+      this._occRenderer = L.canvas({ pane: 'occurrence', padding: 0.5, tolerance: 6 });
+    }
 
     const list = (filterYear !== null && filterYear !== undefined)
       ? records.filter(r => r.yr && r.yr <= filterYear)
       : records;
     const STATUS = { established: 'Established', invasive: 'Invasive — first detection',
                      detected: 'Detected (not established)', introduced: 'Introduced (not established)',
-                     occurrence: 'Recorded occurrence' };
+                     occurrence: 'Recorded occurrence', present: 'Present in this region' };
     if (this.onRecords) this.onRecords(list.length);
+    // A GBIF record credits its dataset (CC BY asks for it): "GBIF · <dataset> · CC BY 4.0".
+    const datasets = (this._mapMeta && this._mapMeta.datasets) || [];
+    const credit = (r) => {
+      if (r.src !== 'gbif') return '';
+      const d = Number.isInteger(r.ds) ? datasets[r.ds] : null;
+      return `<br>GBIF${d && d.title ? ' · ' + esc(d.title) : ''}${d && d.license ? ' · ' + esc(d.license) : ''}`;
+    };
 
     const CHUNK = 150;
     let i = 0;
@@ -3375,9 +3398,10 @@ class MapController {
       for (; i < end; i++) {
         const r  = list[i];
         const sp = SPECIES_BY_ID[r.sp] || SPECIES_DB[0];
-        const firm = r.status === 'established' || r.status === 'invasive' || r.status === 'occurrence';
+        const firm = r.status === 'established' || r.status === 'invasive' || r.status === 'occurrence' || r.status === 'present';
         const m = L.circleMarker([r.lat, r.lng], {
-          radius: r.status === 'invasive' ? 7 : 5,
+          renderer: this._occRenderer, pane: 'occurrence',
+          radius: r.status === 'invasive' ? 7 : (r.src === 'gbif' ? 4 : 5),    // observations a little smaller than documented sites
           fillColor: sp.color,
           color: r.status === 'invasive' ? '#eef3f4' : sp.color,
           weight: r.status === 'invasive' ? 1.5 : (firm ? 0 : 1),
@@ -3388,7 +3412,7 @@ class MapController {
             `<span class="pop-title">${esc(r.taxon || sp.name)}</span><br>` +
             `${esc(r.place)}<br>` +
             `<small>${esc(STATUS[r.status] || r.status)}${r.yr ? ' · ' + esc(r.yr) : ''}<br>` +
-            `${esc(sp.disease || '')}</small>`);
+            `${esc(sp.disease || '')}${credit(r)}</small>`);
         this.markers.push(m);
       }
       if (i < list.length) requestAnimationFrame(addChunk);
@@ -4827,9 +4851,11 @@ class App {
   }
 
   wireYearSlider() {
-    const YEAR_STEPS = [1996, 2000, 2005, 2010, 2015, 2018, 2020, 2022, 2023, 2024, null];
+    // 2025 is a step of its own: "All years" adds what was recorded in 2026.
+    const YEAR_STEPS = [1996, 2000, 2005, 2010, 2015, 2018, 2020, 2022, 2023, 2024, 2025, null];
     const slider = $('#year-slider'), out = $('#year-label');
     const last = YEAR_STEPS.length - 1;
+    slider.max = String(last);
     $('#year-ticks').innerHTML = [0, 3, 6, last].map(i =>
       `<span style="left:calc(11px + (100% - 22px) * ${i / last})">${YEAR_STEPS[i] === null ? 'All' : YEAR_STEPS[i]}</span>`).join('');
     const apply = (i) => {

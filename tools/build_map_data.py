@@ -30,9 +30,32 @@ CLEANING (applied to every record, curated or fetched)
   * GBIF only: coordinateUncertainty <= 10 km, no geospatial issues, year >= 1990,
     thinned to one record per species per 0.1 deg cell (keeps the map fast)
 
+  3. GBIF RECENT — the same, restricted to observations made in RECENT_YEARS
+     (2025 and 2026): what was actually recorded on the ground in the last two
+     seasons, world-wide. Fetched with --recent. Stricter than --gbif:
+       * licences CC0 and CC BY only by default (--nc adds CC BY-NC; see
+         RECENT_LICENSES for why that is a decision of the project's owner);
+       * no lab colonies or fossils (basisOfRecord), coordinate uncertainty
+         <= 10 km when stated;
+       * coordinates rounded to 0.01 deg (~1 km) and the place given as
+         province and country only: many records are one person's observation
+         in a garden, and the map needs neither the address nor the metre;
+       * thinned to one record per species per RECENT_CELL deg cell
+         (RECENT_CELL_WIDE for native species found everywhere in their range),
+         the newest and most openly licensed first;
+       * a record placed at the centre of an administrative unit (the ECDC/EFSA
+         VectorNet status datasets) is kept as that region's status
+         (established / introduced / present), named as a region;
+       * every record names its dataset (index `ds` into `datasets`: title,
+         DOI, licence, publisher), which the map shows: CC BY asks for that.
+     The raw answer is cached in tools/.cache/gbif-recent.json (delete it to
+     fetch again).
+
 USAGE
-  python3 tools/build_map_data.py            # curated only
-  python3 tools/build_map_data.py --gbif     # + GBIF occurrences (needs network)
+  python3 tools/build_map_data.py                  # curated only
+  python3 tools/build_map_data.py --recent         # + GBIF 2025-2026 (needs network)
+  python3 tools/build_map_data.py --recent --nc    # ... including CC BY-NC records
+  python3 tools/build_map_data.py --gbif           # + GBIF 1990-2026, all licences
 """
 import json, math, os, sys, time, urllib.request, urllib.parse
 from datetime import date
@@ -51,7 +74,37 @@ SOURCES = {
              '(Carter et al. 2018; Kenya/Ghana EID 2023-24; Yemen 2021-22; Sri Lanka 2017).',
   'gbif':    'GBIF.org occurrence records (CC0/CC-BY), incl. Kraemer et al. 2015 global '
              'compendium of Ae. aegypti and Ae. albopictus occurrence.',
+  'recent':  'Curated first detections reported in 2025-2026: Natural Science Institute of '
+             'Iceland (Cs. annulata, Kjos, Oct 2025); Parasites & Vectors 2025 '
+             '(doi:10.1186/s13071-025-06741-y, Ae. albopictus, Soyo, Angola; '
+             'doi:10.1186/s13071-025-06916-7, Ae. albopictus, Saint Barthelemy); UKHSA 3 Sep 2026 '
+             '(Ae. aegypti breeding, east London) and PLOS Glob Public Health 2025 (eggs near '
+             'Heathrow, 2023); ECDC/EFSA VectorNet maps April 2026 (Ae. aegypti introduction, '
+             'Luxembourg); Solano County and Alameda County Mosquito Abatement District, '
+             'California, Jul-Aug 2026 (Ae. aegypti, Vacaville and Hayward).',
+  'gbif_recent': 'GBIF.org occurrence records of 2025-2026 (GBIF Occurrence Search, api.gbif.org): '
+             'observations, and the regional status attributed by ECDC/EFSA VectorNet (placed at '
+             'the centre of the region). One per species per half-degree cell (two degrees for '
+             'widespread native species); each record names its dataset, listed with DOI and '
+             'licence under "datasets".',
 }
+
+# Observations of these years are fetched by --recent.
+RECENT_YEARS = (2025, 2026)
+RECENT_CELL  = 0.5          # degrees; one record per species per cell ...
+RECENT_CELL_WIDE = 3.0      # ... and per this for species that are native and everywhere in
+                            # their range, where more circles say nothing more
+RECENT_WIDE = ('culex_pipiens', 'aedes_vexans', 'ochlerotatus_caspius', 'culiseta_annulata',
+               'mansonia_uniformis', 'toxorhynchites')
+# Licences a record may carry. CC0 and CC BY allow any use with attribution
+# (given per record through `datasets`). CC BY-NC allows non-commercial use
+# only: whether this project's use is one is for its owner to say, so those
+# records (iNaturalist, several national surveillance programmes) are added
+# only with --nc.
+RECENT_LICENSES    = ('CC0_1_0', 'CC_BY_4_0')
+RECENT_LICENSES_NC = ('CC_BY_NC_4_0',)
+RECENT_BASIS = ('HUMAN_OBSERVATION', 'OBSERVATION', 'MACHINE_OBSERVATION', 'MATERIAL_SAMPLE',
+                'PRESERVED_SPECIMEN', 'OCCURRENCE')      # not LIVING_SPECIMEN (colonies), not FOSSIL
 
 # (place, lat, lng, app species id, year reported/first documented, status, taxon)
 CURATED = [
@@ -305,6 +358,26 @@ CURATED = [
     ('Accra', 5.559, -0.197, 'anopheles_stephensi', 2022, 'invasive', 'An. stephensi'),
     ('Al Hudaydah', 14.798, 42.954, 'anopheles_stephensi', 2021, 'invasive', 'An. stephensi'),
     ('Jaffna', 9.662, 80.026, 'anopheles_stephensi', 2017, 'invasive', 'An. stephensi'),
+    # ── First detections reported in 2025-2026 (SOURCES['recent']) ──
+    # Iceland's first mosquitoes in nature: 3 Cs. annulata at Kidafell, Kjos, 16-18 Oct 2025
+    # (Natural Science Institute of Iceland).
+    ('Kjós (Kiðafell)', 64.30, -21.77, 'culiseta_annulata', 2025, 'detected', 'Cs. annulata'),
+    # First report of Ae. albopictus in Angola (Parasites & Vectors 2025, doi:10.1186/s13071-025-06741-y).
+    ('Soyo', -6.135, 12.369, 'aedes_albopictus', 2025, 'invasive', 'Ae. albopictus'),
+    # First report in Saint Barthelemy (Parasites & Vectors 2025, doi:10.1186/s13071-025-06916-7).
+    ('Gustavia (Saint Barthélemy)', 17.896, -62.852, 'aedes_albopictus', 2025, 'invasive', 'Ae. albopictus'),
+    # Ae. aegypti eggs at a freight facility near Heathrow, Sep 2023 (PLOS Glob Public Health 2025).
+    ('Heathrow (freight depot)', 51.47, -0.454, 'aedes_aegypti', 2023, 'detected', 'Ae. aegypti'),
+    # Ae. aegypti found breeding in east London, Aug 2026: accidental import, not established
+    # (UKHSA news story, 3 Sep 2026). No borough was published: placed at east London.
+    ('East London', 51.54, -0.02, 'aedes_aegypti', 2026, 'introduced', 'Ae. aegypti'),
+    # First reported introduction of Ae. aegypti in Luxembourg (ECDC/EFSA VectorNet, April 2026
+    # update; reported for the country as one regional unit, not for the city).
+    ('Luxembourg (country-level report)', 49.61, 6.13, 'aedes_aegypti', 2026, 'introduced', 'Ae. aegypti'),
+    # First Ae. aegypti in Vacaville (collected 24 Jul 2026, Solano County) and in Hayward
+    # (confirmed 25 Aug 2026, Alameda County Mosquito Abatement District).
+    ('Vacaville, California', 38.357, -121.988, 'aedes_aegypti', 2026, 'detected', 'Ae. aegypti'),
+    ('Hayward, California', 37.669, -122.081, 'aedes_aegypti', 2026, 'detected', 'Ae. aegypti'),
 ]
 
 GBIF_TAXA = {   # scientific name -> app species id (colour/legend group)
@@ -400,14 +473,195 @@ def fetch_gbif():
     return recs
 
 
-def build(use_gbif):
+# ── GBIF, observations of RECENT_YEARS only (--recent) ───────────────────────
+_RAW_FIELDS = ('key', 'datasetKey', 'license', 'basisOfRecord', 'decimalLatitude',
+               'decimalLongitude', 'coordinateUncertaintyInMeters', 'year', 'country',
+               'stateProvince', 'species', 'locality', 'occurrenceRemarks', 'georeferenceRemarks')
+# A record georeferenced as the centre of an administrative unit is a REGIONAL
+# STATUS, not an observation at that point: the ECDC/EFSA VectorNet datasets
+# ("VectorDistributionStatus_<year>") give, per NUTS3/GAUL unit, the status
+# experts attributed in that year, in occurrenceRemarks.
+REGION_STATUS = {'established': 'established', 'introduced': 'introduced', 'present': 'present'}
+
+# GBIF's long country names, as a popup should show them.
+COUNTRY_SHORT = {
+    'United Kingdom of Great Britain and Northern Ireland': 'United Kingdom',
+    'United States of America': 'United States', 'Russian Federation': 'Russia',
+    'Iran (Islamic Republic of)': 'Iran', 'Korea, Republic of': 'South Korea',
+    'Tanzania, United Republic of': 'Tanzania', 'Venezuela (Bolivarian Republic of)': 'Venezuela',
+    'Bolivia (Plurinational State of)': 'Bolivia', 'Moldova, Republic of': 'Moldova',
+    'Syrian Arab Republic': 'Syria', "Lao People's Democratic Republic": 'Laos', 'Viet Nam': 'Vietnam',
+    'Congo, Democratic Republic of the': 'DR Congo', 'Netherlands, Kingdom of the': 'Netherlands',
+}
+
+def _licence(url):
+    """GBIF gives the licence as a URL; return its enum name, or '' if unknown."""
+    u = (url or '').lower()
+    if 'publicdomain/zero' in u: return 'CC0_1_0'
+    if '/by-nc/' in u:           return 'CC_BY_NC_4_0'
+    if '/by/' in u:              return 'CC_BY_4_0'
+    return ''
+
+def _recent_query(name, key, extra, limit, offset=0):
+    q = [('taxonKey', key), ('hasCoordinate', 'true'), ('hasGeospatialIssue', 'false'),
+         ('occurrenceStatus', 'PRESENT'), ('limit', limit), ('offset', offset)]
+    q += [('basisOfRecord', b) for b in RECENT_BASIS]
+    q += extra
+    if not any(k == 'year' for k, _ in extra):
+        q.append(('year', '%d,%d' % (RECENT_YEARS[0], RECENT_YEARS[-1])))
+    for attempt in range(4):
+        try:
+            return _get('https://api.gbif.org/v1/occurrence/search?' + urllib.parse.urlencode(q))
+        except Exception as e:                    # the API times out now and then
+            err = e; time.sleep(3 * (attempt + 1))
+    raise err
+
+def fetch_gbif_recent_raw():
+    """GBIF occurrences of GBIF_TAXA observed in RECENT_YEARS: enough of them to
+    pick one per species per RECENT_CELL cell (cached in tools/.cache).
+
+    The search API answers deep pages very slowly (minutes beyond offset
+    ~10,000) and one survey can hold 40,000 records in one country, so the
+    globe is walked as a quadtree instead: a tile with at most PAGE_MAX records
+    is read in full; a larger one is split in four, down to one RECENT_CELL
+    cell, where only what select_recent() could choose is asked for (the newest
+    year first, separately for the open licences and for CC BY-NC).
+    """
+    os.makedirs(CACHE, exist_ok=True)
+    p = os.path.join(CACHE, 'gbif-recent.json')
+    if os.path.exists(p):
+        return json.load(open(p))
+    PAGE_MAX, ROOT = 1500, 64.0                    # root tiles: 64 deg, aligned so that halving reaches RECENT_CELL
+    rows, seen, calls = [], set(), [0]
+
+    def take(name, page):
+        for o in page.get('results', []):
+            if o.get('key') in seen:
+                continue
+            seen.add(o.get('key'))
+            rows.append(dict({k: o.get(k) for k in _RAW_FIELDS}, q=name))
+
+    def walk(name, key, la, lo, size):
+        if size and (la >= 90 or la + size <= -90 or lo >= 180 or lo + size <= -180):
+            return                                # a tile wholly off the globe
+        box = [('decimalLatitude', '%g,%g' % (max(la, -90), min(la + size, 90))),
+               ('decimalLongitude', '%g,%g' % (max(lo, -180), min(lo + size, 180)))] if size else []
+        calls[0] += 1
+        n = _recent_query(name, key, box, 0).get('count', 0)
+        if n == 0:
+            return
+        if n <= PAGE_MAX:
+            for off in range(0, n, 300):
+                calls[0] += 1; take(name, _recent_query(name, key, box, 300, off))
+        elif size and size <= RECENT_CELL:        # one dense cell: only the candidates
+            for lics in (RECENT_LICENSES, RECENT_LICENSES_NC):
+                for yr in sorted(RECENT_YEARS, reverse=True):
+                    calls[0] += 1
+                    page = _recent_query(name, key, box + [('year', yr)] + [('license', l) for l in lics], 50)
+                    take(name, page)
+                    if page.get('results'):
+                        break
+        elif not size:                            # the globe: 64-degree tiles
+            for i in range(-3, 3):                # longitudes -192 … 192
+                for j in range(-2, 2):            # latitudes  -128 … 128
+                    walk(name, key, j * ROOT, i * ROOT, ROOT)
+        else:
+            h = size / 2
+            for dla in (0, h):
+                for dlo in (0, h):
+                    walk(name, key, la + dla, lo + dlo, h)
+
+    for name in GBIF_TAXA:
+        key = _get('https://api.gbif.org/v1/species/match?' + urllib.parse.urlencode({'name': name})).get('usageKey')
+        if not key:
+            print(f'  GBIF: no taxon match for {name}'); continue
+        n0 = len(rows)
+        walk(name, key, 0, 0, 0)
+        print(f'  GBIF {RECENT_YEARS[0]}-{RECENT_YEARS[-1]} {name:28s} {len(rows) - n0} records read ({calls[0]} requests so far)', flush=True)
+    json.dump({'fetched': date.today().isoformat(), 'rows': rows}, open(p, 'w'))
+    return json.load(open(p))
+
+def select_recent(rows, licences):
+    """Filter and thin raw GBIF rows. Returns (records, per-dataset counts, stats).
+
+    One record per app species per RECENT_CELL cell (RECENT_CELL_WIDE for the
+    species of RECENT_WIDE); within a cell the newest
+    year wins, then the more open licence, then the smaller stated uncertainty,
+    then the lower GBIF key (so the choice does not depend on the answer's order).
+    """
+    rank = {l: i for i, l in enumerate(RECENT_LICENSES + RECENT_LICENSES_NC)}
+    st = {'rows': len(rows), 'licence': 0, 'basis': 0, 'uncertain': 0, 'year': 0, 'kept': 0}
+    best = {}
+    for o in rows:
+        sp = GBIF_TAXA.get(o.get('q'))
+        lic = _licence(o.get('license'))
+        la, lo, unc, yr = o.get('decimalLatitude'), o.get('decimalLongitude'), o.get('coordinateUncertaintyInMeters'), o.get('year')
+        if sp is None or la is None or lo is None:
+            continue
+        if lic not in licences:                    st['licence'] += 1; continue
+        if o.get('basisOfRecord') not in RECENT_BASIS: st['basis'] += 1; continue
+        if unc is not None and unc > 10000:        st['uncertain'] += 1; continue
+        if yr not in RECENT_YEARS:                 st['year'] += 1; continue
+        size = RECENT_CELL_WIDE if sp in RECENT_WIDE else RECENT_CELL
+        cell = (sp, math.floor(la / size), math.floor(lo / size))
+        score = (-yr, rank[lic], unc if unc is not None else 1e9, o.get('key') or 0)
+        if cell not in best or score < best[cell][0]:
+            best[cell] = (score, o, sp, lic)
+    recs, used = [], {}
+    for cell in sorted(best):
+        _, o, sp, lic = best[cell]
+        country = (o.get('country') or '').strip()
+        country = COUNTRY_SHORT.get(country, country)[:48]
+        status = 'occurrence'
+        if (o.get('georeferenceRemarks') or '').strip().lower() == 'polygon centroid':
+            # Regional status: the unit's name (its `locality`) is the place.
+            status = REGION_STATUS.get((o.get('occurrenceRemarks') or '').strip().lower(), 'present')
+            place = ', '.join(x for x in ((o.get('locality') or '').strip()[:60], country) if x) + ' (region)'
+        else:
+            # An observation: province and country, never the locality (it can be an address).
+            place = ', '.join(x for x in ((o.get('stateProvince') or '').strip()[:40], country) if x)
+        dk = (o.get('datasetKey') or '') + '|' + lic      # a dataset can hold records under several licences
+        used[dk] = used.get(dk, 0) + 1
+        # ~1 km: enough for a world map, and not the metre of somebody's garden.
+        recs.append((place, round(o['decimalLatitude'], 2), round(o['decimalLongitude'], 2), sp,
+                     o['year'], status, o.get('species') or o.get('q'), 'gbif', dk))
+    st['kept'] = len(recs)
+    return recs, used, st
+
+def dataset_table(tokens):
+    """Title, DOI and publisher of each GBIF dataset, per token 'datasetKey|licence'
+    (the licence is the RECORDS', which is what binds; cached in tools/.cache)."""
+    p = os.path.join(CACHE, 'gbif-datasets.json')
+    have = json.load(open(p)) if os.path.exists(p) else {}
+    out = {}
+    for tok in tokens:
+        k, lic = tok.split('|')
+        if k not in have:
+            d = _get('https://api.gbif.org/v1/dataset/' + k)
+            org = _get('https://api.gbif.org/v1/organization/' + d['publishingOrganizationKey']).get('title', '') if d.get('publishingOrganizationKey') else ''
+            have[k] = {'title': (d.get('title') or '').strip(), 'doi': d.get('doi') or '', 'publisher': org.strip()}
+            time.sleep(0.1)
+        out[tok] = dict(have[k], license=lic, key=k)
+    json.dump(have, open(p, 'w'))
+    return out
+
+
+def build(use_gbif, use_recent=False, with_nc=False):
     mask = LandMask()
-    raw = [r + ('curated',) for r in CURATED]
+    raw = [r + ('curated', '') for r in CURATED]
     if use_gbif:
-        raw += fetch_gbif()
+        raw += [r + ('',) for r in fetch_gbif()]
+    recent_stats, fetched = None, None
+    if use_recent:
+        cache = fetch_gbif_recent_raw()
+        fetched = cache.get('fetched')
+        recs, _, recent_stats = select_recent(cache['rows'], RECENT_LICENSES + (RECENT_LICENSES_NC if with_nc else ()))
+        raw += recs
     records, seen = [], set()
     stats = {'input': len(raw), 'invalid': 0, 'dropped_at_sea': 0, 'snapped': 0, 'duplicate': 0}
-    for place, la, lo, sp, yr, status, taxon, src in raw:
+    ds_index, ds_count = {}, {}
+    curated_at = {}                               # species -> curated points, to keep GBIF off them
+    for place, la, lo, sp, yr, status, taxon, src, dk in raw:
         try:
             la, lo = float(la), float(lo)
         except (TypeError, ValueError):
@@ -423,12 +677,34 @@ def build(use_gbif):
         k = (sp, round(la, 2), round(lo, 2))
         if k in seen:
             stats['duplicate'] += 1; continue
+        # A GBIF record within ~5 km of a curated one of its species is the same
+        # find (Iceland's first mosquitoes are in both): the curated one carries
+        # the documented status, so it stays alone.
+        if src == 'curated':
+            curated_at.setdefault(sp, []).append((la, lo))
+        elif any(abs(la - a) <= 0.05 and abs(lo - b) <= 0.05 for a, b in curated_at.get(sp, ())):
+            stats['duplicate'] += 1; continue
         seen.add(k)
-        records.append({'place': place, 'lat': round(la, 4), 'lng': round(lo, 4), 'sp': sp,
-                        'yr': int(yr or 0), 'status': status, 'taxon': taxon, 'src': src})
+        rec = {'place': place, 'lat': round(la, 4), 'lng': round(lo, 4), 'sp': sp,
+               'yr': int(yr or 0), 'status': status, 'taxon': taxon, 'src': src}
+        if dk:                                     # GBIF: which dataset the record is from
+            rec['ds'] = ds_index.setdefault(dk, len(ds_index))
+            ds_count[dk] = ds_count.get(dk, 0) + 1
+        records.append(rec)
     stats['output'] = len(records)
-    out = {'generated': date.today().isoformat(), 'sources': SOURCES, 'stats': stats,
+    # Drawing order (the map draws in file order, later on top): widespread native
+    # species first, then the other observations, the curated sites last, so
+    # that a nuisance species never covers a vector or a documented first detection.
+    records.sort(key=lambda r: 2 if r['src'] == 'curated' else 0 if r['sp'] in RECENT_WIDE else 1)
+    sources = {k: v for k, v in SOURCES.items()
+               if k in ('curated', 'recent') or (k == 'gbif' and use_gbif) or (k == 'gbif_recent' and use_recent)}
+    out = {'generated': date.today().isoformat(), 'sources': sources, 'stats': stats,
            'records': records}
+    if ds_index:
+        meta = dataset_table(ds_index)
+        out['datasets'] = [dict(meta[k], n=ds_count[k]) for k in sorted(ds_index, key=ds_index.get)]
+        stats['gbif_recent'] = dict(recent_stats, fetched=fetched, years=list(RECENT_YEARS),
+                                    cell_deg=RECENT_CELL, cell_deg_wide=RECENT_CELL_WIDE, licences=sorted({d['license'] for d in out['datasets']}))
     with open(OUT, 'w') as f:
         json.dump(out, f, separators=(',', ':'), ensure_ascii=False)
     print(json.dumps(stats))
@@ -436,4 +712,4 @@ def build(use_gbif):
 
 
 if __name__ == '__main__':
-    build('--gbif' in sys.argv)
+    build('--gbif' in sys.argv, '--recent' in sys.argv, '--nc' in sys.argv)
