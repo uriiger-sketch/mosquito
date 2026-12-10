@@ -13,6 +13,12 @@ this is, pointed out that it gives optimistic numbers. Every MozzBNN result is
 now measured on **whole sites held out** (below). The numbers are worse; the
 old ones are kept, labelled *superseded*, so the change can be checked.
 
+**The levels changed in the fifth round** (December 2026; section "Fifth
+round: the sensitivity ladder"): there are now six, 0 ("Max") to 5, and
+levels 1 and 3 have other burst operating points than in the tables of the
+first four rounds, which describe the levels as they were when each was
+written. Levels 2, 4 and 5 are unchanged.
+
 ## Data
 
 | Recording (HumBug / MozzBNN, phone, 8 kHz) | Length | Site (`tools/real/splits.js`) | Used as |
@@ -1344,8 +1350,258 @@ scored (CDC *Ae. aegypti* at sensitivity 1: 1,293 against 728).
   rule (each step is a new pitch to both). The synthetic corpus has no such
   class.
 
+## Fifth round: the sensitivity ladder
+
+The fourth round left the engine untouched and a question open: which levels
+should use the episode rule, and at which points. This round answers it and
+changes the product. The ladder now has **six positions**: a new most
+sensitive level **0 ("Max")** before levels 1–5. Levels 1 and 3 have new
+burst operating points, both with the episode rule (`BURST_EPISODE` 1).
+**Levels 2, 4 and 5 are exactly what they were** (level 2 not by intent: its
+candidates failed a test, below). The default stays 3. No level changes
+which tracks exist, and all six share the one plausibility model.
+
+### The claim, and the rule (written before any number of this section)
+
+For levels 1, 2 and 3 the claim to earn was: *more audible mosquito windows
+found at the mosquito's own pitch, at no more false alarms on real
+backgrounds than this level had.* The rule is implemented in
+`tools/real/ladder.js`; in short:
+
+- **Budget of level N** = what level N raised on the three real backgrounds
+  pooled (1.10 h, 394 ten-second windows; table below, "before"): events no
+  more than before **and** windows with a detection no more than 1.1 × before
+  (31 events and 82 windows; 20 and 38; 10 and 15). The second clause is
+  there because the event counter merges detections less than 60 s apart.
+  **Level 0** has the fourth round's B60: at most 60 events/h (66) and 2.5
+  windows per budgeted event (165).
+- **Candidates**: the families B0 (today's burst rule), E (episodes) and ET
+  (episodes, eight track slots, tracks waiting through blank runs, its own
+  model) over the fourth round's grid and recorded traces. No new structure.
+- **Honest estimate, `HO`**: nested leave-one-site-out. Per fold, the point
+  with the most pitch-matched windows within the budget on the five other
+  sites (budget scaled to their background hours), scored on the held-out
+  site, pooled. Because one such value scatters by 15 windows or more from
+  the choice alone (fourth round), a level is judged on the **median of the
+  nested value at 0.8, 1.0 and 1.2 × its budget** (`HOmed`).
+- **Shipped point, `IS`**: chosen on all six sites, every recording scored by
+  the fold model that never saw its site; ties to fewer events, fewer
+  windows, the stricter point.
+- **A level is re-chosen** with a family only if all hold: `HOmed` − before
+  > 6 windows and `HO` > before; `IS` − before > 6; the held-out chance rate
+  rises by no more points than recall; held-out background events ≤ before +
+  √before (36, 24, 13). Otherwise the level stays exactly as it is.
+- **One structure** for levels 0–3: the simplest family (B0, then E, then
+  ET) that is accepted wherever any is and whose `HOmed` is within 15
+  windows of the best accepted family's at every level.
+- **Hard constraints** on the shipped points: on the real recordings
+  background events, windows with a detection and pitch-matched recall each
+  fall (or stay) from every level to the next, 0 → 5; `npm run eval:quick`
+  passes with **no limit changed** (the order check now runs at every step
+  0 → 5: `levelOrder.rise01` and `rise12` were added, limit 0); the unit
+  tests' invariants hold. A point that breaks one is passed over for the
+  next best of its budget, at most three points per level, then the level
+  stays as it was.
+- **Confirmatory check**, fixed by the team lead beforehand and run once on
+  the frozen ladder, on the two sources no choice ever touched: a re-chosen
+  level ships only if its ESC-50 events ≤ max(1.5 × before, before + 4) and
+  it detects at least (before − 3) of the 94 labelled *Culex* episodes;
+  level 0 only if it detects more episodes than the new level 1.
+
+### What the rule gave
+
+`tools/real/ladder.js` on the fourth round's scores (no engine run; replay =
+engine was re-checked, below). Pitch-matched windows of 304; "accepted" = all
+four clauses.
+
+| Level, budget | B0: `HO` at 0.8 / 1.0 / 1.2× → median; verdict | E | ET |
+|---|---|---|---|
+| 0, ≤ 66 ev, ≤ 165 w | 118 / 167 / 174 → 167 | 143 / 163 / 189 → 163 | 137 / 154 / 186 → 154 |
+| 1, ≤ 31 ev, ≤ 82 w (before: 45) | 50 / 52 / 85 → 52; accepted | 71 / 92 / 97 → **92**; accepted | 68 / 116 / 130 → 116; **not accepted**: 37 held-out events, limit 36 |
+| 2, ≤ 20 ev, ≤ 38 w (before: 37) | 48 / 47 / 50 → 48; accepted | 47 / 52 / 70 → 52; accepted | 68 / 56 / 58 → 58; accepted |
+| 3, ≤ 10 ev, ≤ 15 w (before: 17) | 16 / 18 / 27 → 18; **not accepted** (+1 window) | 20 / 24 / 35 → **24**; accepted | 26 / 26 / 27 → 26; **not accepted**: 14 held-out events, limit 13 |
+
+**Structure: E.** It is the simplest family accepted at every level at which
+any is (B0 is not at level 3), and its median is within 15 windows of the
+best accepted one everywhere (163 against 167, 92, 52 against 58, 24). ET's
+value at level 1 is 24 windows higher, and ET is out there by one background
+event against a limit written beforehand; that is how the rule reads, and ET
+would also have needed a second model in the engine.
+
+**Points the hard constraints passed over.**
+
+- *Level 3.* The best point of the budget (θ 0.8, K 2, W 30 s, tol 0.03,
+  gap 0.3 s, `BURST_MIN_FR` 3; 31 of 304 in sample) and the second (the same
+  with gap 0.1 s) **fail `eval:quick`**: 15 pooled false-alarm events
+  (limit 10; 7 before), confidence Brier 0.124 (limit 0.10). The third, the
+  same with **W 15 s**, passes (9 events, Brier 0.079, ECE 0.090) and is
+  level 3: 28 of 304 in sample.
+- *Level 2.* The best point (θ 0.5, K 3, W 30 s, `BURST_MIN_FR` 3; 89 of 304
+  in sample) fails `tests/detector-robustness.test.js`, "short tones at
+  scattered pitches are not accumulated": one 0.7-s mosquito-like tone every
+  3 s at a random pitch between 350 and 800 Hz, of which three fall within
+  ±3 % of each other inside 30 s by chance. Over five seeds the old level 2
+  fires on none and this point on four. A previous round used this test as a
+  gate for level 2, so it was treated as an invariant, not edited. The next
+  two points (K 4, W 30 s; 79 and 72 of 304) fire on the test's own seed and
+  on none of the four others. Three points tried: **level 2 stays as it
+  was.**
+- *Levels 1 and 0, a constraint added after those numbers.* With level 2 at
+  its old lock path (τ 25.5, 1.5 s vote window) the points first chosen for
+  levels 1 and 0, which had level 3's lock path (τ 30, 2 s), would have made
+  level 2 lock onto a faint steady tone that levels 1 and 0 miss. The rule
+  had not foreseen a mixed ladder; the constraint was added at that moment,
+  before looking at what it selects: the lock path (τ, vote quorum) may not
+  be stricter at a more sensitive level. Level 1 changed from 112 to 110 of
+  304 in sample, level 0 from 199 to 173 (at 47 background events instead of
+  53). The nested estimates do not know this constraint, nor the synthetic
+  gate: they estimate the unconstrained procedure.
+- *Level 0* was to be added only if it finds more than the level 1 that
+  ships, in sample and held out: 173 against 110, and 163 against 92.
+
+### The ladder
+
+"Before" for levels 1–5: the level as it was, held out by site with the fold
+models (its point involves no choice on them). `HO`: the rule's nested
+estimate. `IS`: the shipped point, each recording scored by a model that
+never saw its site; an engine run of the six levels with the fold models
+reproduces every `IS` figure exactly. Pitch-matched windows of 304 (CDC 162
++ field 142); background = bus stop, construction site, indoor speech.
+
+| Level | Point | Held out, `HO` (CDC + field) | In sample, `IS` (CDC + field) | Background events (/h), `IS` | Chance: background windows with a detection, `IS` |
+|---|---|---|---|---|---|
+| **0, new** | level 1's lock path; θ 0.6, K 2, W 30, tol 0.03, gap 0.1, episodes | **163** = 53.6 % [48.0–59.1] (62 + 101), at 50 events and 177/394 = 44.9 % | **173** = 56.9 % [51.3–62.4] (85 + 88) | 47 (42.7) | 154/394 = 39.1 % |
+| 1, before | θ 0.6, K 3, W 30, tol 0.06, gap 0.1 | 45 = 14.8 % (8 + 37) | 45 | 31 (28.1) | 75/394 = 19.0 % |
+| **1, new** | θ 0.5, K 3, W 30, tol 0.03, gap 0.1, episodes, `BURST_MIN_FR` 3 | **92** = 30.3 % [25.4–35.6] (33 + 59), at 33 events and 66/394 = 16.8 % | **110** = 36.2 % [31.0–41.7] (51 + 59) | 30 (27.2) | 66/394 = 16.8 % |
+| 2, unchanged | θ 0.6, K 3, W 15, tol 0.03, gap 0.1 | 37 = 12.2 % (9 + 28) | 37 | 20 (18.2) | 35/394 = 8.9 % |
+| 3, before | θ 0.8, K 3, W 30, tol 0.03, gap 0.1 | 17 = 5.6 % (0 + 17) | 17 | 10 (9.1) | 14/394 = 3.6 % |
+| **3, new (default)** | θ 0.8, K 2, W 15, tol 0.03, gap 0.3, episodes, `BURST_MIN_FR` 3 | **24** = 7.9 % [5.4–11.5] (3 + 21), at 13 events and 18/394 = 4.6 %; budget met on 5 of 6 folds | **28** = 9.2 % [6.4–13.0] (5 + 23) | 10 (9.1) | 14/394 = 3.6 % |
+| 4, unchanged | θ 0.8, K 4, W 30, tol 0.06, gap 0.3 | 6 = 2.0 % (0 + 6) | 6 | 6 (5.4) | 7/394 = 1.8 % |
+| 5, unchanged | lock path only | 3 = 1.0 % (0 + 3) | 3 | 2 (1.8) | 2/394 = 0.5 % |
+
+Per recording, in sample, new level 0 / 1 / 3: CDC *Ae. aegypti* 30 / 19 / 1
+of 56, *Ae. albopictus* 48 / 28 / 4 of 77, *Cx. quinquefasciatus* 7 / 4 / 0
+of 29, Ifakara 26 / 18 / 12 of 42 and 15 / 6 / 0 of 25, DRC 47 / 35 / 11 of
+75; background events bus stop 22 / 12 / 6, construction site 17 / 14 / 2,
+speech 8 / 4 / 2. At any pitch the new levels find 186 / 116 / 31 windows
+(before: 56 at level 1, 20 at level 3).
+
+Read the table this way. **Level 1** finds about twice as many windows at
+the same false alarms: 110 against 45 for the shipped point, 92 against 45
+when the point is also chosen without the scored site, and it now finds a
+third of the culture-cup windows (51 of 162; 8 before). **Level 3**, the
+default, gains little: 28 against 17 in sample, 24 against 17 held out
+(7 windows, one more than the rule's margin), still almost nothing in the
+culture cups (5 of 162). **Level 0** finds more than half of the audible
+windows and raises a detection in 39 % of all ten-second windows of street,
+building-site and speech audio; it is for a quiet room and a person who
+accepts being wrong often. The step from level 1 to level 2 is now large
+(110 to 37) and the step from 2 to 3 small (37 to 28).
+
+### Checks on the frozen ladder
+
+| Check | Result |
+|---|---|
+| Order on real data, engine with fold models (= replay, exactly) | windows found 173 / 110 / 37 / 28 / 6 / 3; background events 47 / 30 / 20 / 10 / 6 / 2; background windows 154 / 66 / 35 / 14 / 7 / 2: all fall |
+| The same with the shipped model (it saw half of every recording: description, not a result) | 200 / 134 / 53 / 51 / 8 / 3; 42 / 28 / 16 / 9 / 6 / 2; 159 / 63 / 26 / 13 / 7 / 2: all fall (at any pitch the field figure is 48 of 142 at level 2 and 50 at level 3) |
+| `eval:quick`, limits unchanged | passes: 9 pooled false-alarm events (limit 10; 7 before: humming 3 instead of 1, birds 1, singing 0 instead of 1), mean SNR50 −19.667 dB (unchanged), Brier 0.079, ECE 0.090 |
+| Strictness order on seven tonal classes, levels 0–5 | dev 19 / 8 / 6 / 5 / 0 / 0, test 29 / 12 / 8 / 4 / 0 / 0 events; rises −11, −2, −1, −4, 0 |
+| Replay = engine after the grid's sensitivity labels were written out as constants | E 54 of 54, B0 36 of 36 comparisons identical |
+| Unit tests | 240 tests: 238 pass, 1 skipped, 1 fails for a reason of the build container (`tests/csp-meta.test.js`, symlinks; it failed before) |
+
+### Confirmatory check (one run, after the ladder was frozen)
+
+| Level | Labelled *Culex* episodes detected, of 94 | Unlabelled events/h (upper bound on false alarms) | ESC-50 false alarms in 3.27 h (/h) [95 % Poisson] | Rule | Outcome |
+|---|---|---|---|---|---|
+| 0, new | **63** = 67.0 % [56.3–75.7] | 42.1 [27.1–60.3] | **58** (17.8) [13.5–23.0] | more episodes than level 1 | ships; the ESC-50 count is reported, not a criterion |
+| 1 | 36 → **47** = 50.0 % [39.3–58.7] | 27.7 → 25.3 | 20 → **17** (6.12 → 5.20) [3.0–8.3] | ≤ 30 events, ≥ 33 episodes | ships |
+| 2 | 35 → 35 | 20.5 → 20.5 | 15 → 15 (4.59) | unchanged level | identical, as it must be |
+| 3 (default) | 18 → **19** = 20.2 % [11.5–29.3] | 13.2 → 15.6 | 6 → **10** (1.84 → 3.06) [1.5–5.6] | ≤ 10 events, ≥ 15 episodes | ships, with the ESC-50 count exactly at its limit |
+
+No level reverted. Level 3's result on these two sources is the sober one:
+one more labelled episode of 94, and ten household false alarms where there
+were six (church bells 2, cat 2, and one each of mouse click, laughing,
+glass breaking, snoring, rooster, siren; before: church bells 2, snoring,
+siren, glass breaking, mouse click). Level 1 detects 11 more episodes with three fewer
+household false alarms. Level 0's 58 household events come from 24 of the 49
+classes (church bells 7, creaking door 7, mouse click 5, cat 4, fireworks,
+snoring, clock tick and siren 3 each); ESC-50 at levels 4 and 5 was 4 and 3
+and has not changed.
+
+### What is not claimed
+
+- **Not a held-out result for the shipped points.** They were chosen on all
+  six sites. The held-out column is the rule's nested estimate, and for
+  levels 0 and 1 and for level 3 it is the estimate of a slightly freer
+  procedure than the one that produced the shipped point (no lock-path
+  constraint, no synthetic gate).
+- **Not "no more false alarms" in general.** The budget was met on three
+  real backgrounds in sample (events 30 against 31, 10 against 10). Held out
+  the rule gave 33 and 13 events. On household sounds level 3 raised 10
+  against 6.
+- **Not a nested ladder.** The burst rules of neighbouring levels move θ, K
+  and W in different directions, as they did before for levels 2 and 3. On
+  evenly repeated clean synthetic passes (0.7 s every 3 s at one pitch)
+  level 3 reports in more frames than level 2 (131 against 66: two passes
+  scoring ≥ 0.8 within 15 s against three scoring ≥ 0.6), and a steady tone
+  at the edge of audibility can be reported at level 1 and not at level 0,
+  or the reverse. What holds is the order of pooled counts in the tables
+  above; `tests/ladder.test.js` asserts what holds sound by sound (the lock
+  path's order, false alarms on unrelated short tones, levels 0 and 1 above
+  the rest on repeated passes).
+- **Not a measured chance correction at level 0.** With a detection in 39 %
+  of background windows, some of the 173 pitch-matched windows are
+  coincidences of pitch (±6 %); how many was not measured.
+- **Not the best structure found.** ET at level 1 was 116 held out; it is
+  out by one background event against a limit fixed beforehand.
+- **Burst confidence.** A burst detection's `confidence` is 0.9 × the mean
+  model score of its bursts, uncalibrated as before; lower θ at levels 0–2
+  means lower values there. Only the app's own thresholds (0.5 to count,
+  0.7 to share) decide what the user sees, and they were not re-examined.
+- **The full synthetic evaluation** (`npm run eval`, per-level SNR50 and
+  false alarms on 14 classes) was not re-run; its levels table in
+  `docs/EVALUATION.md` describes the ladder before this round.
+- As before: three mosquito sites, none of them a bedroom.
+
 ## Bottom line
 
+**The ladder as it ships (fifth round).** There are six positions, 0
+("Max") to 5; the default is 3. Levels 1 and 3 were re-chosen, each held to
+the false alarms it had before on the real backgrounds; level 0 is new;
+levels 2, 4 and 5 are as they were. Counted by audible windows found at the
+mosquito's own pitch, of 304 (CDC cultures 162, field 142):
+
+- **Level 1** finds **110** where it found 45, at 30 background events
+  where it raised 31 (the shipped point, scored by models that never saw the
+  site); with the point also chosen without the scored site, **92**. On the
+  sources no choice touched it detects **47 of 94** labelled *Culex*
+  episodes (36 before) and raises 17 household false alarms in 3.27 h (20
+  before).
+- **Level 3, the default,** finds **28** where it found 17, at 10 events as
+  before; chosen without the scored site, 24. That is a small gain, and on
+  the untouched sources it is smaller still: 19 labelled episodes of 94
+  (18 before) and **3.06 household false alarms/h** (10 events; 1.84/h, 6
+  events, before). The default still finds almost nothing in the culture
+  cups (5 of 162 windows).
+- **Level 0 ("Max")**, new, finds **173** (163 chosen without the scored
+  site) and detects **63 of 94** labelled episodes. Its price: 47 events in
+  1.10 h of street, building-site and speech audio (43/h, a detection in
+  39 % of all ten-second windows) and 58 household false alarms in 3.27 h
+  (17.8/h, about ten times the default's former rate). The app says so beside the
+  control.
+- **Level 2** is unchanged because each of the three best points of its
+  budget made a detection out of unrelated short tones in a regression test.
+
+The structure with more track slots (ET) was not used: at level 1 its
+held-out false alarms were one event over a limit fixed beforehand. The
+levels are an order of pooled counts, not a nested family of rules; and the
+default did not move, so a user who changes nothing hears little
+difference. Whether the default should move to a more sensitive level is a
+product decision this round did not take.
+
+**Before the fifth round** (levels 2, 4 and 5 are still these levels; the
+figures for the default and for sensitivity 1 in this paragraph are those of
+the points they had then).
 Measured on sites it never saw — neither the plausibility model nor the
 burst operating point of the default level was chosen with the site being
 scored — the engine at the default sensitivity detects about **one in seven**
@@ -1372,15 +1628,13 @@ audio — and access to the full HumBugDB audio and the BioDCASE 2026 set on
 Zenodo, whose site and device metadata would allow leave-one-site and
 leave-one-device-out tests with more than a handful of groups.
 
-The fourth round changes none of these figures: no level uses its constants.
-It found that counting episodes instead of tracks, with eight track slots
-and tracks that wait through blank runs, finds **116 of 304** audible windows
-at the mosquito's pitch where today's structure finds **69**, each at the
-point chosen without the scored site for about 30 background events per
-hour (chance rate 21.8 % against 15.7 %). At 10 and at 60 events per hour
-there is no measurable difference, and when the held-out choice also has to
-pick the structure the gain at 30 is 19–25 windows. Which levels use the
-structure, and at which points, is not decided there.
+The fourth round changed none of these figures. It found that counting
+episodes instead of tracks, with eight track slots and tracks that wait
+through blank runs, finds **116 of 304** audible windows at the mosquito's
+pitch where today's structure finds **69**, each at the point chosen without
+the scored site for about 30 background events per hour (chance rate 21.8 %
+against 15.7 %); at 10 and at 60 events per hour there was no measurable
+difference.
 
 ## Reproduce
 
@@ -1435,9 +1689,19 @@ node tools/real/frontier.js choose $O/fr --families B0,E,ET,ETK --json $O/fronti
 node tools/real/frontier.js choose $O/fr --families B0,E,ET,ETK,B0+ET,B0+E+ET+ETK --budgets 10,20,30,40,50,60
 node tools/real/frontier.js configs $O/fr --families B0,E,ET,ETK --out $O/fr-cfg
 # then per family and fold: tune.js sweep $O/fr-cfg/FAMILY-FOLD.json --scheme loso --fold FOLD --side test --plaus <the family's folds file>
+# Fifth round: the ladder (seconds; reads the frontier scores above). The first line is the rule alone;
+# the second passes over what the synthetic gate (two level-3 points) and a unit test (level 2) ruled out.
+node tools/real/ladder.js $O/fr --json $O/ladder-rule.json > $O/ladder-rule.md
+node tools/real/ladder.js $O/fr --skip 3:2,2:today --json $O/ladder.json > $O/ladder.md
+echo '[{"level":0},{"level":1},{"level":2},{"level":3},{"level":4},{"level":5}]' > $O/levels6.json
+node tools/real/tune.js sweep $O/levels6.json --scheme loso --side test --plaus $O/folds-loso.json --jobs 4 > $O/ladder-fold.json   # = the replay
+node tools/real/tune.js sweep $O/levels6.json --scheme loso --side test --jobs 4 > $O/ladder-shipped.json                            # shipped model: not held out
+# Every sweep above that names {"level":1} or {"level":3} meant those levels as they were before the
+# fifth round: run rounds 1-4 from a checkout of 3847060. frontier.js is not affected (it writes
+# the lock path and threshold of its sensitivity labels out as constants).
 # Held-out sources
-node tools/real/realdata.js --only esc50 --level 3                  # household false alarms (also --level 1 … 5)
-node tools/real/labelled.js --levels 1,2,3,4,5                      # human-labelled Culex (also --plaus $O/candidate.json, --no-male)
+node tools/real/realdata.js --only esc50 --level 3                  # household false alarms (also --level 0 … 5)
+node tools/real/labelled.js --levels 0,1,2,3,4,5                    # human-labelled Culex (also --plaus $O/candidate.json, --no-male)
 node tools/real/realdata.js --only esc50 --level 3 --root <checkout of e46de8d>   # ESC-50, previous engine
 node tools/real/labelled.js --root <checkout of e46de8d> --levels 3   # same test, previous engine
 # Superseded time-split table: run the same commands from a checkout of 1855bb5, as documented there

@@ -26,7 +26,7 @@ for (const inbin of [3, 6, 9, 12, 15, 18, 21, 25, 30, 35]) {
     const nBin = sigma * sigma * Sw2 / (N * N);
     const A = 2 * Math.sqrt(nBin * Math.pow(10, inbin / 10)) * N / Sw;
     const tr = new eng.FarFieldTracker(binHz, hop / sr);
-    tr.setSensitivity(1);
+    tr.TAU = 21;                    // the threshold the constants were fitted with (30 × 0.70, level 1 until the ladder of 2026-12)
     const an = new Analyser(N), frame = new Float32Array(N);
     let ph = R.u() * 6.28, n = 0;
     const hist = [];

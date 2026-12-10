@@ -59,10 +59,11 @@ function drive(signal, cfg, { cut = [], score = () => 0.9 } = {}) {
   return { bursts, tracks: order, detFrames };
 }
 
-test('BURST_EPISODE and BURST_MIN_FR default to today\'s rule', () => {
-  const cfg = new eng.MosquitoClassifier({ sampleRate: H.SR, fftSize: H.N, binHz: H.BIN_HZ }).cfg;
-  assert.equal(cfg.BURST_EPISODE, 0);
-  assert.equal(cfg.BURST_MIN_FR, 1);
+test('BURST_EPISODE and BURST_MIN_FR: off (0, 1) unless a level names them; levels 0, 1 and 3 do', () => {
+  const clf = new eng.MosquitoClassifier({ sampleRate: H.SR, fftSize: H.N, binHz: H.BIN_HZ });
+  const at = (level) => { clf.setSensitivity(level); return [clf.cfg.BURST_EPISODE, clf.cfg.BURST_MIN_FR]; };
+  assert.deepEqual([clf.cfg.BURST_EPISODE, clf.cfg.BURST_MIN_FR], [1, 3], 'the default level, 3');
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(at), [[1, 1], [1, 3], [0, 1], [1, 3], [0, 1], [0, 1]]);
 });
 
 // Today's rule, the episode rule, and the episode rule with the track

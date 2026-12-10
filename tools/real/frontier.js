@@ -24,8 +24,9 @@
  * (cfgJSON = the structure's constants, for validate and configs; `score`
  * writes the SPEC beside its results, so `choose` needs only the name).
  *
- * Operating points (the same for every family): sensitivity 0 (level 1 with
- * TAU_BASE 24: τ = 16.8), 1, 2, 3 × θ ∈ {0.5 … 0.9} × K ∈ {1 … 4} × W ∈
+ * Operating points (the same for every family): sensitivity label 0 (label 1
+ * with TAU_BASE 24: τ = 16.8), 1, 2, 3 (the lock path and τ that levels 1, 2
+ * and 3 had in the fourth round; SENS) × θ ∈ {0.5 … 0.9} × K ∈ {1 … 4} × W ∈
  * {15, 30} s × tol ∈ {0.03, 0.06} × gap ∈ {0.1, 0.3} s (K = 1 only with W 15,
  * tol 0.03), plus "burst path off"; a family multiplies them by its Ms.
  *
@@ -58,7 +59,16 @@ const T = require('./tune');
 const B = require('./burst-choose');
 
 // Sensitivity labels of the grid → engine configuration.
-const SENS = { 0: { level: 1, TAU_BASE: 24 }, 1: { level: 1 }, 2: { level: 2 }, 3: { level: 3 } };
+// Written out as constants (lock-path quorum and CUSUM threshold τ = TAU_BASE at
+// level 3's scale of 1): labels 1 and 2 are what levels 1 and 2 were when the
+// traces were recorded; since the ladder of the fifth round levels 0-3 all use
+// label 3's lock path, so `level` alone no longer says it.
+const SENS = {
+  0: { level: 3, VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, TAU_BASE: 24 * 0.70 },
+  1: { level: 3, VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, TAU_BASE: 30 * 0.70 },
+  2: { level: 3, VOTE_S: 1.5, VOTE_ON: 0.6, Z_MOD: 2.0, TAU_BASE: 30 * 0.85 },
+  3: { level: 3, VOTE_S: 2.0, VOTE_ON: 0.7, Z_MOD: 2.0, TAU_BASE: 30 },
+};
 const THETAS = [0.5, 0.6, 0.7, 0.8, 0.9], KS = [1, 2, 3, 4], WS = [15, 30];
 const BUDGETS = [10, 30, 60], WIN_PER_EVENT = 2.5;
 
@@ -328,4 +338,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { SENS, BUDGETS, WIN_PER_EVENT, burstGrid, points, keyOf, cfgOf, parseFamily, agg, within, best, cmpCons };
+module.exports = { SENS, BUDGETS, WIN_PER_EVENT, burstGrid, points, keyOf, cfgOf, parseFamily, agg, within, best, cmpCons, loadScores };

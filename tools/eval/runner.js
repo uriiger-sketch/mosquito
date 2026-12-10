@@ -23,7 +23,7 @@ function makeClassifier(eng, o) {
   if (typeof clf.getActivityFactor === 'function') clf.getActivityFactor = () => 1.0;
   clf.setLocation(o.lat ?? null, o.lng ?? null);
   clf.setDisabledSpecies(new Set(o.disabled || []));
-  clf.setSensitivity(o.level || 3);
+  clf.setSensitivity(o.level ?? 3);                   // level 0 is a level, not "missing"
   // Tuning sweeps (dev split only): MN_TUNE='{"MIN_TRACK_S":1.6}' overrides engine constants.
   if (process.env.MN_TUNE && typeof clf._tune === 'function') clf._tune(JSON.parse(process.env.MN_TUNE));
   return clf;

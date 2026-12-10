@@ -917,6 +917,7 @@ legend { padding: 0; }
 .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
 .seg-scale { display: flex; justify-content: space-between; font-size: var(--fs-caption); color: var(--text-3); margin-top: var(--sp-1); }
 .seg.seg-2 { grid-template-columns: repeat(2, 1fr); }
+.seg.seg-6 { grid-template-columns: repeat(6, 1fr); }
 /* Settings → Advanced (room temperature) */
 .set-adv > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .set-adv > summary::-webkit-details-marker { display: none; }
@@ -1844,14 +1845,15 @@ dialog.station.dim .st-end { border-color: #1c2427; }
   <div class="dlg-body">
     <fieldset class="setting">
       <legend class="setting-label">Sensitivity</legend>
-      <div class="seg" id="sens-seg">
+      <div class="seg seg-6" id="sens-seg">
+        <input type="radio" name="sens" id="sens-0" value="0"><label for="sens-0">Max</label>
         <input type="radio" name="sens" id="sens-1" value="1"><label for="sens-1">1</label>
         <input type="radio" name="sens" id="sens-2" value="2"><label for="sens-2">2</label>
         <input type="radio" name="sens" id="sens-3" value="3" checked><label for="sens-3">3</label>
         <input type="radio" name="sens" id="sens-4" value="4"><label for="sens-4">4</label>
         <input type="radio" name="sens" id="sens-5" value="5"><label for="sens-5">5</label>
       </div>
-      <div class="seg-scale" aria-hidden="true"><span>Catch faint tones</span><span>Fewest false alarms</span></div>
+      <div class="seg-scale" aria-hidden="true"><span>Catches the most</span><span>Fewest false alarms</span></div>
       <p class="setting-help" id="sens-hint">Balanced — recommended for most bedrooms.</p>
     </fieldset>
     <div class="setting">
@@ -3748,8 +3750,14 @@ const REACQUIRE_TOL = 0.10;   // a new track within ±10 % of a recent insect's 
 const CONF_MIN    = 0.50;     // minimum confidence to count as a detection
 const CONF_UPLOAD = 0.70;     // confident: shared with the map, trains the model
 const DIM_AFTER   = 30000;    // bedside dimming delay
+// "Max" (0) has level 1's lock path and a looser burst rule: two short passes
+// at one pitch instead of three (js/detector.js MN_LEVELS). On street,
+// building-site and speech recordings it raised 43 false alarms an hour where
+// level 3 raised 9, and 18 an hour on household sounds where level 3 raised 3
+// (docs/REAL_DATA.md, "Fifth round"): its hint has to say so.
 const SENS_HINTS  = {
-  1: 'Maximum — catches the faintest tones; expect more false alarms.',
+  0: 'Max — two short passes are enough. Catches the most mosquitoes; expect many false alarms wherever there are voices, music or street noise.',
+  1: 'Very high — catches faint tones and short passes; expect more false alarms.',
   2: 'High — for quiet rooms and longer range.',
   3: 'Balanced — recommended for most bedrooms.',
   4: 'Strict — fewer false alarms in noisier rooms.',
@@ -3888,7 +3896,8 @@ function batteryLine(b) {
 function stationSummaryText(sum, { battery = null, cond = null, version = '', sens = null, browser = '' } = {}) {
   const day = new Date(sum.start).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
   const lines = [
-    `MosquitoNet station summary (app ${version}${sens ? `, sensitivity ${sens} of 5` : ''})`,
+    // Sensitivity 0 is "Max", one step more sensitive than 1 (a saved 0 is a level, not "unset").
+    `MosquitoNet station summary (app ${version}${sens === 0 ? ', sensitivity Max (level 0; levels 1 to 5 are stricter)' : sens ? `, sensitivity ${sens} of 5` : ''})`,
     `When: ${day}, ${fmtTime(sum.start)} to ${fmtTime(sum.end)} (${fmtDuration(sum.end - sum.start)})`,
   ];
   if (sum.pausedMs >= 60000) lines.push(`Not listening: ${fmtDuration(sum.pausedMs)} (screen locked or app in the background)`);
@@ -3962,7 +3971,7 @@ class App {
     const s = saved && typeof saved === 'object' ? saved : {};
     const okTemp = typeof validRoomTemp === 'function' && validRoomTemp(s.tempC);
     return {
-      sens:  [1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 3,
+      sens:  [0, 1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 3,      // 0 = "Max"; anything else → the default
       dim:   s.dim !== false,
       bands: s.bands !== false,
       diag:  s.diag === true,
@@ -5558,7 +5567,7 @@ class App {
       this.classifier = new MosquitoClassifier(this.engine);
       this.syncClassifierLocation();
       this.classifier.setDisabledSpecies(this._disabledSpecies);
-      this.classifier.setSensitivity(this._sensLevel || 3);
+      this.classifier.setSensitivity(this._sensLevel ?? 3);    // 0 ("Max") is a level, not "unset"
       this.applyTemperature();                 // never throws
 
       if (this.spectrogram) { this.spectrogram.resize(); this.spectrogram.reset(); }

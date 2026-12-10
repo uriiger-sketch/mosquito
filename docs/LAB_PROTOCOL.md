@@ -414,7 +414,7 @@ does: resampled to 44.1 kHz, 8192-point frames every 4096 samples, the app's
   names a species).
 
 Only events inside the scoring window count. The default sensitivity level is
-3 (the app's default, "Balanced"); `--levels 1,3,5` reports several. A
+3 (the app's default, "Balanced"); `--levels 1,3,5` reports several (0, "Max", to 5). A
 recording is **detected** if it has at least one event.
 
 **Independent f0.** This is the project's detector-independent estimator

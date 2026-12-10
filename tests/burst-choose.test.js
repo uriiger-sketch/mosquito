@@ -8,12 +8,20 @@ const assert = require('node:assert');
 const H = require('./helpers');
 const B = require('../tools/real/burst-choose');
 
-test('the burst grid holds every shipped operating point, once', () => {
+test('the burst grid holds the shipped points chosen on it, once; the others are frontier.js points', () => {
   const keys = B.GRID.map(B.keyOf);
   assert.equal(B.GRID.length, 105);
   assert.equal(new Set(keys).size, keys.length);
-  for (const L of [1, 2, 3, 4, 5]) assert.ok(keys.includes(B.keyOf(B.shippedPoint(L))), `level ${L}: ${B.keyOf(B.shippedPoint(L))}`);
+  // Levels 2 and 4 keep points of this grid (5: burst path off). Levels 0, 1 and 3
+  // are episode points (BURST_EPISODE 1) of tools/real/frontier.js's family E,
+  // chosen by tools/real/ladder.js (docs/REAL_DATA.md, "Fifth round").
+  for (const L of [2, 4, 5]) assert.ok(keys.includes(B.keyOf(B.shippedPoint(L))), `level ${L}: ${B.keyOf(B.shippedPoint(L))}`);
   assert.equal(B.keyOf(B.shippedPoint(5)), 'off');
+  const F = require('../tools/real/frontier');
+  const e = new Set(F.points({ ep: 1, Ms: [1, 3] }).map(p => B.keyOf(p.g)));
+  assert.deepEqual([0, 1, 3].map(L => B.keyOf(B.shippedPoint(L))),
+    ['θ0.6 K2 W30 tol0.03 gap0.1 ep', 'θ0.5 K3 W30 tol0.03 gap0.1 ep M3', 'θ0.8 K2 W15 tol0.03 gap0.3 ep M3']);
+  for (const L of [0, 1, 3]) assert.ok(e.has(B.keyOf(B.shippedPoint(L))), `level ${L}`);
 });
 
 test('the burst replay gives the engine\'s detections frame for frame', () => {

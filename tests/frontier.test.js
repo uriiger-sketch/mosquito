@@ -13,12 +13,18 @@ test('the grid: 4 sensitivities × (130 burst points per MIN_FR + off), each onc
   assert.equal(new Set(b0.map(F.keyOf)).size, b0.length);
   assert.equal(new Set(e.map(F.keyOf)).size, e.length);
   assert.ok(b0.every(p => !p.g.ep) && e.filter(p => p.g.K).every(p => p.g.ep === 1));
-  // Sensitivity 0 is level 1 with a lower threshold; a family's constants ride along.
+  // A sensitivity label is written out as constants (the lock path and τ of the
+  // levels as they were when the traces were recorded), on top of level 3, whose
+  // τ scale is 1: label 0 is label 1 with a lower threshold (24 × 0.70). A
+  // family's constants ride along, and a point always says which burst rule it means.
   const pt = e.find(p => p.s === 0 && p.g.K === 2 && p.g.M === 3);
   const cfg = F.cfgOf({ cfg: { MAX_TRACKS: 8 } }, pt);
-  assert.equal(cfg.level, 1); assert.equal(cfg.TAU_BASE, 24); assert.equal(cfg.MAX_TRACKS, 8);
+  assert.equal(cfg.level, 3); assert.equal(cfg.TAU_BASE, 24 * 0.70); assert.equal(cfg.VOTE_S, 1.2); assert.equal(cfg.MAX_TRACKS, 8);
   assert.equal(cfg.BURST_EPISODE, 1); assert.equal(cfg.BURST_MIN_FR, 3); assert.equal(cfg.BURST_K, 2);
-  assert.deepEqual(F.cfgOf({}, b0.find(p => p.s === 3 && p.g.K === 0)), { level: 3, BURST_K: 0 });
+  assert.deepEqual([1, 2, 3].map(s => F.SENS[s].TAU_BASE), [21, 25.5, 30]);
+  assert.deepEqual(F.cfgOf({}, b0.find(p => p.s === 3 && p.g.K === 0)), { level: 3, VOTE_S: 2.0, VOTE_ON: 0.7, Z_MOD: 2.0, TAU_BASE: 30, BURST_K: 0 });
+  const b = F.cfgOf({}, b0.find(p => p.s === 2 && p.g.K === 3));
+  assert.equal(b.BURST_EPISODE, 0); assert.equal(b.BURST_MIN_FR, 1);
 });
 
 test('a family spec names structure, rule, MIN_FR values, fold models and constants', () => {

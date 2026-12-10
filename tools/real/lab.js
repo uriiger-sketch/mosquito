@@ -824,7 +824,7 @@ function runLab(opts) {
   if (![o.minTonal, o.minRefTonal, o.boot, o.seed].every(Number.isInteger) || o.boot < 0) throw new LabError('--min-tonal, --min-ref-tonal, --boot and --seed must be whole numbers');
   const dir = path.resolve(o.dir), metaFile = path.resolve(o.meta || path.join(dir, 'metadata.csv'));
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new LabError(`recordings folder not found: ${dir}`);
-  if (!o.levels.length || o.levels.some(l => !Number.isInteger(l) || l < 1 || l > 5)) throw new LabError('--levels must be integers 1…5');
+  if (!o.levels.length || o.levels.some(l => !Number.isInteger(l) || l < 0 || l > 5)) throw new LabError('--levels must be integers 0…5');
   if (!(o.band[0] >= 100 && o.band[1] > o.band[0] && o.band[1] <= 2000)) throw new LabError('--f0-band must be lo,hi with 100 ≤ lo < hi ≤ 2000 Hz');
   const md = loadMetadata(metaFile, dir, { skipMissing: o.skipMissing });
   const warnings = [...md.warnings];

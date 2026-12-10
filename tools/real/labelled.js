@@ -14,7 +14,7 @@
  * numbers. The recordings are not in the HumBugDB metadata (none of the 57
  * ids), so whether they share a cage, phone or day is unknown.
  *
- *   node tools/real/labelled.js [--root <engine checkout>] [--levels 1,2,3,4,5] [--json out.json]
+ *   node tools/real/labelled.js [--root <engine checkout>] [--levels 1,2,3,4,5] [--json out.json]     (levels 0 … 5)
  *        [--plaus model.json] [--no-male]
  *
  * Per file, the engine runs exactly as in the app (2 s calibration). Scores:
