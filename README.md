@@ -147,7 +147,10 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   engine detected none of 53 min of CDC culture recordings. A burst-accumulation
   path with a plausibility model learned from the real recordings finds them.
   Its operating points form a ladder of **six sensitivity levels**, 0 ("Max")
-  to 5, default 3. Levels 0, 1 and 3 were chosen on these recordings under a
+  to 5. From version 3.6.0 the app preselects **level 1** (level 3 before; a
+  saved choice is kept). "The default sensitivity" in the figures of this
+  file still means level 3, the level they were measured at and the engine's
+  reference level. Levels 0, 1 and 3 were chosen on these recordings under a
   rule stated beforehand: a level may raise no more false alarms on street,
   construction-site and speech audio than it did before, and is counted by the
   audible ten-second mosquito windows in which it reports the mosquito's own
@@ -157,9 +160,9 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   | Level | Windows found, of 304 | False alarms/h on that audio | Was |
   |---|---|---|---|
   | 0 "Max" (new) | 173 (57 %) | 43, a detection in 39 % of ten-second windows | — |
-  | 1 | 110 (36 %) | 27 | 45 windows at 28/h |
+  | **1 (preselected by the app)** | **110 (36 %)** | **27** | 45 windows at 28/h |
   | 2 (unchanged) | 37 (12 %) | 18 | |
-  | **3 (default)** | **28 (9 %)** | **9** | 17 windows at 9/h |
+  | 3 (reference level; the app's default through 3.5.0) | 28 (9 %) | 9 | 17 windows at 9/h |
   | 4, 5 (unchanged) | 6, 3 | 5, 2 | |
 
   The points were chosen on all six sites. With the point also chosen

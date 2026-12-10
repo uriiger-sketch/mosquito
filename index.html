@@ -1847,14 +1847,14 @@ dialog.station.dim .st-end { border-color: #1c2427; }
       <legend class="setting-label">Sensitivity</legend>
       <div class="seg seg-6" id="sens-seg">
         <input type="radio" name="sens" id="sens-0" value="0"><label for="sens-0">Max</label>
-        <input type="radio" name="sens" id="sens-1" value="1"><label for="sens-1">1</label>
+        <input type="radio" name="sens" id="sens-1" value="1" checked><label for="sens-1">1</label>
         <input type="radio" name="sens" id="sens-2" value="2"><label for="sens-2">2</label>
-        <input type="radio" name="sens" id="sens-3" value="3" checked><label for="sens-3">3</label>
+        <input type="radio" name="sens" id="sens-3" value="3"><label for="sens-3">3</label>
         <input type="radio" name="sens" id="sens-4" value="4"><label for="sens-4">4</label>
         <input type="radio" name="sens" id="sens-5" value="5"><label for="sens-5">5</label>
       </div>
       <div class="seg-scale" aria-hidden="true"><span>Catches the most</span><span>Fewest false alarms</span></div>
-      <p class="setting-help" id="sens-hint">Balanced — recommended for most bedrooms.</p>
+      <p class="setting-help" id="sens-hint">Recommended — catches faint tones and short passes; expect some false alarms where it is noisy.</p>
     </fieldset>
     <div class="setting">
       <label class="setting-row st-toggle">
@@ -2041,10 +2041,10 @@ dialog.station.dim .st-end { border-color: #1c2427; }
 <!-- ?v= pins the app code to THIS page version, so no HTTP/memory/SW cache can
      ever pair a new index.html with an old engine. The deploy workflow rewrites
      it to the commit SHA; keep them in step when editing by hand. -->
-<script src="js/species.js?v=3.5.0"></script>
-<script src="js/audio-engine.js?v=3.5.0"></script>
-<script src="js/detector.js?v=3.5.0"></script>
-<script src="js/climate.js?v=3.5.0"></script>
+<script src="js/species.js?v=3.6.0"></script>
+<script src="js/audio-engine.js?v=3.6.0"></script>
+<script src="js/detector.js?v=3.6.0"></script>
+<script src="js/climate.js?v=3.6.0"></script>
 <script>
 (() => {
 'use strict';
@@ -2062,7 +2062,7 @@ const SERVER_URLS = ['https://mosquito.charity', 'https://web-production-de7b5.u
 // Set by every Pages deploy (tools/stamp-version.js): the last part of
 // APP_VERSION becomes the deploy's run number, APP_BUILD its commit and date.
 // Bump only major.minor by hand.
-const APP_VERSION = '3.5.0';
+const APP_VERSION = '3.6.0';
 const APP_BUILD = '';
 
 /* ════════════════════════════════════════════════════════════
@@ -3782,11 +3782,20 @@ const DIM_AFTER   = 30000;    // bedside dimming delay
 // building-site and speech recordings it raised 43 false alarms an hour where
 // level 3 raised 9, and 18 an hour on household sounds where level 3 raised 3
 // (docs/REAL_DATA.md, "Fifth round"): its hint has to say so.
+// The app preselects level 1 (through 3.5.0: level 3). With each operating
+// point chosen without the scored site, level 1 finds 92 of 304 audible
+// mosquito windows at the mosquito's pitch where level 3 finds 24, and 47 of
+// 94 labelled Culex episodes against 19, for 19 against 10 events on household
+// sounds (ESC-50, 3.27 h) and 39 against 10 on street, building-site and
+// speech recordings (1.10 h); most of what it adds is shown as "possible",
+// and it shares no more background events than level 3 did (1 against 5).
+// docs/REAL_DATA.md, "Fifth round" and "Sixth round". A saved choice is kept.
+// The engine's own default and the reference level of tools/eval stay 3.
 const SENS_HINTS  = {
   0: 'Max — two short passes are enough. Catches the most mosquitoes; expect many false alarms wherever there are voices, music or street noise.',
-  1: 'Very high — catches faint tones and short passes; expect more false alarms.',
+  1: 'Recommended — catches faint tones and short passes; expect some false alarms where it is noisy.',
   2: 'High — for quiet rooms and longer range.',
-  3: 'Balanced — recommended for most bedrooms.',
+  3: 'Balanced — fewer false alarms, but misses more short passes.',
   4: 'Strict — fewer false alarms in noisier rooms.',
   5: 'Very strict — only strong, close tones.',
 };
@@ -4001,7 +4010,7 @@ class App {
     const s = saved && typeof saved === 'object' ? saved : {};
     const okTemp = typeof validRoomTemp === 'function' && validRoomTemp(s.tempC);
     return {
-      sens:  [0, 1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 3,      // 0 = "Max"; anything else → the default
+      sens:  [0, 1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 1,      // 0 = "Max"; anything else → the app's default, level 1
       dim:   s.dim !== false,
       bands: s.bands !== false,
       diag:  s.diag === true,
@@ -5604,7 +5613,7 @@ class App {
       this.classifier = new MosquitoClassifier(this.engine);
       this.syncClassifierLocation();
       this.classifier.setDisabledSpecies(this._disabledSpecies);
-      this.classifier.setSensitivity(this._sensLevel ?? 3);    // 0 ("Max") is a level, not "unset"
+      this.classifier.setSensitivity(this._sensLevel ?? 1);    // 0 ("Max") is a level, not "unset"
       this.applyTemperature();                 // never throws
 
       if (this.spectrogram) { this.spectrogram.resize(); this.spectrogram.reset(); }
