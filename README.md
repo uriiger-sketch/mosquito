@@ -300,6 +300,42 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   sent (as published, once older than `RETENTION_DAYS`); there is no list of
   connected or listening devices. Heartbeats carry no location.
 
+## Map data
+
+`map-data.json` is the map's layer of documented vector records, built by
+`tools/build_map_data.py` and checked by `tests/map-data.test.js`. As of
+December 2026 it holds 1,404 records:
+
+- **258 curated sites** (WHO, PAHO, ECDC, CDC and the papers named in the
+  script), eight of them first detections reported in 2025 and 2026: Iceland's
+  first mosquitoes (*Culiseta annulata*, Kjós, October 2025), *Aedes albopictus*
+  in Soyo (Angola) and on Saint Barthélemy, *Aedes aegypti* found breeding in
+  east London (UKHSA, September 2026) and its eggs near Heathrow, its first
+  reported introduction in Luxembourg (ECDC/EFSA, April 2026), and its first
+  finds in Vacaville and Hayward, California (2026).
+- **1,146 records of 2025 and 2026 from [GBIF.org](https://www.gbif.org)**, in
+  85 countries: observations from surveillance programmes, collections and
+  verified citizen science, and the status that ECDC/EFSA VectorNet gave each
+  administrative region (shown at the region's centre and named "(region)").
+  One record per species per half-degree square (three degrees for native
+  species that are everywhere in their range), placed to about 1 km, with the
+  province and country but never the locality. Each names its dataset; the 38
+  datasets are listed in the file with DOI and licence, and the map shows the
+  dataset and licence in every popup.
+
+Only records under **CC0 and CC BY 4.0** are included. Records under CC BY-NC
+(most of iNaturalist and several national surveillance programmes) would add
+about 1,390 squares and 48 countries, mostly in the Americas, Asia and
+Australia; `--nc` adds them, and whether this project's use is non-commercial
+is its owner's call. The records show where a species was looked for and
+found: an empty area is not an absence.
+
+```bash
+pip install shapely
+python3 tools/build_map_data.py --recent        # curated + GBIF 2025-2026 (needs api.gbif.org)
+python3 tools/build_map_data.py --recent --nc   # ... including CC BY-NC records
+```
+
 ## Repository layout
 
 ```
@@ -309,6 +345,7 @@ js/audio-engine.js       microphone capture
 js/detector.js           detection + identification engine (pure DSP, runs in Node too)
 js/climate.js            room temperature for the identifier: climate lookup + indoor model
 assets/climate-normals.json  1991-2020 monthly land temperature normals (NOAA GHCN_CAMS, ~52 KB gzipped)
+map-data.json            documented vector records for the map (tools/build_map_data.py)
 sw.js                    service worker (network-first app code, cached tiles)
 vendor/, assets/fonts/   self-hosted Leaflet and fonts (no third-party CDNs)
 federated_server.py      Flask backend: detections, map hotspots, federated model
