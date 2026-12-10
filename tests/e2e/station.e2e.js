@@ -349,7 +349,7 @@ test('station mode: enters, counts and logs a detection from the microphone, dim
     await page.click('#st-copy');
     await until(page, () => typeof window.__copied === 'string', null, 3000, 'the copied summary');
     const copied = await page.evaluate(() => window.__copied);
-    assert.match(copied, /^MosquitoNet station summary \(app \d+\.\d+\.\d+, sensitivity 3 of 5\)\n/);
+    assert.match(copied, /^MosquitoNet station summary \(app \d+\.\d+\.\d+, sensitivity 1 of 5\)\n/);
     assert.match(copied, new RegExp(`^Detections: ${n}\\b`, 'm'));
     if (nP) assert.match(copied, new RegExp(`^Possible \\(below 70% confidence, not counted above, never shared\\): ${nP}$`, 'm'));
     assert.match(copied, /^Battery: 80% → 79% unplugged/m);

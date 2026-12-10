@@ -24,6 +24,21 @@ what reaches the user"): every detection the engine reports is now shown,
 below 70 % confidence as a "possible mosquito". The engine figures of the
 earlier rounds are not affected.
 
+**The app preselects level 1 from version 3.6.0** (level 3 before; a saved
+choice is kept). "The default level" in this document means level 3
+throughout: the level the app preselected when each round was written, the
+engine's own default and the reference level of `tools/eval`. Why level 1:
+with each operating point chosen without the scored site it finds 92 of 304
+audible mosquito windows at the mosquito's pitch where level 3 finds 24, and
+47 of 94 labelled Culex episodes against 19, for 19 against 10 events on
+ESC-50 (3.27 h) and 39 against 10 visible events on the street,
+construction-site and speech recordings (1.10 h); its events that reach 70 %
+and are shared number 1 on those recordings against 5 at level 3, and 11
+against 9 on ESC-50 (fifth and sixth rounds). That choice was made after
+those figures were known, on the owner's stated preference for more true
+detections at the price of more false alarms; it is not the outcome of a
+rule stated beforehand.
+
 **The analysis geometry was tested in the seventh round** (section "Seventh
 round: analysis window and hop") and stays at an 8192-point window every
 4096 samples; every figure in this document is at that geometry unless its

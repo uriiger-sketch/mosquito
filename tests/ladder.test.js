@@ -1,5 +1,6 @@
 'use strict';
-// The sensitivity ladder: six positions, 0 ("Max") … 5 (strictest), default 3
+// The sensitivity ladder: six positions, 0 ("Max") … 5 (strictest); the engine's
+// default is 3, the app preselects 1
 // (js/detector.js MN_LEVELS; docs/REAL_DATA.md, "Fifth round").
 //  • which constants each level carries (levels 2, 4 and 5 are the points they
 //    were before the ladder was re-chosen), and what setSensitivity accepts;
@@ -153,12 +154,12 @@ test('changing the level mid-session, in any direction, keeps the engine consist
 // ── The page ──────────────────────────────────────────────────────────────
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-test('page: six positions, "Max" first, 3 checked; a hint for each', () => {
+test('page: six positions, "Max" first, 1 checked (the app\'s default); a hint for each', () => {
   const seg = html.match(/<div class="seg seg-6" id="sens-seg">([\s\S]*?)<\/div>/);
   assert.ok(seg, 'the sensitivity control');
   const radios = [...seg[1].matchAll(/<input type="radio" name="sens" id="sens-(\d)" value="(\d)"( checked)?><label for="sens-\d">([^<]+)<\/label>/g)];
   assert.deepEqual(radios.map(m => [m[1], m[2], m[4], !!m[3]]),
-    [['0', '0', 'Max', false], ['1', '1', '1', false], ['2', '2', '2', false], ['3', '3', '3', true], ['4', '4', '4', false], ['5', '5', '5', false]]);
+    [['0', '0', 'Max', false], ['1', '1', '1', true], ['2', '2', '2', false], ['3', '3', '3', false], ['4', '4', '4', false], ['5', '5', '5', false]]);
   assert.match(html, /\.seg\.seg-6 \{ grid-template-columns: repeat\(6, 1fr\); \}/);
   const hints = html.match(/^const SENS_HINTS\s*=\s*\{([\s\S]*?)\n\};/m);
   assert.ok(hints);
@@ -166,8 +167,10 @@ test('page: six positions, "Max" first, 3 checked; a hint for each', () => {
   assert.deepEqual(Object.keys(H2), ['0', '1', '2', '3', '4', '5']);
   assert.match(H2[0], /^Max\b/);
   assert.match(H2[0], /false alarms/, 'the Max hint says what it costs');
-  // The hint shown before any script runs is the default level's.
-  assert.ok(html.includes(`<p class="setting-help" id="sens-hint">${H2[3]}</p>`));
+  // The hint shown before any script runs is that of the app's default level, 1.
+  assert.ok(html.includes(`<p class="setting-help" id="sens-hint">${H2[1]}</p>`));
+  assert.match(H2[1], /^Recommended\b/);
+  assert.match(H2[1], /false alarms/, 'the default\'s hint says what it costs');
 });
 
 test('page: a saved level 0 is kept, and reaches the engine as 0', () => {
@@ -177,11 +180,11 @@ test('page: a saved level 0 is kept, and reaches the engine as 0', () => {
   assert.deepEqual(LEVELS.map(l => settingsFrom({ sens: l }).sens), LEVELS);
   // JSON round trip, as localStorage keeps it.
   assert.equal(settingsFrom(JSON.parse(JSON.stringify({ sens: 0 }))).sens, 0);
-  for (const bad of [undefined, null, '0', '3', 6, -1, 2.5, NaN, true]) assert.equal(settingsFrom({ sens: bad }).sens, 3, String(bad));
-  assert.equal(settingsFrom(null).sens, 3);
+  for (const bad of [undefined, null, '0', '3', 6, -1, 2.5, NaN, true]) assert.equal(settingsFrom({ sens: bad }).sens, 1, String(bad));
+  assert.equal(settingsFrom(null).sens, 1);
   // No "0 means missing" left on the way to the engine, nor in the summary text.
   assert.ok(!/_sensLevel \|\| /.test(html) && !/settings\.sens \|\| /.test(html) && !/\bsens \|\| /.test(html));
-  assert.match(html, /this\.classifier\.setSensitivity\(this\._sensLevel \?\? 3\)/);
+  assert.match(html, /this\.classifier\.setSensitivity\(this\._sensLevel \?\? 1\)/);
   assert.match(html, /if \(r\.checked\) this\.setSensitivity\(parseInt\(r\.value, 10\)\)/);
   const clf = mk();
   clf.setSensitivity(parseInt('0', 10) ?? 3);
