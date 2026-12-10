@@ -136,6 +136,8 @@ const MN_DSP = {
   NOTCH_TAU_S: 2.3,       // fast absorption of lines identified as machines
   CAL_S: 1.86,            // initial noise-floor learning before any decision
   BLANK_NORM: 2,          // mean local normaliser above which a frame is blanked (dev: traffic FA −56 %)
+  BLANK_KEEP_W: 0,        // > 0: such a frame is not discarded whole; bins whose locally normalised
+                          // level reaches this value keep their evidence (process() §2). 0 = blank.
   SUB_VETO: 5,            // whitened level that marks a sub-harmonic as present
   MAX_TRACKS: 4,
   TRACK_MISS_S: 0.4,      // a track survives this long without a supporting peak
@@ -465,21 +467,36 @@ class FarFieldTracker {
     // Extreme broadband frames (median whitened power over 260-2700 Hz above
     // BLANK_NORM × its noise value: bangs, a passing vehicle's tyre roar) carry
     // no usable tonal evidence: let the track statistics decay instead.
+    //
+    // BLANK_KEEP_W > 0 keeps the lines of such a frame instead (0, the default,
+    // discards the frame as above). On real recordings the frames in which a
+    // mosquito is audible are themselves broadband-loud: 19-59 % of them per
+    // recording were blanked, although the tone stood 15-17 dB (median) above
+    // the LOCAL level in them, as far as in the frames that were kept
+    // (docs/REAL_DATA.md, "Noise floor and frame blanking"). In a loud frame a
+    // bin then counts only if its locally normalised level reaches
+    // BLANK_KEEP_W; every other bin, and every track without such a line,
+    // is treated exactly as in a blanked frame.
     this.blanked = false;
+    let keep = 0;                                     // > 0: loud frame, lines ≥ keep only
     if (this.cfg.BLANK_NORM > 0) {
       let m = 0; for (let b = 0; b < nBlk; b++) m += zb[b];
       if (m / nBlk > this.cfg.BLANK_NORM) {
-        for (let k = kLo; k <= kHi; k++) S[k] *= lam;
-        this.blanked = true;
-        for (const t of this.tracks) { t.miss++; t.hist.push(null); if (t.hist.length > this.histLen) t.hist.shift(); }
-        this._prune();
-        return { blanked: true, tracks: this.tracks };
+        if (!(this.cfg.BLANK_KEEP_W > 0)) {
+          for (let k = kLo; k <= kHi; k++) S[k] *= lam;
+          this.blanked = true;
+          for (const t of this.tracks) { t.miss++; t.hist.push(null); if (t.hist.length > this.histLen) t.hist.shift(); }
+          this._prune();
+          return { blanked: true, tracks: this.tracks };
+        }
+        keep = this.cfg.BLANK_KEEP_W;
       }
     }
 
     // ── 3. harmonic sum + sub-harmonic veto + Viterbi/CUSUM update ────
     const V = this.cfg.SUB_VETO, WH = this.WH, bias = this.BIAS;
     for (let k = kLo; k <= kHi; k++) {
+      if (keep > 0 && W[k] < keep) { this.veto[k] = 0; S2[k] = lam * S[k]; continue; }   // loud frame, no line here: decay only
       const w1 = W[k], cap = 2 * w1 + 2;              // H2, H3 count at most ≈ 3 dB above H1
       let hs = WH[0] * w1 + WH[1] * Math.min(this._max3(2 * k), cap) + WH[2] * Math.min(this._max3(3 * k), cap);
       // A lower-pitched source (voice, fly, bee, motor) whose harmonics land
@@ -499,6 +516,7 @@ class FarFieldTracker {
     for (let k = kLo + 1; k < kHi; k++) {
       const s = S[k];
       if (s < pre || s < S[k - 1] || s <= S[k + 1]) continue;
+      if (keep > 0 && this._max3(k) < keep) continue;    // loud frame: only a line that stands out now moves a track
       peaks.push({ k, s });
     }
     peaks.sort((a, b) => b.s - a.s);
@@ -524,7 +542,7 @@ class FarFieldTracker {
       this._update(t, kept[i]);
     }
     this._prune();
-    return { tracks: this.tracks };
+    return keep > 0 ? { loud: true, tracks: this.tracks } : { tracks: this.tracks };
   }
 
   // During calibration the floor is a plain mean, so a tone that is already
