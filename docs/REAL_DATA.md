@@ -684,6 +684,304 @@ headless Chromium with an Ifakara (Tanzania) location: detected as
 **Anopheles**, measured **423–425 Hz** (An. arabiensis females ≈ 400–450 Hz),
 zero JS errors.
 
+## Third round: pitch-matched recall, the noise floor and frame blanking
+
+Engine unchanged in behaviour. This round adds two controls to the real-data
+sweep, tests one hypothesis about the noise floor (false), finds what does
+remove the frames in which a mosquito is audible (frame blanking), tests four
+ways of keeping those frames (none adopted), and tabulates which plausibility
+gates reject real mosquito tracks.
+
+### Two controls beside the recall figure
+
+Recall so far counted an audible 10-s window as found when it held a
+detection at **any** pitch, so a false alarm inside a mosquito recording
+scored as a hit. `tools/real/tune.js` now reports, per recording and pooled:
+
+- **pitch-matched (f0-matched) recall**: the window counts only if a detection
+  in it has its f0 within ±6 % of the tone f0 that the detector-independent
+  estimator found in an audible frame of the same window. Windows whose only
+  agreement is an octave (detection ≈ 2× or ≈ ½× the tone) are counted
+  separately and are not hits. The estimator searches 380–900 Hz and the
+  engine 262–900 Hz, so "½×" can be the engine on a fundamental the estimator
+  cannot see, or a sub-harmonic error; the count shows how many.
+- **chance rate**: the share of the 10-s windows of the real background
+  recordings (bus stop, construction site, indoor speech; 394 windows) that
+  hold one or more detections. It is the any-pitch statistic on audio without
+  a mosquito. It is not a chance rate for a pitch-matched hit: a background
+  window has no tone to match.
+
+Every earlier field of the sweep output is unchanged (765 fields of the
+earlier baseline file compared, 0 differ). Held out by site, fold models,
+engine of this revision:
+
+| Level | CDC any | CDC pitch-matched | Field any | Field pitch-matched | Field octave-only (of which ½×) | CDC + field pitch-matched | Field events/h | Background events (per h) | Chance rate |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 8/162 = 4.9 % | 8/162 = 4.9 % | 48/142 = 33.8 % | 37/142 = 26.1 % [19.5–33.8] | 8 (5) | 45/304 = 14.8 % [11.3–19.2] | 39.8 | 31 (28.1) | 75/394 = 19.0 % [15.5–23.2] |
+| 2 | 9/162 = 5.6 % | 9/162 = 5.6 % | 35/142 = 24.6 % | 28/142 = 19.7 % [14.0–27.0] | 7 (3) | 37/304 = 12.2 % [9.0–16.3] | 34.8 | 20 (18.2) | 35/394 = 8.9 % [6.5–12.1] |
+| 3 (default) | 0/162 | 0/162 | 20/142 = 14.1 % | 17/142 = 12.0 % [7.6–18.3] | 3 (2) | 17/304 = 5.6 % [3.5–8.8] | 24.9 | 10 (9.1) | 14/394 = 3.6 % [2.1–5.9] |
+| 4 | 0/162 | 0/162 | 7/142 = 4.9 % | 6/142 = 4.2 % | 1 (0) | 6/304 = 2.0 % | 9.9 | 6 (5.4) | 7/394 = 1.8 % |
+| 5 | 0/162 | 0/162 | 4/142 = 2.8 % | 3/142 = 2.1 % | 1 (0) | 3/304 = 1.0 % | 9.9 | 2 (1.8) | 2/394 = 0.5 % |
+
+Brackets: Wilson 95 % over windows, which treats windows of one recording as
+independent and is therefore too narrow. No CDC window was octave-only at any
+level. Three field windows at level 1, and none at the other levels, held
+only a detection at an unrelated pitch.
+
+What the controls change:
+
+- Of the 20 field windows found at the default level, 17 are at the tone's
+  pitch and 3 are an octave away (2 at ½×, 1 at 2×). The pitch-matched field
+  recall is **12.0 %**, not 14.1 %. At level 1 it is 26.1 %, not 33.8 %.
+- Ifakara session 2 at the default level: 2 of 25 windows found, both an
+  octave away, none at the pitch.
+- At level 1 a fifth of the background windows hold a detection (19.0 %).
+  The CDC any-pitch recall there (4.9 %) is lower than that, so the
+  any-pitch count alone could not tell it from background activity. Two
+  things do: all 8 windows are at the tone's pitch, and of the 153 CDC
+  windows the estimator calls inaudible, 0–1 holds a detection at any level.
+
+### Does the noise floor learn a mosquito as noise?
+
+Hypothesis: the per-bin noise floor of `FarFieldTracker.process` follows a
+persistent mosquito tone (strong-line rise of 4 %/s, the plain average with
+τ = 9.3 s below four times the floor, the start-up calibration, the machine
+flag with its notch) and so removes the tone it should detect.
+
+**Rule, written before any number was measured.** Unit: the audible frames of
+the independent estimator, each recording streamed whole at the default
+level. At the tone's bin, compare the engine's floor with a shadow floor that
+follows the same update rule but is frozen in every bin within ±2 bins of the
+first three harmonics of a live track. The hypothesis is supported for a
+recording if (D1) the median loss of whitened level against the frozen floor
+is ≥ 3 dB, or (D2) ≥ 20 % of the audible frames lose ≥ 3 dB, or (D3) ≥ 10 %
+of the audible frames are blanked, notched at the tone's bin, or on a track
+flagged as a machine. 3 dB is a factor 2 in the engine's tone evidence; less
+cannot turn a 0–5 % recall into a useful one.
+
+| Recording | Audible frames | Floor under the tone above its neighbourhood, net of the recording's own spectrum: median / 90th pct (dB) | … first → last third of the recording (dB) | Level lost against the frozen floor: median / 90th / 99th pct (dB) | Frames losing ≥ 3 dB | Notched / machine track / in calibration |
+|---|---|---|---|---|---|---|
+| CDC *Ae. aegypti* | 777 | 0.2 / 2.1 | 1.1 → −0.1 | −0.1 / 0.3 / 0.8 | 0.0 % | 0.0 % / 0.0 % / 0.4 % |
+| CDC *Ae. albopictus* | 959 | 0.3 / 2.7 | 1.3 → 0.0 | 0.0 / 0.4 / 1.0 | 0.0 % | 0.0 % / 0.0 % / 0.1 % |
+| CDC *Cx. quinquefasciatus* | 219 | 0.3 / 2.2 | 0.8 → 0.1 | 0.0 / 0.4 / 0.7 | 0.0 % | 0.0 % / 0.0 % / 0.9 % |
+| Ifakara session 1 | 1634 | 0.2 / 2.1 | 0.4 → 0.0 | −0.1 / 0.7 / 1.7 | 0.0 % | 0.0 % / 0.0 % / 0.2 % |
+| Ifakara session 2 | 1164 | 0.3 / 3.6 | 1.6 → 0.2 | −0.5 / 0.4 / 1.1 | 0.0 % | 0.0 % / 0.0 % / 0.8 % |
+| DRC | 2077 | 0.6 / 2.6 | 0.3 → 0.5 | 0.0 / 1.4 / 2.5 | 0.3 % | 0.0 % / 0.0 % / 0.4 % |
+
+**Decision: the hypothesis is false for the floor.** D1 and D2 fail in all
+six recordings. The floor under the tone stands 0.2–0.6 dB (median) above its
+neighbourhood, and that excess falls during five of the six recordings
+instead of growing. Freezing the floor under every live track would return
+at most 0.0 dB at the median and 2.5 dB at the 99th percentile. No audible
+frame is notched or on a machine-flagged track. The floor is not what
+suppresses the culture-cup mosquitoes, and no engine change was made for it.
+
+A second, non-causal reference was also computed (a floor held at its value
+from before each tone began). It gives 0.0–1.7 dB at the median; in Ifakara
+session 1, 20.7 % of the kept audible frames lose ≥ 3 dB against it. The net
+excess over the neighbouring bins in that recording is 0.2 dB, so what rose
+there is the level of the whole neighbourhood, which the local normaliser
+divides out, not the line.
+
+### Frame blanking discards the frames in which the mosquito is audible
+
+The same rule, part D3. A frame whose mean local normaliser exceeds
+`BLANK_NORM` = 2 is discarded whole: no bin adds evidence and every track
+misses the frame.
+
+| Recording | All frames blanked | Audible frames blanked | Blank runs: median / 90th pct / longest (s) | Tone above the local level in blanked audible frames: median / 10th pct (dB) | … in kept audible frames (dB) |
+|---|---|---|---|---|---|
+| CDC *Ae. aegypti* | 6.4 % | **39.6 %** | 0.19 / 0.74 / 2.88 | 17.4 / 11.3 | 12.2 / 6.4 |
+| CDC *Ae. albopictus* | 5.1 % | **25.0 %** | 0.19 / 0.56 / 2.79 | 17.0 / 11.0 | 11.8 / 7.4 |
+| CDC *Cx. quinquefasciatus* | 5.1 % | **21.5 %** | 0.19 / 0.56 / 2.97 | 16.4 / 10.5 | 11.6 / 4.4 |
+| Ifakara session 1 | 41.5 % | **58.9 %** | 0.28 / 2.51 / 13.37 | 17.4 / 10.7 | 16.2 / 9.9 |
+| Ifakara session 2 | 34.8 % | **41.9 %** | 0.65 / 1.76 / 3.53 | 16.1 / 10.4 | 13.3 / 6.3 |
+| DRC | 26.7 % | **46.7 %** | 0.09 / 1.95 / 6.22 | 14.9 / 8.7 | 14.0 / 9.2 |
+| Bus stop | 25.4 % | — | 0.19 / 0.56 / 6.13 | — | — |
+| Construction site | 35.4 % | — | 0.19 / 0.93 / 13.75 | — | — |
+| Indoor speech | 38.8 % | — | 0.19 / 1.21 / 6.50 | — | — |
+
+**Decision: supported in all six recordings (limit 10 %).** Between a fifth
+and three fifths of the audible frames are discarded before any gate sees
+them. In the CDC recordings 5.1–6.4 % of all frames are blanked but
+21.5–39.6 % of the audible ones: the frames in which the insect is audible
+are the loud ones. The blank runs are short (median 0.09–0.65 s), so this is not a floor
+that lags a step in level. In the blanked audible frames the tone stands
+14.9–17.4 dB (median) above the local level, as far as or further than in
+the audible frames that are kept. The frames are discarded for their
+broadband level, not for want of a line.
+
+### Keeping loud frames: four candidates, none adopted
+
+**Rule, written before any candidate was run.** Four candidates, all
+constants: `BLANK_NORM` 8 (A8) and 0, no blanking (A0); and a new constant
+`BLANK_KEEP_W` of 8 (K8) or 16 (K16), which does not discard a loud frame but
+lets a bin count only if its locally normalised level reaches that value,
+every other bin and every track without such a line behaving as in a blanked
+frame. The values were fixed beforehand (8 is 9 dB above the local level;
+16 is 12 dB, the independent estimator's own threshold).
+
+Choice, nested leave-one-site-out with the existing fold models: on each
+fold's five development sites, at levels 1 and 3, a candidate is admissible
+if its background events stay within 1.25× the baseline's at both levels and
+its chance rate rises by no more percentage points than its pooled
+pitch-matched recall; among admissible candidates the fold takes the highest
+pitch-matched count, otherwise it keeps the baseline. The candidate chosen by
+most folds would ship, and only if, on the held-out sites at levels 1–3:
+(F1) pooled pitch-matched recall falls at no level and rises at one or more,
+with neither CDC nor field falling by more than 2 windows, and a gain of 2
+windows or fewer counting as no measurable effect; (F2) background events
+rise by no more than 25 % (31 → ≤ 38, 20 → ≤ 25, 10 → ≤ 12); (F3) the chance
+rate rises by no more points than the pooled pitch-matched recall; (F4)
+`npm test` and `npm run -s eval:quick` pass with the thresholds unchanged;
+(F5) background events at levels 4 and 5 do not rise.
+
+**Choice on the development sites.** All six folds keep the baseline. Every
+candidate fails both admissibility conditions in every fold: its background
+events exceed 1.25× the baseline's at level 1 or 3, and its chance rate
+rises by more points than its pitch-matched recall at level 1 or 3. So the
+nested held-out estimate is the baseline table above.
+
+**Held-out sites, each candidate fixed** (reported, not used for the choice;
+fold models not refitted):
+
+| Level | Engine | CDC pitch-matched (of 162) | Field pitch-matched (of 142) | CDC + field (of 304) | Background events (per h) | Chance rate (of 394) |
+|---|---|---|---|---|---|---|
+| 1 | baseline | 8 | 37 | 45 = 14.8 % | 31 (28.1) | 75 = 19.0 % |
+| 1 | K16 | 18 | 32 | 50 = 16.4 % | 37 (33.6) | 86 = 21.8 % |
+| 1 | K8 | 23 | 37 | 60 = 19.7 % | 36 (32.7) | 113 = 28.7 % |
+| 1 | A8 | 25 | 39 | 64 = 21.1 % | 50 (45.4) | 128 = 32.5 % |
+| 1 | A0 | 25 | 50 | 75 = 24.7 % | 49 (44.5) | 136 = 34.5 % |
+| 2 | baseline | 9 | 28 | 37 = 12.2 % | 20 (18.2) | 35 = 8.9 % |
+| 2 | K16 | 13 | 21 | 34 = 11.2 % | 20 (18.2) | 37 = 9.4 % |
+| 2 | K8 | 13 | 20 | 33 = 10.9 % | 27 (24.5) | 45 = 11.4 % |
+| 2 | A8 | 16 | 24 | 40 = 13.2 % | 28 (25.4) | 55 = 14.0 % |
+| 2 | A0 | 17 | 29 | 46 = 15.1 % | 30 (27.2) | 60 = 15.2 % |
+| 3 | baseline | 0 | 17 | 17 = 5.6 % | 10 (9.1) | 14 = 3.6 % |
+| 3 | K16 | 3 | 13 | 16 = 5.3 % | 13 (11.8) | 18 = 4.6 % |
+| 3 | K8 | 3 | 14 | 17 = 5.6 % | 15 (13.6) | 23 = 5.8 % |
+| 3 | A8 | 4 | 18 | 22 = 7.2 % | 13 (11.8) | 25 = 6.3 % |
+| 3 | A0 | 5 | 10 | 15 = 4.9 % | 16 (14.5) | 26 = 6.6 % |
+
+**Decision: nothing ships.** `BLANK_NORM` stays 2 and `BLANK_KEEP_W` stays 0;
+the engine's output is identical to the previous revision (the baseline sweep
+re-run with the final code is byte-identical). On the held-out table each
+candidate also fails F1, F2 and F3 on its own:
+
+- Every candidate finds more of the culture-cup mosquitoes at every level
+  (level 1: 8 → 18–25 of 162; level 3: 0 → 3–5), with no octave-only window
+  and 0–2 of the 153 inaudible CDC windows detected. Blanking does cost CDC
+  recall.
+- Background events rise with every candidate at every level but one (K16 at
+  level 2, equal), by up to 61 % (A8 at level 1, 31 → 50), and the chance
+  rate rises by more points than the pooled pitch-matched recall at every
+  level for every candidate.
+- Field pitch-matched recall falls at levels 2 and 3 for K8 and K16 (28 →
+  20–21 and 17 → 13–14), at level 1 for K16 (37 → 32), at level 2 for A8
+  (28 → 24) and at level 3 without blanking (17 → 10). The cause was not
+  investigated.
+- Against the baseline's own curve through its five levels (false alarms/h
+  against pooled pitch-matched windows), every candidate at levels 2 and 3
+  lies below it, except A0 at level 2, which is 1.7 windows above (46
+  against 44.3 interpolated at the same false-alarm rate). They move along
+  the existing trade-off or fall short of it. At level 1 the candidates lie
+  beyond the curve's last point, where there is nothing to compare with.
+
+The blanked frames hold mosquito lines and, in the background recordings,
+other lines that the present track evidence does not tell apart. Keeping
+them is worth another test once the evidence can. The constant and its code
+path stay in the engine, off, with a test (`tests/blank-keep.test.js`).
+
+### Where an audible frame stops
+
+Default level, fold models, share of each recording's audible frames. Each
+frame is counted at the first stage that stops it.
+
+| Stage | CDC *Ae. aegypti* | CDC *Ae. albopictus* | CDC *Cx. quinquefasciatus* | Ifakara session 1 | Ifakara session 2 | DRC |
+|---|---|---|---|---|---|---|
+| Audible frames | 780 | 960 | 221 | 1637 | 1173 | 2086 |
+| In the 2-s start-up calibration | 0.4 % | 0.1 % | 0.9 % | 0.2 % | 0.8 % | 0.4 % |
+| Excluded (speech label) | 2.4 % | 2.0 % | 10.4 % | 0.0 % | 0.0 % | 0.0 % |
+| **Frame blanked** | 39.4 % | 24.3 % | 19.0 % | 58.8 % | 41.6 % | 46.5 % |
+| No track at the tone: all four track slots held by other tracks | 14.7 % | 15.9 % | 13.6 % | 3.9 % | 10.0 % | 3.4 % |
+| No track: statistic below 0.2 τ | 5.4 % | 4.8 % | 6.8 % | 1.2 % | 2.1 % | 2.8 % |
+| No track at f0, one at f0/2 | 0.6 % | 3.2 % | 3.2 % | 2.3 % | 3.9 % | 0.4 % |
+| No track: sub-harmonic veto, band edge, merged peak or association | 5.1 % | 4.8 % | 5.4 % | 1.4 % | 3.8 % | 1.0 % |
+| Track at the tone, below τ | 4.0 % | 4.4 % | 10.4 % | 1.4 % | 2.0 % | 1.0 % |
+| Track ≥ τ, younger than 0.35 s | 9.7 % | 10.8 % | 7.2 % | 8.3 % | 8.2 % | 5.8 % |
+| **Track eligible** (≥ τ, ≥ 0.35 s) | 18.2 % | 29.7 % | 23.1 % | 22.5 % | 27.6 % | 38.7 % |
+| … eligible frames on which every lock-path gate passes | 0 of 142 | 7 of 285 | 0 of 51 | 14 of 369 | 16 of 324 | 78 of 807 |
+| … on a track marked a continuation (cannot count as a burst) | 42.3 % | 28.8 % | 23.5 % | 32.0 % | 42.9 % | 33.1 % |
+| … model score ≥ 0.6 / ≥ 0.8 | 40.1 % / 9.9 % | 58.6 % / 25.6 % | 43.1 % / 17.6 % | 65.9 % / 40.1 % | 47.5 % / 7.1 % | 42.1 % / 10.9 % |
+| Audible frames with a detection at the tone's pitch | 0.0 % | 0.0 % | 0.0 % | 2.2 % | 0.0 % | 1.2 % |
+
+Three things stop audible frames, in this order of size: blanking (above);
+the four track slots being held by other tracks, which costs 14–16 % of the
+CDC audible frames (a mean of 3.4–3.8 of the 4 slots is in use in every
+recording, and a new line does not displace a weaker track); and the
+plausibility gates, which pass 0–10 % of the eligible frames on the lock
+path.
+
+### Which gates reject mosquito tracks
+
+A track is a *mosquito track* if it sits at the estimator's tone on audible
+frames, and a *background track* if it is in a background recording. Only
+eligible frames count. Share of tracks that fail the gate on more than half
+of their eligible frames, with the number of tracks, then the share failing
+on every frame. The last column divides the background share of failing
+track-frames by the mosquito share (CDC and field together): above 1 the
+gate rejects background more than mosquitoes, below 1 the reverse.
+
+| Lock-path gate | CDC mosquito tracks (23) | Field mosquito tracks (97) | Background tracks (2119) | Track-frames failing: CDC / field / background | Background ÷ mosquito |
+|---|---|---|---|---|---|
+| `short` (younger than 1.1 s) | 57 % (13) / 43 % | 47 % (46) / 35 % | 77 % (1623) / 60 % | 33 % / 31 % / 61 % | 1.56 |
+| `gaps` (present in under 75 % of frames) | 65 % (15) / 52 % | 51 % (49) / 28 % | 87 % (1851) / 74 % | 72 % / 51 % / 87 % | 1.64 |
+| `steady:n/a` (the modulation test cannot run) | 65 % (15) / 61 % | 46 % (45) / 38 % | 94 % (1982) / 87 % | 45 % / 31 % / 89 % | 1.87 |
+| `steady` (the test ran and found no modulation) | 0 | 0 | 0 % (4) | 0 % / 0 % / 1 % | — |
+| `pitch` (pitch moves faster than the limit) | 22 % (5) / 4 % | 38 % (37) / 21 % | 9 % (201) / 6 % | 35 % / 40 % / 11 % | **0.27** |
+| `vibrato` | 17 % (4) / 17 % | 31 % (30) / 19 % | 28 % (594) / 20 % | 21 % / 27 % / 28 % | 0.99 |
+| `h2>h1` (second harmonic above the first) | 0 | 23 % (22) / 16 % | 7 % (147) / 5 % | 0 % / 26 % / 7 % | **0.38** |
+| `harmonic` (at 2× or 3× a stronger track) | 9 % (2) / 0 % | 11 % (11) / 3 % | 3 % (65) / 1 % | 7 % / 10 % / 4 % | **0.28** |
+| `harmonic-comb` | 0 | 2 % (2) / 1 % | 17 % (365) / 12 % | 1 % / 6 % / 18 % | **10.34** |
+| `sub` | 0 | 0 | 1 % (15) | 0 % / 0 % / 1 % | — |
+| `pure` | 0 | 0 | 0 % (3) | 0 % / 0 % / 0 % | — |
+| Machine gates | 0 | 0 | 0 | 0 % / 0 % / 0 % | — |
+| One or more frames with every lock gate passing | 1 (4 %) | 14 (14 %) | 32 (2 %) | | |
+| Locked | 0 | 3 | 9 | | |
+| Burst path: a hard veto on every frame | 1 (4 %) | 7 (7 %) | 264 (12 %) | | |
+| Burst path: marked a continuation (cannot count) | 3 (13 %) | 35 (36 %) | 299 (14 %) | | |
+| Burst path: best model score ≥ 0.5 / 0.6 / 0.7 / 0.8 | 48 % / 39 % / 35 % / 26 % | 75 % / 67 % / 54 % / 34 % | 33 % / 21 % / 12 % / 5 % | | |
+| Burst path: counted as a burst at this level | 6 (26 %) | 16 (16 %) | 90 (4 %) | | |
+| Track length: median / 90th pct (s) | 1.02 / 2.04 | 1.39 / 5.20 | 0.84 / 2.04 | | |
+
+When `harmonic` fails, the other gates are not evaluated for that frame, so
+their shares are slightly understated. The CDC column rests on 23 tracks.
+
+- `short`, `gaps` and `steady:n/a` reject most background tracks (77–94 %)
+  and about half of the mosquito tracks (46–65 %). They are what stops a real
+  mosquito on the lock path: its track is typically 1.0–1.4 s long, present
+  in 59–73 % of its frames (median), and too short or too broken for the
+  modulation test to run. Blanked runs longer than the 0.4 s a track survives
+  cut tracks short, so these three gates and the blanking are not independent.
+- `pitch`, `h2>h1` and `harmonic` reject mosquito track-frames 2.6 to 3.7
+  times as often as background ones. The measured pitch rate of mosquito
+  tracks is the same as that of background tracks (median 72 Hz/s CDC,
+  63 Hz/s field, 68 Hz/s background). `h2>h1` fails only on field tracks
+  (22 of 97): their ratio of second to first harmonic has median 0.42 and
+  upper quartile 2.4, against 0.23 and 0.36 for the CDC tracks.
+- `vibrato` does not discriminate (ratio 0.99).
+- `harmonic-comb` is the one gate with a large ratio (10.3) at little cost in
+  mosquito tracks (2 of 120).
+- `sub`, `pure`, `steady` and the machine gates almost never fire on these
+  recordings, on either side.
+- The burst path's intermittency rule marks 36 % of field mosquito tracks as
+  continuations of an earlier track, which cannot count; at level 1 it
+  marks 58 % of the CDC (11 of 19) and 60 % of the field mosquito tracks
+  (56 of 93).
+
+The same tables for any level, constants or model:
+`node tools/real/diagnose.js out.json --level 3 --plaus $O/folds-loso.json`.
+
 ## Bottom line
 
 Measured on sites it never saw — neither the plausibility model nor the
@@ -691,7 +989,10 @@ burst operating point of the default level was chosen with the site being
 scored — the engine at the default sensitivity detects about **one in seven**
 audible mosquito windows in real field recordings (14.1 % [9.3–20.8]; DRC
 10.7 %, Ifakara 17.9 %) and none in the CDC culture cups, at **9.1 false
-alarms/h** [4.4–16.7] on street, construction and speech audio. Sensitivity 2
+alarms/h** [4.4–16.7] on street, construction and speech audio. Counting only
+detections at the mosquito's own pitch, the field figure is **12.0 %**
+[7.6–18.3] (17 of 142 windows; 19.7 % at sensitivity 2), and 3.6 % of the
+10-s windows of that background audio hold a detection. Sensitivity 2
 raises field recall to about **one in four** (24.6 %) at 18 false alarms/h,
 but its burst operating point (and sensitivity 1's) is the one chosen on part
 of every MozzBNN recording: the leakage-free choice failed its stated rule
@@ -739,6 +1040,13 @@ node tools/real/burst-choose.js validate $O/bc --levels 3                      #
 node tools/real/burst-choose.js validate $O/bc --levels 3 --plaus $O/folds-loso.json --fold drc
 node tools/real/burst-choose.js choose $O/bc --loso $O/folds-loso.json --devtest $O/folds-devtest-l001.json --synth --json $O/choose.json
 # then tune.js sweep per fold (--fold NAME, the fold's chosen points as configs) recomputes the nested table
+# Third round: the sweep now also prints pitch-matched recall and the chance rate (same commands as above).
+# Noise floor, blanking, funnel and per-gate tables (Markdown on stdout, numbers in the JSON):
+node tools/real/diagnose.js $O/diagnose-L3.json --level 3 --plaus $O/folds-loso.json > $O/diagnose-L3.md
+# Blanking candidates: chosen on each fold's development sites, reported on the held-out sites
+echo '[{"level":1},{"level":1,"BLANK_KEEP_W":16},{"level":1,"BLANK_KEEP_W":8},{"level":1,"BLANK_NORM":8},{"level":1,"BLANK_NORM":0}]' > $O/blank-l1.json   # likewise levels 2 and 3
+node tools/real/tune.js sweep $O/blank-l1.json --scheme loso --side dev  --plaus $O/folds-loso.json --jobs 4 > $O/blank-l1-dev.json
+node tools/real/tune.js sweep $O/blank-l1.json --scheme loso --side test --plaus $O/folds-loso.json --jobs 4 > $O/blank-l1-test.json
 # Held-out sources
 node tools/real/realdata.js --only esc50 --level 3                  # household false alarms (also --level 1 … 5)
 node tools/real/labelled.js --levels 1,2,3,4,5                      # human-labelled Culex (also --plaus $O/candidate.json, --no-male)

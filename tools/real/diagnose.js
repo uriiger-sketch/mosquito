@@ -335,7 +335,7 @@ function markdown(res) {
   for (const n of names) {
     const m = ((G.cdc.gates[n] || {}).mostly || 0) + ((G.field.gates[n] || {}).mostly || 0), mN = G.cdc.tracks + G.field.tracks;
     const b = ((G.background.gates[n] || {}).mostly || 0) / Math.max(1, G.background.tracks);
-    L.push(`| \`${n}\` | ${cell(G.cdc, n)} | ${cell(G.field, n)} | ${cell(G.background, n)} | ${fs_(G.cdc, n)} / ${fs_(G.field, n)} / ${fs_(G.background, n)} | ${m ? (b / (m / mN)).toFixed(2) : b ? '∞' : '—'} |`);
+    L.push(`| \`${n}\` | ${cell(G.cdc, n)} | ${cell(G.field, n)} | ${cell(G.background, n)} | ${fs_(G.cdc, n)} / ${fs_(G.field, n)} / ${fs_(G.background, n)} | ${m ? (b / (m / mN)).toFixed(2) : '—'} |`);
   }
   const row = (lab, f) => L.push(`| ${lab} | ${f(G.cdc)} | ${f(G.field)} | ${f(G.background)} | | |`);
   const of = (k, g) => `${k} (${pc(k / Math.max(1, g.tracks), 0)})`;
