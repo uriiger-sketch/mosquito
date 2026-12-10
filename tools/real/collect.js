@@ -38,7 +38,7 @@ const C = require('../eval/corpus');
 const Sy = require('../eval/synth');
 const { rng, seedFrom, Analyser } = require('../lib/dsp');
 
-const SR = 44100, N = H.N, HOP = H.HOP, BIN = SR / N, BINS = 1120;
+const SR = 44100, N = H.N, HOP = H.HOP, BIN = SR / N, BINS = T.BINS;
 const eng = H.loadEngine();
 // Modulation measurable on quiet insects; tracks eligible from MIN_TRACK_S
 // (override with --min-age) so sub-second flight bursts are represented.
@@ -47,7 +47,7 @@ const eng = H.loadEngine();
 let COLLECT_CFG = { STEADY_MIN_SNR: 4, STEADY_MIN_N: 5, STEADY_EDGE: 0 };
 
 function makeClf(loc) {
-  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
+  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN, hopSamples: HOP });
   clf.setSensitivity(3);
   clf._tune(COLLECT_CFG);
   clf.setTimeOfDay('none');
@@ -86,8 +86,9 @@ function realRows(rows, counts) {
     // POSITIVE only if on ≥ 30 % of its frames that tone sits within ±20 Hz of
     // the track (train.js): co-existing noise tracks in a mosquito recording
     // are not. Labels use the recording's own median, like tune.js.
-    const toneF0 = new Float32Array(to - from);
-    const audible = isMos ? T.audibleFrames(data.spec, from, to, toneF0) : null;
+    // (T.labelsFor / tonesFor: tune.js audibleFrames on this span; off 8192 / 4096, G0's labels.)
+    const toneF0 = isMos ? T.tonesFor([rec])[rec.id] : new Float32Array(to - from);
+    const audible = isMos ? T.labelsFor([rec])[rec.id] : null;
     const win = new Uint8Array(to - from);
     if (isMos) T.audibleWindows(audible).forEach((a, k) => { if (a) win.fill(1, k * T.W10, (k + 1) * T.W10); });
     const clf = makeClf(rec.loc), full = new Float32Array(N / 2), calib = Math.round(2 * SR / HOP);

@@ -24,6 +24,11 @@ what reaches the user"): every detection the engine reports is now shown,
 below 70 % confidence as a "possible mosquito". The engine figures of the
 earlier rounds are not affected.
 
+**The analysis geometry was tested in the seventh round** (section "Seventh
+round: analysis window and hop") and stays at an 8192-point window every
+4096 samples; every figure in this document is at that geometry unless its
+table says otherwise.
+
 ## Data
 
 | Recording (HumBug / MozzBNN, phone, 8 kHz) | Length | Site (`tools/real/splits.js`) | Used as |
@@ -1801,7 +1806,310 @@ round's figures (63 / 47 / 35 / 19 episodes; 58 / 17 / 15 / 10 events).
   shared now.
 - As before: three mosquito sites, none of them a bedroom.
 
+## Seventh round: analysis window and hop
+
+Every round so far analysed an 8192-point spectrum (186 ms at 44.1 kHz,
+5.4 Hz bins, Blackman window) once per 4096 new samples (93 ms). This round
+asks whether another window or hop finds more real mosquitoes at the same
+false alarms. Three other geometries were measured. One, the same window
+read twice as often (8192 / 2048), passed the screening rule on the real
+recordings; the ladder it gives then failed the synthetic gate, so it is
+**not adopted** and the two report-only sets were not touched. A shorter
+window (4096 points) lost at either hop. The app is unchanged: at
+8192 / 4096 a sweep of the six levels is byte-identical before and after
+this round.
+
+### The physics, measured on the labels alone
+
+From the detector-independent tone estimator (`tools/real/geometry.js
+diag`), per recording at 8192 / 4096: the tone's pitch rate between
+consecutive audible frames (frequency by parabolic interpolation of the tone
+bin; pairs more than three bins apart are another tone and are left out;
+estimator noise at the 12 dB the label requires is 6.5 Hz/s), and the runs
+of consecutive audible frames.
+
+| Recording | Audible seconds (share) | Pitch rate, Hz/s: quartile / median / quartile / 90th pct | Runs: number, median / 90th pct length | Runs of 1 frame / fewer than 4 / fewer than 8 (share of audible frames in them) |
+|---|---|---|---|---|
+| CDC *Ae. aegypti* | 72.4 (6.8 %) | 29 / 62 / 116 / 158 | 384, 93 / 372 ms | 58 % (29 %) / 87 % (61 %) / 97 % (85 %) |
+| CDC *Ae. albopictus* | 89.2 (8.9 %) | 21 / 50 / 98 / 139 | 530, 93 / 372 ms | 64 % (35 %) / 90 % (69 %) / 99 % (95 %) |
+| CDC *Cx. quinquefasciatus* | 20.5 (1.8 %) | 37 / 69 / 105 / 146 | 140, 93 / 279 ms | 71 % (45 %) / 94 % (76 %) / 98 % (89 %) |
+| Ifakara, session 1 | 152.0 (35.2 %) | 27 / 65 / 115 / 161 | 609, 186 / 464 ms | 48 % (18 %) / 78 % (44 %) / 95 % (76 %) |
+| Ifakara, session 2 | 108.9 (42.1 %) | 23 / 58 / 110 / 157 | 445, 186 / 557 ms | 43 % (16 %) / 77 % (47 %) / 96 % (83 %) |
+| DR Congo | 193.7 (25.6 %) | 23 / 51 / 94 / 144 | 843, 186 / 464 ms | 47 % (19 %) / 78 % (48 %) / 97 % (85 %) |
+
+Two readings.
+
+- **Glide does not ask for a shorter window.** A tone gliding at rate *c*
+  smears over *c* × (effective window length, about T/1.7 for Blackman);
+  that equals the window's −3 dB resolution (1.68/T) at T² = 2.9/*c*:
+  220 ms at 60 Hz/s (the median), 159 ms at 115 Hz/s (the upper quartile),
+  139 ms at 150 Hz/s (the 90th percentile). The 186 ms window already sits
+  there; a 93 ms window would suit glides above about 330 Hz/s.
+- **Run length leaves room for more frames per second.** 43 to 71 % of the
+  audible runs are a single frame and 77 to 94 % are shorter than the four
+  frames (0.35 s) a track needs before the burst path scores it. With "a
+  run of n frames is n × 93 ms of tone", at a hop of 2048 samples the runs
+  shorter than four frames are those that are one frame today (43–71 %); at
+  1024, none.
+
+The same estimator at the other geometries (same thresholds; audible
+windows counted against the 304 of 8192 / 4096):
+
+| Recording | 8192 / 4096: audible s; pitch rate (median) | 8192 / 2048 | 4096 / 2048 | 4096 / 1024 |
+|---|---|---|---|---|
+| CDC *Ae. aegypti* | 72.4; 62 Hz/s | 73.1; 54 of the 56 windows; 65 | 55.2; 48 of 56; 196 | 55.0; 48 of 56; 207 |
+| CDC *Ae. albopictus* | 89.2; 50 | 89.6; 73 of 77; 58 | 56.6; 63 of 77; 126 | 58.4; 62 of 77; 157 |
+| CDC *Cx. quinquefasciatus* | 20.5; 69 | 20.2; 26 of 29; 68 | 13.0; 16 of 29; 133 | 12.4; 15 of 29; 140 |
+| Ifakara 1 / 2, DR Congo | 152 / 109 / 194; 65 / 58 / 51 | 150 / 110 / 196; all 142; 70 / 69 / 62 | 128 / 89 / 146; all 142; 185 / 155 / 148 | 129 / 88 / 145; all 142; 210 / 185 / 185 |
+
+With half the window the estimator hears 16 to 37 % fewer seconds of tone
+(3 dB less gain per frame) and calls audible one 10-s window, in all six
+recordings, that the long window does not. So the truth used below (the 304
+windows of 8192 / 4096) does not hide passes that only a short window could
+see. At the long window the pitch rate reads the same over 46 ms as over
+93 ms (a drift); at the short window it reads two to three times higher at
+either hop, which is the scatter of a less averaged estimate, not a faster
+glide.
+
+### What in the engine is in bins or frames
+
+| What | Unit as written | At another window N or hop |
+|---|---|---|
+| Band edges, 210 Hz normalisation blocks, every time constant (track memory, noise floors, calibration, `TRACK_MISS_S`, history 4 s, vote and burst windows, gaps, holds) | Hz, seconds; converted when configured | Scales as written. (A block is 20 bins at N = 4096 against 39: the median is noisier.) |
+| ±1 bin at harmonics and sub-harmonics (`_max3`), 3-bin signal sum, line width (±3 against 4 to 8 bins), comb spacing ≥ 5 bins, peaks > 3 bins apart, expected noise sum | bins | Correct as bins: the Blackman main lobe is six bins at any N. Their reach in Hz doubles at N = 4096 (a comb must be 54 Hz apart to be seen, not 27 Hz: a 50 Hz mains comb is no longer resolved). A cost of the short window, measured with it, not corrected. |
+| Track statistic follows ±1 bin per frame; a peak joins a track within 2 bins | bins per frame | 58 and 116 Hz/s at 8192 / 4096; × (8192/N) × (4096/hop) elsewhere. This is what a geometry changes; no sub-bin form exists. |
+| Track statistic gained per frame against the threshold τ | per frame | At one N a steady tone's statistic doubled when the hop halved. **Rescaled** (below). Between window lengths not: a tone gains in proportion to N per frame and noise frames come 1/hop per second; held comparable by the false-alarm budget, not by τ. |
+| Pitch-rate feature: difference of adjacent frames / hop | per frame | At 75 % overlap adjacent frames share most samples: the difference is estimator noise over a short time. **Rescaled.** |
+| Modulation test (`_steadiness`): `STEADY_MIN_N` 8, `BURST_MIN_N` 5, `STEADY_EDGE` 2 frames; variance model for independent frames | frames | **Rescaled.** |
+| `BURST_MIN_FR` (frames at or above θ) | frames | **Rescaled.** |
+| `AMBIENT_GATE_DB` −18, the noise-floor read-out | mean dB per bin | Rises 3 dB per halving of N under the analyser's 1/N scaling. Not rescaled; the gate is 40 dB above any of these recordings. A shorter window, if ever used, needs −10 log₁₀(8192/N). |
+| `PLAUS_MODEL`, `CONF`, estimator-noise formulas (0.47 bin/√SNR; 62/(SNR + 3) dB²) | fitted or measured at 8192 / 4096 | The plausibility model was refitted per geometry. `CONF` (lock path, synthetic) and the noise formulas were not re-measured. |
+
+The four rescalings use one number, OV = frames per half window
+(round(N / 2 hop), at least 1; 1 in the app). The per-frame code assumes
+frames half a window apart, which under a Blackman window are nearly
+independent. At OV = 2: the track statistic adds (harmonic sum − bias)/OV
+per frame; the pitch rate is the difference over OV frames; the modulation
+test takes every OV-th frame of the history; `BURST_MIN_FR` counts OV
+frames as one. A steady synthetic tone then settles at the same statistic
+at 8192 / 2048 as at 8192 / 4096 (`tests/geometry.test.js`; unscaled it is
+twice as high). At OV = 1 the arithmetic is the same expression as before:
+the sweep of the six levels (leave one site out, fold models) is
+byte-identical to the sixth round's, and a digest of every detection and
+track feature of a synthetic scene is pinned in the test. The engine now
+takes the hop from `engine.hopSamples` (the app's audio engine already
+carries it, = fftSize / 2).
+
+### The rule (written before any number of a candidate)
+
+- **Candidates**, a 2 × 2 in window and overlap: 8192 / 2048 (denser hop
+  alone), 4096 / 2048 (shorter window alone, the engine's native 50 %
+  overlap), 4096 / 1024 (both; to be run only if one of the first two
+  passed, or summed to more than +15 over the four budgets).
+- **Held fixed**: the truth (the 304 audible windows, the tone pitches and
+  the 394 background windows of 8192 / 4096; a frame takes the label of the
+  8192 / 4096 frame it lies in), window function and scaling, the model's
+  features and λ (refitted per geometry, leave one site out), the grid of
+  operating points of the fourth round, the four sensitivity labels. τ is
+  not tuned per geometry.
+- **Pass**, for family E (episodes, the structure of levels 0, 1 and 3),
+  held out with the point chosen per fold on the five other sites, at
+  budgets of 10, 20, 30 and 60 background events per hour with the windows
+  clause: pitch-matched windows exceed 8192 / 4096's by more than 15 at two
+  or more budgets, are not more than 15 below at any, the chance rate rises
+  by no more points than recall at the budgets counted, and the replay
+  equals the engine on a sample. (15 windows is what one nested value
+  scatters by from the choice alone, fourth round.) Family B0 is reported
+  and decides nothing.
+- **Then**, for the single best: the fifth round's ladder rule unchanged at
+  that geometry, including the synthetic gate with every limit unchanged
+  and at most three points tried per level; a simulation of the app's read
+  timing; one run on ESC-50 and the labelled *Culex* set with a veto
+  (ESC-50 events at levels 1 and 3 ≤ max(1.5 ×, + 4) of today's, labelled
+  episodes ≥ today's − 3, and more than 5 gained at level 0 or 1).
+
+### Screening, held out
+
+Pitch-matched windows of 304 (CDC + field); background events in 1.10 h and
+10-s background windows with a detection of 394 (chance rate). Point chosen
+per fold on the five other sites; fold models; replay (identical to the
+engine on 27 of 27 recording × point × model comparisons at 8192 / 2048 and
+at 4096 / 2048; at 4096 / 1024 the check was cut short after 7 identical
+ones when its spectra were deleted, and it had failed the rule by then).
+
+| Family E | ≤ 10 events/h | ≤ 20 | ≤ 30 | ≤ 60 |
+|---|---|---|---|---|
+| 8192 / 4096 (today) | 33 (5 + 28); 13 ev; 22 = 5.6 % | 47 (13 + 34); 32 ev; 60 = 15.2 % | 93 (33 + 60); 34 ev; 105 = 26.6 % | 163 (62 + 101); 50 ev; 177 = 44.9 % |
+| **8192 / 2048** | **51** (16 + 35); 18 ev; 29 = 7.4 % | **93** (27 + 66); 26 ev; 44 = 11.2 % | **115** (42 + 73); 38 ev; 90 = 22.8 % | **181** (89 + 92); 51 ev; 193 = 49.0 % |
+| 4096 / 2048 | 33 (15 + 18); 14 ev; 22 = 5.6 % | 73 (32 + 41); 26 ev; 57 = 14.5 % | 75 (32 + 43); 27 ev; 92 = 23.4 % | 139 (72 + 67); 45 ev; 160 = 40.6 % |
+| 4096 / 1024 | 40 (22 + 18); 19 ev; 35 = 8.9 % | 68 (37 + 31); 21 ev; 42 = 10.7 % | 70 (34 + 36); 28 ev; 67 = 17.0 % | 136 (75 + 61); 45 ev; 150 = 38.1 % |
+
+| Family B0 (reported) | ≤ 10 | ≤ 20 | ≤ 30 | ≤ 60 |
+|---|---|---|---|---|
+| 8192 / 4096 | 28 (0 + 28); 11 ev; 17 | 48 (11 + 37); 25 ev; 47 | 69 (28 + 41); 32 ev; 62 | 167 (78 + 89); 58 ev; 182 |
+| 8192 / 2048 | 50 (11 + 39); 17 ev; 25 | 63 (17 + 46); 23 ev; 38 | 79 (17 + 62); 39 ev; 82 | 160 (71 + 89); 51 ev; 146 |
+| 4096 / 2048 | 36 (19 + 17); 16 ev; 21 | 67 (27 + 40); 32 ev; 63 | 80 (30 + 50); 32 ev; 78 | 134 (69 + 65); 39 ev; 172 |
+| 4096 / 1024 | 35 (10 + 25); 12 ev; 19 | 69 (38 + 31); 21 ev; 49 | 107 (57 + 50); 34 ev; 86 | 124 (58 + 66); 49 ev; 128 |
+
+Octave-only windows are 1 to 3 at 8192 / 2048, 3 to 8 today, 3 to 13 at the
+4096 window. Model fit, held out by site: 114 tone-matched mosquito tracks
+and track AUC 0.68 (bootstrap interval 0.63 to 0.72) today; 95 and 0.73
+(0.48 to 0.86) at 8192 / 2048; 64 and 0.56 (0.42 to 0.67) at 4096 / 2048;
+56 and 0.66 (0.41 to 0.82) at 4096 / 1024.
+
+By the rule:
+
+- **8192 / 2048 passes**: +18, +46, +22, +18 against today; the chance rate
+  rises by 1.8 points where recall rises by 5.9 (≤ 10), falls at ≤ 20 and
+  ≤ 30, and rises by 4.1 against 5.9 at ≤ 60. Its held-out background
+  events exceed the nominal budget at ≤ 10 (18 against today's 13, budget
+  11) and ≤ 30 (38 against 34, budget 33).
+- **4096 / 2048 fails**: 0, +26, −18, −24. **4096 / 1024 fails**: +7, +21,
+  −23, −27. With the short window the culture-cup recordings gain and the
+  field recordings lose (at ≤ 60: CDC 72 and 75 against 62, field 67 and
+  61 against 101).
+
+So halving the hop helps and halving the window does not: what the
+labels suggested.
+
+**A caution, computed after the rule was applied.** The in-sample frontier
+(point chosen on all nine recordings, every recording scored by the model
+that never saw its site: an upper bound, not a result) does not show the
+same gain. Family E at ≤ 10 / 20 / 30 / 60: today 33 / 102 / 122 / 199,
+8192 / 2048 49 / 87 / 134 / 178. By background events allowed (≤ 11, 16,
+22, 27, 33, 44, 55, 66): today 33, 57, 102, 102, 122, 160, 165, 199;
+8192 / 2048 49, 74, 87, 94, 134, 156, 175, 178. The denser hop is ahead
+by more than the 15-window noise only up to 16 events; above that the lead
+changes hands (today +15 at 22 and +21 at 66, the denser hop +12 at 33 and
++10 at 55). Today's nested values sit far below
+its own in-sample frontier at ≤ 20 and ≤ 30 (47 against 102, 93 against
+122); the denser hop's sit near it (93 against 87, 115 against 134). Much
+of the held-out difference is therefore that the points chosen on five
+sites carried over to the sixth better at the denser hop. With six folds
+that can be a property of the geometry or luck; this round cannot tell.
+
+### The app's read timing
+
+Without a capture worklet the app reads the analyser at the first display
+frame at or after each hop (`index.html` `_frame`): spectrum *i* starts at
+the next multiple of 735 samples (60 Hz at 44.1 kHz) after *i* × hop, so at
+a hop of 2048 the true hops are 2205 (79 %) and 1470 samples, and at 4096,
+4410 and 3675. Offline (`MN_JITTER`), the engine was run on spectra taken
+that way, with the points and fold models chosen at exact hops:
+
+| Family E, held out | ≤ 10 | ≤ 20 | ≤ 30 | ≤ 60 |
+|---|---|---|---|---|
+| 8192 / 4096, exact hops | 33; 13 ev | 47; 32 ev | 93; 34 ev | 163; 50 ev |
+| 8192 / 4096, read at 735-sample display frames | 28; 11 ev | 50; 32 ev | 92; 32 ev | 159; 53 ev |
+| 8192 / 2048, exact hops | 51; 18 ev | 93; 26 ev | 115; 38 ev | 181; 51 ev |
+| 8192 / 2048, read at 735-sample display frames | 58; 16 ev | 90; 29 ev | 99; 40 ev | 181; 52 ev |
+| 8192 / 2048, read every 800 samples (the pattern of 48 kHz at 60 Hz) | 58; 12 ev | 88; 23 ev | 111; 36 ev | 176; 48 ev |
+
+The difference between the two geometries is +18, +46, +22, +18 at exact
+hops and +30, +40, +7, +22 with both read at display frames. The display
+timing costs neither geometry anything measurable, so a denser hop would
+not need an AudioWorklet: `hopSamples = fftSize / 4` on the existing
+AnalyserNode path gives these figures. (Not simulated: a 30 Hz display,
+where a 2048-sample hop cannot be kept, and a tab in the background.)
+
+### The ladder at 8192 / 2048, and why it stops there
+
+`tools/real/ladder.js` with the fifth round's rule unchanged, on the
+8192 / 2048 scores, takes family E at every level:
+
+| Level | Point at 8192 / 2048 | Held out, nested: k of 304, events, windows | In sample | Today's level, in sample |
+|---|---|---|---|---|
+| 0 | label 2 lock path; θ 0.5, K 2, W 30 s, tol 0.06, gap 0.1 s, 3 frames | 181 (89 + 92), 51, 193 | 176, 43 ev, 158 w | 173, 47 ev, 154 w |
+| 1 | label 2; θ 0.6, K 2, W 30, tol 0.03, gap 0.1, 3 frames | 96 (27 + 69), 33, 79 | 118, 31, 80 | 110, 30, 66 |
+| 2 | label 3; θ 0.5, K 3, W 30, tol 0.03, gap 0.3, 3 frames | 89 (27 + 62), 23, 40 | 86, 20, 38 | 37, 20, 35 |
+| 3 | label 3; θ 0.8, K 2, W 30, tol 0.03, gap 0.1, 3 frames | 51 (21 + 30), 11, 19 | 41, 10, 14 | 28, 10, 14 |
+
+That ladder, with the model fitted on all six sites at 8192 / 2048
+(`tools/real/geometry-8192-2048.json`), then has to pass the synthetic gate
+(`npm run -s eval:quick`, limits unchanged). It does not:
+
+| Level 3 point | Synthetic false alarms (limit 10) | Brier (limit 0.10) | Level-order rise 2 → 3 (limit 0) | SNR50 (limit −18.5 dB) |
+|---|---|---|---|---|
+| Today, 8192 / 4096 | 9 | 0.079 | −1 | −19.667 |
+| Try 1: the rule's point (W 30, gap 0.1) | 13 | 0.139 | +2 | −18.417 |
+| Try 2: W 30, gap 0.3, 3 frames | 13 | 0.139 | +2 | −18.417 |
+| Try 3: W 15, tol 0.06, gap 0.3, 1 frame | 15 | 0.154 | +4 | −18.417 |
+| Today's level-3 point at 8192 / 2048 (W 15, tol 0.03, gap 0.3, 3 frames) | 12 | 0.136 | +1 | −18.417 |
+| 8192 / 2048, burst path off | 1 | 0.059 | | −18.417 |
+| 8192 / 4096, burst path off | 5 | 0.067 | | −19.667 |
+| 8192 / 4096 with a model refitted the same way (all six sites) | 9 | 0.079 | −2 | −19.667 |
+
+Three points tried, three failures; by the rule the level then keeps
+today's point, which at 8192 / 2048 fails the same limits. Two things are
+behind it. The burst path at the denser hop adds 11 to 14 false alarms
+on the synthetic hummed, sung and played notes, a child's voice and
+television where today's adds 4; the cause is the geometry and not the
+way the model was refitted (last row). And the lock path at the denser hop
+is stricter than today's (1 false alarm against 5; 1.25 dB less sensitive
+on the synthetic tones), which alone misses the SNR50 limit at every
+burst point. The level-order limit is one that is never loosened.
+
+No ladder at 8192 / 2048 therefore satisfies the rule, there is no frozen
+configuration to confirm, and **ESC-50 and the labelled *Culex* set were
+not run**. The veto was not evaluated.
+
+For scale: today's ladder points run at 8192 / 2048 with its model find,
+in sample, 145 / 92 / 35 / 25 windows at levels 0 to 3, where they find
+173 / 110 / 37 / 28 at 8192 / 4096. A denser hop is not a gain without its
+own operating points, and its own points at the default level are the ones
+the synthetic sounds reject.
+
+### Decision
+
+- **Nothing changes in the app**: 8192 / 4096, the six levels and the model
+  stay. No capture worklet is called for.
+- **Kept, inert at 8192 / 4096**: the engine reads `engine.hopSamples` and
+  rescales the four per-frame quantities by OV; a geometry table
+  (`MN_GEOMETRY`, empty) from which a classifier takes its ladder by window
+  and hop; the tools' geometry parameter (`MN_FFT`, `MN_HOP`, `MN_JITTER`,
+  `REAL_LABELS`, `MN_GEOMETRY_JSON`).
+
+### What is not claimed
+
+- **Not that the denser hop is useless.** Held out it found more at every
+  budget, and in sample at the strictest budgets (49 against 33 at ≤ 11
+  background events). What it lacks is a default-level point that the
+  synthetic adversaries accept, and a lock path re-tuned for it. Both are
+  work on the model and the gates, not on the geometry.
+- **Not that the held-out gain is established.** See the caution above: in
+  sample the two frontiers cross.
+- **Nothing about real household false alarms at 8192 / 2048**: ESC-50 was
+  not run. The synthetic result predicts a rise on tonal household sound.
+- **Only three alternatives**, all with the Blackman window and powers of
+  two; no 16384 window (the glide estimate does not favour one), no
+  multi-resolution analysis, no change of the tracker's ±1 bin per frame.
+- The estimator-noise formulas and the lock-path confidence were not
+  re-measured at the other geometries; unit tests with their own frame
+  loop still assume a half-window hop.
+- As before: three mosquito sites, 8 kHz phone recordings, none a bedroom.
+
 ## Bottom line
+
+**Analysis window and hop (seventh round).** Three other analysis
+geometries were measured against the app's 8192-point window read every
+4096 samples, with the truth, the model recipe and the false-alarm budgets
+held fixed and the rule written first. A 4096-point window lost at either
+hop: with half the window the independent estimator itself hears 16 to
+37 % fewer seconds of tone, and the tone's glide (median 50 to 69 Hz/s)
+is already matched by 186 ms. The same window read twice as often
+(8192 / 2048) passed the screening: held out by site it found 51, 93, 115
+and 181 of 304 audible windows at the mosquito's pitch where today's
+geometry finds 33, 47, 93 and 163, at 10, 20, 30 and 60 background events
+per hour, and the gain survives the app's display-frame read timing, so
+it would need no capture worklet. It is not adopted. The ladder the fifth
+round's rule gives at that geometry fails the synthetic gate at the
+default level on all three points tried and on today's point (12 to 15
+synthetic false alarms where the limit is 10 and today has 9; the order of
+levels 2 and 3 reversed), and its lock path is 1.25 dB less sensitive on
+synthetic tones. In sample the two frontiers cross (the denser hop is
+clearly ahead only up to about 16 background events), so part of the held-out
+difference may be chance. ESC-50 and the labelled *Culex* recordings were
+not run. The app's analysis is unchanged.
 
 **What reaches the user (sixth round).** Until this round the app dropped a
 detection below 50 % confidence that joined no event. Held out, that hid 9
@@ -1962,6 +2270,27 @@ node tools/real/tune.js sweep $O/levels6.json --scheme loso --side test --jobs 4
 node tools/real/burst-choose.js record $O/tr --levels 0,1,2,3,4,5
 node tools/real/burst-choose.js validate $O/tr --levels 0,1,2,3,4,5 --plaus $O/folds-loso.json --fold drc
 node tools/real/burst-conf.js $O/tr --loso $O/folds-loso.json --ablate --out $O/burst-conf
+# Seventh round: another analysis geometry (window MN_FFT, hop MN_HOP samples). The truth stays that of
+# 8192 / 4096: write its labels once, then give every tool the geometry, a cache made at it, and the labels.
+node tools/real/geometry.js diag                                      # label-side table at 8192 / 4096
+node tools/real/tune.js labels $O/labels0
+G="MN_FFT=8192 MN_HOP=2048 REAL_CACHE=/tmp/mn-real-8192-2048 REAL_LABELS=$O/labels0"; D=$O/g1; mkdir -p $D
+env $G node tools/real/tune.js cache                                  # ≈ 3 min, 0.8 GB
+env $G node tools/real/geometry.js diag                               # the estimator at that geometry
+env $G node tools/real/collect.js $D/rows.jsonl --min-age 0.35
+env $G node tools/real/train.js $D/rows.jsonl --cv site --lambda 0.01 --folds-out $D/folds-loso.json
+env $G node tools/real/train.js $D/rows.jsonl --cv site --lambda 0.01 --out $D/model-all.json
+env $G node tools/real/frontier.js record $D/fr --struct base         # ≈ 8 min on four cores
+for f in "B0:base:0:1:$D/folds-loso.json" "E:base:1:1,3:$D/folds-loso.json"; do env $G node tools/real/frontier.js score $D/fr --family "$f"; done
+env $G node tools/real/frontier.js validate $D/fr --family "E:base:1:1,3:$D/folds-loso.json" --n 3
+env $G node tools/real/frontier.js choose $D/fr --families B0,E --budgets 10,20,30,60 --json $D/choose.json   # today's: the same on $O/fr
+# (4096 / 2048 and 4096 / 1024 likewise.) The app's read timing: a cache whose spectra start at display frames,
+# then the engine on each fold's chosen points (frontier.js configs → tune.js sweep --fold … --side test, as in the fourth round)
+env $G MN_JITTER=735 REAL_CACHE=/tmp/mn-real-8192-2048-j735 node tools/real/tune.js cache
+# The ladder at 8192 / 2048 and the synthetic gate on it (tries 2, 3 and "today's point": edit level 3 in the JSON)
+env $G node tools/real/ladder.js $D/fr --families B0,E
+MN_FFT=8192 MN_HOP=2048 MN_GEOMETRY_JSON=tools/real/geometry-8192-2048.json npm run -s eval:quick
+MN_FFT=8192 MN_HOP=2048 MN_TUNE='{"BURST_K":0}' node tools/eval/eval.js --quick --check --only detect,fa   # lock path alone
 # Held-out sources
 node tools/real/realdata.js --only esc50 --level 3                  # household false alarms (also --level 0 … 5)
 node tools/real/labelled.js --levels 0,1,2,3,4,5                    # human-labelled Culex (also --plaus $O/candidate.json, --no-male)

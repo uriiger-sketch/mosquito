@@ -1,0 +1,15 @@
+{
+ "_comment": "NOT SHIPPED. The ladder that tools/real/ladder.js (the fifth round's rule, unchanged) gives at an 8192-point window read every 2048 samples, with the plausibility model fitted on that geometry's tracks (all six sites). It fails the synthetic gate (MN_FFT=8192 MN_HOP=2048 MN_GEOMETRY_JSON=<this file> npm run -s eval:quick): docs/REAL_DATA.md, 'Seventh round'. Levels 4 and 5 are the app's. PLAUS_MODEL is entered into every level with a burst path.",
+ "8192/2048": {
+  "TAU_SCALE": [0.85, 0.85, 1.0, 1.0, 1.3, 1.7],
+  "PLAUS_MODEL": {"mu": [0.417227, 1.913331, 0.00372, 0.032552, 1.148715, 0.071975, -0.572192, 0.376357, 1.380232, 0.664672, -0.761433, 1.291151, 0.025674], "sd": [0.283202, 0.651362, 0.020772, 0.051818, 2.187915, 0.146418, 1.271932, 0.484471, 1.970178, 1.198242, 0.989921, 1.915643, 0.489875], "w": [0.098067, 0.774178, 0.239753, -0.250553, 0.054405, -0.910055, 0.114105, -0.776436, -0.053304, 0.668818, 0.391404, -0.052657, -0.238045, 0.362151]},
+  "LEVELS": [
+   {"VOTE_S": 1.5, "VOTE_ON": 0.6, "Z_MOD": 2.0, "BURST_THETA": 0.5, "BURST_K": 2, "BURST_W_S": 30, "BURST_TOL": 0.06, "BURST_GAP_S": 0.1, "BURST_EPISODE": 1, "BURST_MIN_FR": 3},
+   {"VOTE_S": 1.5, "VOTE_ON": 0.6, "Z_MOD": 2.0, "BURST_THETA": 0.6, "BURST_K": 2, "BURST_W_S": 30, "BURST_TOL": 0.03, "BURST_GAP_S": 0.1, "BURST_EPISODE": 1, "BURST_MIN_FR": 3},
+   {"VOTE_S": 2.0, "VOTE_ON": 0.7, "Z_MOD": 2.0, "BURST_THETA": 0.5, "BURST_K": 3, "BURST_W_S": 30, "BURST_TOL": 0.03, "BURST_GAP_S": 0.3, "BURST_EPISODE": 1, "BURST_MIN_FR": 3},
+   {"VOTE_S": 2.0, "VOTE_ON": 0.7, "Z_MOD": 2.0, "BURST_THETA": 0.8, "BURST_K": 2, "BURST_W_S": 30, "BURST_TOL": 0.03, "BURST_GAP_S": 0.1, "BURST_EPISODE": 1, "BURST_MIN_FR": 3},
+   {"VOTE_S": 2.5, "VOTE_ON": 0.75, "Z_MOD": 3.0, "BURST_THETA": 0.8, "BURST_K": 4, "BURST_W_S": 30, "BURST_TOL": 0.06, "BURST_GAP_S": 0.3},
+   {"VOTE_S": 3.0, "VOTE_ON": 0.8, "Z_MOD": 4.0, "BURST_K": 0}
+  ]
+ }
+}

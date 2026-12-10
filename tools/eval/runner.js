@@ -9,12 +9,16 @@
  */
 const { Analyser } = require('../lib/dsp');
 
+// The hop when a job names none: MN_HOP (samples; tests/helpers.js and
+// tools/real use the same variable), else half the window, the app's.
+const ENV_HOP = +process.env.MN_HOP || 0;
+
 // Construct + configure a classifier like App.startListening() does.
 //  o: { sr, N, level, lat, lng, disabled: [ids] }
 function makeClassifier(eng, o) {
   const N = o.N, binHz = o.sr / N;
   const engine = {
-    binHz, sampleRate: o.sr, fftSize: N,
+    binHz, sampleRate: o.sr, fftSize: N, hopSamples: o.hop || ENV_HOP || N / 2,
     freqToBin: (hz) => Math.min(Math.round(hz / binHz), N / 2 - 1),
   };
   const clf = new eng.MosquitoClassifier(engine);
@@ -31,7 +35,7 @@ function makeClassifier(eng, o) {
 
 //  o: { sr, N, hop, seconds, calibSec, timing, onFrame(frameIdx, tEndSec, dets, clf) }
 function drive(clf, scene, o) {
-  const sr = o.sr, N = o.N, hop = o.hop || N / 2;
+  const sr = o.sr, N = o.N, hop = o.hop || ENV_HOP || N / 2;
   const an = new Analyser(N), frame = new Float32Array(N);
   const nHops = Math.floor(o.seconds * sr / hop);
   const calibFrames = Math.round((o.calibSec ?? 2) * sr / hop);
