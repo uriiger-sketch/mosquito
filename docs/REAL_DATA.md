@@ -19,6 +19,11 @@ levels 1 and 3 have other burst operating points than in the tables of the
 first four rounds, which describe the levels as they were when each was
 written. Levels 2, 4 and 5 are unchanged.
 
+**What the app shows changed in the sixth round** (section "Sixth round:
+what reaches the user"): every detection the engine reports is now shown,
+below 70 % confidence as a "possible mosquito". The engine figures of the
+earlier rounds are not affected.
+
 ## Data
 
 | Recording (HumBug / MozzBNN, phone, 8 kHz) | Length | Site (`tools/real/splits.js`) | Used as |
@@ -1557,13 +1562,264 @@ and has not changed.
 - **Burst confidence.** A burst detection's `confidence` is 0.9 × the mean
   model score of its bursts, uncalibrated as before; lower θ at levels 0–2
   means lower values there. Only the app's own thresholds (0.5 to count,
-  0.7 to share) decide what the user sees, and they were not re-examined.
+  0.7 to share) decide what the user sees, and they were not re-examined
+  in this round. The sixth round does: the 0.5 cut is gone, and an attempt
+  to calibrate this confidence failed.
 - **The full synthetic evaluation** (`npm run eval`, per-level SNR50 and
   false alarms on 14 classes) was not re-run; its levels table in
   `docs/EVALUATION.md` describes the ladder before this round.
 - As before: three mosquito sites, none of them a bedroom.
 
+## Sixth round: what reaches the user
+
+The five rounds above count what the *engine* reports. The app did not show
+all of it. Until this round `index.html` let a detection start an event only
+from confidence 0.50 (`CONF_MIN`); a detection below it that joined no event
+was dropped without a trace. An event read "Mosquito detected" and was
+shared once its highest confidence reached 0.70 (`CONF_UPLOAD`). This round
+measures what those two thresholds cost and changes what the app does with
+a detection. The engine's decisions are untouched: no level, no tracker
+constant and no burst rule changed, and a sweep of the six levels before and
+after the round is byte-identical.
+
+### The loss, measured before any change
+
+Engine of commit 2b548b9, every recording scored by the plausibility model
+fitted without its site. Windows are the 304 audible ten-second windows
+(CDC 162 + field 142) with a detection within ±6 % of the independent tone;
+backgrounds are 394 windows in 1.10 h. Events are formed as the app forms
+them (one per engine track; a new track within ±10 % of the wingbeat of an
+event heard less than 60 s ago joins it), which `tools/real/tune.js` now
+mirrors (`appEvents`; `tests/possible-tier.test.js` runs it against the
+app's own `handleDetections` on random streams).
+
+| Level | Every engine detection: windows (CDC + field); background events, windows | Counted by the app (a new event needed ≥ 0.50) | Of those, "detected" and shared (≥ 0.70) |
+|---|---|---|---|
+| 0 | 173 (85 + 88); 84, 154 | 172 (85 + 87); 78, 146 | 50 (8 + 42); 9, 42 |
+| 1 | 110 (51 + 59); 39, 66 | 101 (48 + 53); 25, 50 | 14 (1 + 13); 1, 11 |
+| 2 | 37 (9 + 28); 22, 35 | 25 (9 + 16); 17, 25 | 7 (0 + 7); 4, 4 |
+| 3 | 28 (5 + 23); 10, 14 | 24 (5 + 19); 8, 10 | 24 (5 + 19); 5, 5 |
+| 4 | 6 (0 + 6); 6, 7 | **0**; 4, 5 | 0; 3, 3 |
+| 5 | 3 (0 + 3); 2, 2 | **0**; 2, 2 | 0; 2, 2 |
+
+(The background events of earlier sections, 47 / 30 / 20 / 10 / 6 / 2, join
+by genus; the app joins by wingbeat and so counts 84 / 39 / 22 at levels 0
+to 2 and the same from level 3 up.)
+
+- **The 0.50 cut was cheap at levels 0 and 1** (172 of 173 and 101 of 110
+  windows stayed visible) **and expensive above them**: 12 of 37 windows at
+  level 2, 4 of 28 at level 3, and all of them at levels 4 and 5. There the
+  true detections on the field recordings are lock-path detections with
+  confidence below 0.50, while the events the app did count (4 and 2) are
+  all on background recordings.
+- **"Mosquito detected" holds a small part of what the engine finds below
+  the default**: 50 of 173 windows at level 0, 14 of 110 at level 1, 7 of 37
+  at level 2. At level 3 it holds 24 of 28, because that level's burst rule
+  asks for scores ≥ 0.8 and the confidence is 0.9 × the mean score: every
+  burst detection of the default is confident by construction.
+- Dropping the 0.50 cut changes no confident event at any level on these
+  recordings (9 / 1 / 4 / 5 / 3 / 2 background events with and without it).
+
+### The rule (written before any candidate was measured)
+
+1. **The possible tier ships whatever else happens.** The sensitivity level
+   is the operating point; the app adds no second threshold. Every detection
+   the engine reports starts or joins an event. Below 0.70 the event is a
+   "possible mosquito": shown, kept in History, counted apart; never shared,
+   never a training step. It alerts once, when its confidence first reaches
+   0.50, so nobody is alerted more often than before; below that it is
+   shown silently.
+2. **One candidate for the burst confidence**, fitted once, no second
+   candidate: a logistic of the logit of the mean score, ln of the number of
+   agreeing bursts *n*, ln(1 + *r* − *n*) with *r* the bursts within ±6 % of
+   the pitch in the last five minutes, and ln of the level's track threshold
+   relative to level 3's; weights ≥ 0; firings of levels 0 to 4 pooled. No
+   absolute level and no SNR. A firing is positive when it is on a mosquito
+   recording within ±6 % of an audible tone, negative on a background
+   recording, left out otherwise. Held out: plausibility model and
+   calibrator both fitted without the scored site.
+3. **It ships only if all of these hold, held out:** confident background
+   events at level N no more than before at level N (and at level 0 no more
+   than at level 1 before: 1 / 1 / 4 / 5 / 3 / 2); the share of confident
+   events that are at the mosquito's pitch not below today's at levels 0 to
+   3 (16/26, 5/7, 3/7, 11/16); confident windows not more than 6 below
+   today's at any level and more than 15 above at one. Otherwise the
+   confidence stays as it is and item 1 ships alone.
+4. One run on the two untouched sources at the end, reported by tier; a
+   veto on the confidence change if ESC-50 events reaching 0.70 rose by more
+   than max(50 %, 3 events) at a level 1 to 3.
+
+The prior this calibration would assume is that of the fit: cups that hold
+insects throughout against street, building-site and speech recordings that
+hold none, in the proportion in which they produce firings. It is not the
+prior of a bedroom.
+
+### The calibrated confidence failed, and is not shipped
+
+Held out (`tools/real/burst-conf.js`, one run):
+
+| Level | Confident windows of 304: today → candidate | Confident background events: today → candidate (limit) | Confident events at the mosquito's pitch / all: today → candidate |
+|---|---|---|---|
+| 0 | 50 → 96 | 9 → **32** (1) | 16/26 → **21/55** |
+| 1 | 14 → 69 | 1 → **15** (1) | 5/7 → **18/35** |
+| 2 | 7 → 17 | 4 → **13** (4) | 3/7 → 10/24 |
+| 3 | 24 → 20 | 5 → 4 (5) | 11/16 → 7/11 |
+| 4, 5 | 0 → 0 | 3, 2 → 3, 2 | 0/3, 0/2 unchanged |
+
+It shares more true detections and pays for them with background events:
+the limit is broken at levels 0, 1 and 2 and the share of confident events
+that are right falls at every level 0 to 3. With the calibrator fitted on
+all nine recordings and the fold models, background events are 17 / 9 / 13
+/ 4 / 3 / 2.
+
+Reliability of the 746 held-out firings (685 with a known label), positives
+of known per bin of confidence:
+
+| | Brier | [0, 0.3) | [0.3, 0.5) | [0.5, 0.7) | [0.7, 0.85) | [0.85, 1) |
+|---|---|---|---|---|---|---|
+| candidate | 0.336 | 47/59 | 66/98 | 107/200 | 136/224 | 33/104 |
+| today, 0.9 × mean score | 0.245 | – | 2/6 | 327/603 | 60/76 | – |
+| the fit sites' base rate | 0.352 | | | | | |
+
+The candidate is not monotone (80 % positive in its lowest bin, 32 % in its
+highest) and is worse than what it would replace. 159 of the 296 background
+firings receive ≥ 0.70 (today 16), 169 of the 389 positive ones (today 60).
+
+Why, looked at after the decision: on a site the fit has not seen, the
+evidence of a firing hardly differs between the classes. Medians for CDC /
+field / background firings: mean score 0.67 / 0.72 / 0.68; agreeing bursts
+3 / 3 / 3; recurrences in five minutes 14 / 10 / 8. A bus stop and a
+building site repeat their pitches too. With 57 to 81 % of the fit firings
+positive, a model with nothing to separate on returns roughly the base rate,
+which is above 0.70: the prior of "cups against backgrounds" becomes the
+confidence. The score alone puts 278 of 296 background firings at ≥ 0.70;
+adding *n* 198; adding *r* 158.
+
+Accumulation over minutes could only be tested on the three CDC files
+(17 minutes each of one cup). Ifakara and DRC are ten-second cups joined end
+to end: a pitch that recurs there is another cup's insect, and the number of
+bursts at other pitches is not clutter. Nothing about recurrence in those
+two sites is evidence either way.
+
+What stays in the engine from the attempt is the evidence itself, as an
+additive field of a burst detection: `evidence: { bursts, recurrences,
+score }`. Its confidence is 0.9 × the mean score, as before.
+
+### What ships: the possible tier
+
+| | Before | Now |
+|---|---|---|
+| A detection below 0.50 that joins no event | dropped silently | starts an event: "Possible mosquito", in History, counted as possible |
+| Alert (toast, announcement) | when an event starts (≥ 0.50) | once per event, when its confidence first reaches 0.50 |
+| "Mosquito detected", shared, a federated training step | event's highest confidence ≥ 0.70 | the same |
+| Session, History and station summaries | one count of all events | confident detections, and possible ones apart |
+
+Nothing new leaves the phone: the payload, the server and the 0.70 gate are
+as they were, and the sharing client now also refuses a detection below
+0.70 on its own (`tests/possible-tier.test.js`).
+
+Held out, before → now (confident: unchanged, identical event for event):
+
+| Level | Visible windows of 304 | Confident windows | Background events visible | Confident | Background windows with a visible detection, of 394 |
+|---|---|---|---|---|---|
+| 0 | 172 → 173 | 50 | 78 → 84 | 9 | 146 → 154 (39.1 %) |
+| 1 | 101 → 110 | 14 | 25 → 39 | 1 | 50 → 66 (16.8 %) |
+| 2 | 25 → 37 | 7 | 17 → 22 | 4 | 25 → 35 (8.9 %) |
+| 3 | 24 → 28 | 24 | 8 → 10 | 5 | 10 → 14 (3.6 %) |
+| 4 | 0 → 6 | 0 | 4 → 6 | 3 | 5 → 7 (1.8 %) |
+| 5 | 0 → 3 | 0 | 2 → 2 | 2 | 2 → 2 (0.5 %) |
+
+With the shipped model, which saw half of every recording (description, not
+a result): visible 200 → 200, 131 → 134, 46 → 53, 47 → 51, 3 → 8, 0 → 3;
+confident 96 / 21 / 16 / 47 / 3 / 0; background events visible 78 → 83,
+24 → 37, 13 → 17, 6 → 9, 4 → 6, 2 → 2; confident 11 / 1 / 3 / 3 / 3 / 2.
+
+The gain is what the 0.50 cut used to hide, no more: 9 windows at level 1,
+12 at level 2, 4 at the default, and the first true detections a user of
+levels 4 and 5 can see at all. Its price is the background events that the
+cut also hid: 14 more at level 1, 5 at level 2, 2 at the default. They are
+shown as possible, without an alert below 0.50.
+
+### Confirmatory check (one run, after everything was frozen)
+
+The two sources no choice ever touched, by tier. "Before" is the app's old
+rule on the same engine output; the engine columns reproduce the fifth
+round's figures (63 / 47 / 35 / 19 episodes; 58 / 17 / 15 / 10 events).
+
+| Level | Labelled *Culex* episodes of 94 with a visible detection: before → now | … with a confident one | Unlabelled events, as the app forms them: visible before → now | … confident | ESC-50 events in 3.27 h, as the app forms them: visible before → now | … confident |
+|---|---|---|---|---|---|---|
+| 0 | 62 → **63** | 32 → 32 | 48 → 49 | 8 → 7 | 59 → 61 | 24 → 24 |
+| 1 | 39 → **47** | 24 → 24 | 18 → 24 | 3 → 1 | 17 → 19 | 11 → 11 |
+| 2 | 27 → **35** | 18 → 18 | 8 → 25 | 2 → 2 | 16 → 16 | 9 → 9 |
+| 3 (default) | 15 → **19** | 14 → 14 | 7 → 16 | 7 → 6 | 10 → 10 | 9 → 9 |
+
+- The user now sees every episode the engine detects: 8 more of 94 at
+  levels 1 and 2, 4 more at the default, 1 at level 0. The share of them
+  that is confident was 32/62, 24/39, 18/27, 14/15 and is 32/63, 24/47,
+  18/35, 14/19.
+- The confident events are the same events (29 / 16 / 14 / 17 on the
+  labelled recordings, 24 / 11 / 9 / 9 on ESC-50). Fewer of them count as
+  unlabelled only because an event now begins with its first detection,
+  which for 1, 2 and 1 of them (levels 0, 1 and 3) lies inside a labelled
+  episode.
+- The price on the labelled recordings is in the unlabelled events, which
+  are an upper bound on false alarms (unlabelled flight is common in these
+  recordings): 17 more visible at level 2 and 9 more at the default, all as
+  possible. On household sounds the tier adds 2 events at levels 0 and 1
+  and none at levels 2 and 3.
+- **The veto did not apply and would not have bitten**: no confidence
+  changed, and ESC-50 events reaching 0.70 are 11 / 9 / 9 at levels 1 to 3
+  before and after.
+- These two sources say the same as the failed calibration, from data it
+  never saw: at the default, 9 of the 10 household false alarms are
+  "detected" (≥ 0.70) and so are 14 of the 19 detected episodes. The
+  confidence does not tell a mosquito from a creaking door; the sensitivity
+  level does the separating, and the tier only stops hiding what the level
+  found.
+
+### What is not claimed
+
+- **Not a calibrated confidence.** The one attempt failed its rule. A burst
+  detection's confidence is still 0.9 × the mean model score, and what
+  separates "possible" from "detected" at levels 0 to 2 is that score
+  against 0.78 (0.70 / 0.9), not a probability.
+- **Level 0 does not meet the limit set for it.** The rule asked for no more
+  confident background events at level 0 than level 1 had (1). Level 0 has
+  9, as it had before this round. Only a change of confidence could have
+  lowered it, and the one tried raised it to 32.
+- **The lock path's confidence is the wrong way round on these recordings.**
+  It is fitted on synthetic audio, where it is calibrated (Brier 0.079 in
+  `eval:quick`). Held out on the real recordings, of the events made of
+  lock-path detections only at level 4, the five at a mosquito's pitch have
+  a highest confidence below 0.30 and the three at ≥ 0.70 are on background
+  recordings; at level 5, three of three and two of two. It was not changed:
+  outside this round's rule, and a handful of events.
+- **"Possible" is not a probability either.** Held out at level 1, 28 of 77
+  possible events are at a mosquito's pitch on a mosquito recording and 38
+  are on a background recording; the mix in a room depends on the room.
+- **Not more shared data.** Exactly the events that were shared before are
+  shared now.
+- As before: three mosquito sites, none of them a bedroom.
+
 ## Bottom line
+
+**What reaches the user (sixth round).** Until this round the app dropped a
+detection below 50 % confidence that joined no event. Held out, that hid 9
+of the 110 windows the engine finds at level 1, 12 of 37 at level 2, 4 of
+28 at the default, and every true detection at levels 4 and 5. Now every
+detection is shown: below 70 % as a "possible mosquito", counted apart,
+never shared, without an alert below 50 %. On the untouched labelled
+*Culex* recordings the user sees 47 of 94 episodes at level 1 where the app
+showed 39, and 19 at the default where it showed 15. "Mosquito detected"
+and what is shared are exactly what they were: 14 of those 110 windows at
+level 1, 24 of 28 at the default. One attempt to turn the evidence of a
+burst detection (scores, agreeing bursts, recurrence over five minutes)
+into a calibrated confidence was measured by a rule written beforehand and
+failed it: held out it gave 15 confident background events at level 1
+where there is 1, and was less reliable than the figure it would have
+replaced (Brier 0.336 against 0.245). The confidence shown is therefore
+still not a probability, and at the default 9 of 10 household false alarms
+read "detected".
 
 **The ladder as it ships (fifth round).** There are six positions, 0
 ("Max") to 5; the default is 3. Levels 1 and 3 were re-chosen, each held to
@@ -1699,6 +1955,13 @@ node tools/real/tune.js sweep $O/levels6.json --scheme loso --side test --jobs 4
 # Every sweep above that names {"level":1} or {"level":3} meant those levels as they were before the
 # fifth round: run rounds 1-4 from a checkout of 3847060. frontier.js is not affected (it writes
 # the lock path and threshold of its sensitivity labels out as constants).
+# Sixth round: what reaches the user. The sweep prints, per level, `tiers` (all / confident / old /
+# oldConfident: the app's event rule without and with the old 0.50 cut); burst-conf.js replays the
+# failed calibration from traces (≈ 2 min record, seconds to fit); labelled.js and realdata.js
+# print the same tiers for the two held-out sources below.
+node tools/real/burst-choose.js record $O/tr --levels 0,1,2,3,4,5
+node tools/real/burst-choose.js validate $O/tr --levels 0,1,2,3,4,5 --plaus $O/folds-loso.json --fold drc
+node tools/real/burst-conf.js $O/tr --loso $O/folds-loso.json --ablate --out $O/burst-conf
 # Held-out sources
 node tools/real/realdata.js --only esc50 --level 3                  # household false alarms (also --level 0 … 5)
 node tools/real/labelled.js --levels 0,1,2,3,4,5                    # human-labelled Culex (also --plaus $O/candidate.json, --no-male)

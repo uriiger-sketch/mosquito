@@ -1,7 +1,7 @@
 'use strict';
 /*
  * How a detection is PRESENTED, in the real page: presence first ("Mosquito
- * detected" from CONF_UPLOAD, "Possible mosquito" from CONF_MIN), then the
+ * detected" from CONF_UPLOAD, "Possible mosquito" below it), then the
  * measured wingbeat, then the species it is "consistent with" from the
  * engine's posterior, labelled unconfirmed — sound alone can't confirm the
  * species. Disease risk only as "If this is …". The same order in the toast,

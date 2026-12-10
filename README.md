@@ -83,9 +83,15 @@ Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosqui
    coverage, on held-out sites), and since no level met it, both are off.
 4. **Confidence** — `confidence` is a calibrated probability that the track
    is a real mosquito (logistic model; Brier 0.044, ECE 0.058 on the
-   synthetic test split). It sets the headline: from 50 % "Possible mosquito",
-   from 70 % "Mosquito detected" (below 50 % it is a candidate, shown as
-   "checking", and not counted). Finds ≥ 70 % are confident — shared with the
+   synthetic test split; a burst detection carries 0.9 × its mean model
+   score instead, not calibrated). The sensitivity level is the operating
+   point: every detection the engine reports at it reaches the user, with
+   no second threshold. Below 70 % it is a "Possible mosquito" — on the
+   dial, in History, counted apart from detections, never shared, never a
+   training step, and below 50 % shown without an alert; from 70 % "Mosquito
+   detected" (through 3.5.0 a new event below 50 % was dropped silently, which
+   hid 12 of 37 audible mosquito windows at level 2 and all of them at
+   levels 4 and 5: docs/REAL_DATA.md, "Sixth round"). Finds ≥ 70 % are confident — shared with the
    map, as a species row where the public identification names a species and
    as a presence row otherwise (every find, in this version), and one training
    step for the shared model where the find names at least a genus (none in
