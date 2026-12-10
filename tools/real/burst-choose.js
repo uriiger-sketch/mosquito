@@ -62,7 +62,8 @@ for (const gap of GAPS) for (const theta of [0.5, 0.6, 0.7, 0.8]) for (const K o
     if (K === 1 && (W !== 15 || tol !== 0.03)) continue;
     GRID.push({ theta, K, W, tol, gap });
   }
-const keyOf = (g) => g.K === 0 ? 'off' : `θ${g.theta} K${g.K} W${g.W} tol${g.tol} gap${g.gap}`;
+// g.ep (BURST_EPISODE) and g.M (BURST_MIN_FR) are the engine's defaults when absent (0, 1).
+const keyOf = (g) => g.K === 0 ? 'off' : `θ${g.theta} K${g.K} W${g.W} tol${g.tol} gap${g.gap}` + (g.ep ? ' ep' : '') + (g.M > 1 ? ` M${g.M}` : '');
 // The shipped points, read from the engine (level → point).
 function shippedPoint(level) {
   const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
@@ -71,7 +72,8 @@ function shippedPoint(level) {
   return c.BURST_K > 0 ? { theta: c.BURST_THETA, K: c.BURST_K, W: c.BURST_W_S, tol: c.BURST_TOL, gap: c.BURST_GAP_S } : { K: 0 };
 }
 const toCfg = (g) => g.K === 0 ? { BURST_K: 0 }
-  : { BURST_THETA: g.theta, BURST_K: g.K, BURST_W_S: g.W, BURST_TOL: g.tol, BURST_GAP_S: g.gap };
+  : { BURST_THETA: g.theta, BURST_K: g.K, BURST_W_S: g.W, BURST_TOL: g.tol, BURST_GAP_S: g.gap,
+      ...(g.ep ? { BURST_EPISODE: 1 } : {}), ...(g.M > 1 ? { BURST_MIN_FR: g.M } : {}) };
 
 // ── record ────────────────────────────────────────────────────────────────
 // One engine run at `level` with the burst path held open. `src` is a stream of
@@ -80,10 +82,10 @@ const toCfg = (g) => g.K === 0 ? { BURST_K: 0 }
 function traceRun(level, extra, src) {
   const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
   clf.setSensitivity(level);
-  clf._tune({ ...extra, BURST_K: 1, BURST_THETA: 2, BURST_GAP_S: 0 });   // burst path held open
+  clf._tune({ ...extra, BURST_K: 1, BURST_THETA: 2, BURST_GAP_S: 0, BURST_EPISODE: 0 });   // burst path held open
   clf.setTimeOfDay('none');
   if (src.loc) clf.setLocation(src.loc[0], src.loc[1]);
-  const rows = [], xs = [], bc = {}, calls = [], lock = [];
+  const rows = [], xs = [], bc = {}, calls = [], lock = [], trk = [], seen = new Set();
   let cur = null, i = -1;
   const plaus = clf._plausibility.bind(clf), plausP = clf._plausP.bind(clf), burstDet = clf._burstDetection.bind(clf);
   clf._plausibility = (t, o = {}) => {
@@ -117,12 +119,26 @@ function traceRun(level, extra, src) {
     const d = clf.analyze(src.frame(i), null);
     if (d.some(q => q.mode === 'burst')) throw new Error('burst detection while recording');
     if (src.excl(i)) excl.push(i);
+    // What the episode rule (BURST_EPISODE, MosquitoClassifier._episodes) reads:
+    // every track on every frame until it has been strong (T ≥ τ/2) once, and
+    // on every strong frame after that, in the engine's order, with the pitch
+    // of that frame: [i, id, f, flags, id, f, flags, …]; flags: 1 = strong,
+    // + 2 = the line stands out in this frame (whitened level ≥ 4).
+    let e = null;
+    for (const t of clf.ff.tracks) {
+      const strong = t.T >= 0.5 * clf.ff.TAU;
+      if (!strong && seen.has(t.id)) continue;
+      if (strong) seen.add(t.id);
+      const h = t.hist[t.hist.length - 1];
+      (e || (e = [i])).push(t.id, h ? h.f : t.k * clf.binHz, (strong ? 1 : 0) + (h && h.w1 >= 4 ? 2 : 0));
+    }
+    if (e) trk.push(e);
     // Array.from: plain arrays of this realm, not the engine's vm realm.
     if (d.length) lock.push([i, Array.from(d, q => ({ track: q.trackId, f0: q.f0, genus: q.genus, sp: q.species.id, level: q.taxonLevel, conf: q.confidence }))]);
   }
   const nx = xs.length ? xs[0].length : 13, x = new Float64Array(xs.length * nx);   // 13 features per row
   xs.forEach((v, r) => x.set(v, r * nx));
-  return prepTrace({ level, n: src.n, calib, excl, nx, rows, bc, calls: ranges(calls), lock, extra }, x);
+  return prepTrace({ level, n: src.n, calib, excl, nx, rows, bc, calls: ranges(calls), lock, trk, extra }, x);
 }
 function ranges(a) {
   const out = [];
@@ -174,15 +190,67 @@ function scores(tr, model) {
   return p;
 }
 
-// Bursts of one point: each track bursts at the first scored frame with p ≥ θ,
-// unless the intermittency rule (gap, tol) marked it a continuation.
+// Bursts of one point: each track bursts at the first scored frame with p ≥ θ
+// (the g.M-th such frame with BURST_MIN_FR), unless the intermittency rule
+// (gap, tol) marked it a continuation. With g.ep (BURST_EPISODE) the unit is
+// the episode: see burstsEp.
 function bursts(tr, p, g) {
+  if (g.ep) return burstsEp(tr, p, g);
   const bcIdx = GAPS.indexOf(g.gap) * TOLS.length + TOLS.indexOf(g.tol), done = new Set(), out = [];
+  const M = g.M || 1, cnt = M > 1 ? new Map() : null;
   for (let r = 0; r < tr.rows.length; r++) {
     const [i, id, f] = tr.rows[r];
     if (done.has(id)) continue;
     if (tr.bc[id] && tr.bc[id][bcIdx]) { done.add(id); continue; }
-    if (p[r] >= g.theta) { done.add(id); out.push({ fr: i, f, p: p[r] }); }
+    if (p[r] >= g.theta) {
+      if (cnt) { const n = (cnt.get(id) || 0) + 1; cnt.set(id, n); if (n < M) continue; }
+      done.add(id); out.push({ fr: i, f, p: p[r] });
+    }
+  }
+  return out;
+}
+
+// The same with BURST_EPISODE: MosquitoClassifier._episodes replayed from the
+// recorded tracks (tr.trk), then the engine's scoring per episode. The engine
+// prunes episodes that can no longer be joined; here `hot` holds the joinable
+// ones and the earliest created wins, which is the engine's first match.
+function burstsEp(tr, p, g) {
+  const gap = Math.round(g.gap / HOP_S), tol = g.tol, M = g.M || 1, out = [];
+  const epOf = new Map(), done = new Set();
+  let hot = [], seq = 0, ti = 0, r = 0;
+  const trk = tr.trk, rows = tr.rows;
+  while (ti < trk.length || r < rows.length) {
+    const i = Math.min(ti < trk.length ? trk[ti][0] : Infinity, r < rows.length ? rows[r][0] : Infinity), now = i + 1;
+    if (ti < trk.length && trk[ti][0] === i) {
+      const e = trk[ti++];
+      for (let j = 1; j < e.length; j += 3) {
+        const id = e[j], f = e[j + 1];
+        const strong = e[j + 2] & 1, line = e[j + 2] & 2;
+        let ep = epOf.get(id);
+        if (!ep) {
+          if (gap > 0) {
+            hot = hot.filter(q => now - q.last <= gap);
+            for (const q of hot) if (Math.abs(q.f - f) <= tol * f && (!ep || q.idx < ep.idx)) ep = q;
+          }
+          if (!ep && strong) ep = { idx: seq++, f, last: -Infinity, burst: false, n: 0, fr: -1 };
+          if (ep) epOf.set(id, ep);
+        }
+        if (ep && strong) {
+          if (line) ep.f = f;
+          if (ep.last !== now) { ep.last = now; if (!hot.includes(ep)) hot.push(ep); }
+        }
+      }
+    }
+    for (; r < rows.length && rows[r][0] === i; r++) {
+      const id = rows[r][1];
+      if (done.has(id)) continue;
+      const ep = epOf.get(id);
+      if (ep.burst) { done.add(id); continue; }
+      if (p[r] >= g.theta) {
+        if (ep.fr !== now) { ep.fr = now; ep.n++; }
+        if (ep.n >= M) { ep.burst = true; done.add(id); out.push({ fr: i, f: rows[r][2], p: p[r] }); }
+      }
+    }
   }
   return out;
 }
@@ -480,4 +548,5 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { GRID, BUDGET, GAPS, TOLS, keyOf, shippedPoint, toCfg, traceRun, replayDets, bursts, scores, identifier, rank, recordOne, loadTrace };
+module.exports = { GRID, BUDGET, GAPS, TOLS, keyOf, shippedPoint, toCfg, traceRun, prepTrace, replayDets, bursts, scores, identifier, rank, recordOne, loadTrace,
+                   recordingSource, scoreRecording, readModels, SHIPPED };

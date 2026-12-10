@@ -143,6 +143,15 @@ const MN_DSP = {
   SUB_VETO: 5,            // whitened level that marks a sub-harmonic as present
   MAX_TRACKS: 4,
   TRACK_MISS_S: 0.4,      // a track survives this long without a supporting peak
+  TRACK_BLANK_S: 0,       // > 0: a blanked frame says nothing about a track, so it does not count
+                          // toward TRACK_MISS_S; the track ends after this long in blanked frames
+                          // on end, and its continuity is taken over the frames that were not
+                          // blanked (process() §2, _plausibility). 0 = a blanked frame is a miss:
+                          // blank runs last 0.09-0.65 s (median) on real recordings and one above
+                          // 0.4 s ends every track (docs/REAL_DATA.md, "Frame blanking discards
+                          // …"). Measured only as 1.5 s together with MAX_TRACKS 8 and
+                          // BURST_EPISODE 1, and with PLAUS_MODEL refitted on such tracks
+                          // (structure "ET" of docs/REAL_DATA.md, "Fourth round"); no level sets it.
   WIN_S: 2.0,             // plausibility window
   MIN_TRACK_S: 1.1,       // a track must exist this long before it may vote
   VOTE_S: 1.5,            // lock vote window
@@ -180,6 +189,13 @@ const MN_DSP = {
 // events on the 14 hard adversaries; ESC-50 8 vs 6). A stricter level must
 // never raise more false alarms on tonal sounds: eval:quick checks it
 // (levelOrder, tools/eval/thresholds.json).
+// A level may name any constant of MN_DSP or MN_PL (setSensitivity returns
+// every constant that some level names to its default first). None names the
+// structure constants BURST_EPISODE, BURST_MIN_FR, MAX_TRACKS or TRACK_BLANK_S:
+// the operating points above were chosen without them, and with them the best
+// points lie elsewhere (docs/REAL_DATA.md, "Fourth round"). A level that sets
+// MAX_TRACKS or TRACK_BLANK_S needs a PLAUS_MODEL fitted on rows collected with
+// them (tools/real/collect.js --cfg): continuity is then measured differently.
 const MN_LEVELS = [
   { VOTE_S: 1.2, VOTE_ON: 0.55, Z_MOD: 1.5, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.06, BURST_GAP_S: 0.1 },
   { VOTE_S: 1.5, VOTE_ON: 0.6,  Z_MOD: 2.0, BURST_THETA: 0.6, BURST_K: 3, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.1 },
@@ -227,6 +243,21 @@ const MN_PL = {
   // transients of streets, voices and machines come at scattered pitches).
   BURST_MIN_AGE_S: 0.35, BURST_MIN_SNR: 4, BURST_MIN_N: 5, BURST_HOLD_S: 3,
   BURST_GAP_S: 0.1,          // silence at the pitch required before a burst (0 = off)
+  // What may count as one burst (analyze(), "Intermittency"). 0: a TRACK, and
+  // only one with no strong track at its pitch in the BURST_GAP_S before its
+  // birth; a track that continues another never counts. 1: an EPISODE, the
+  // tracks that follow one another at one pitch without BURST_GAP_S of silence
+  // (_episodes); whichever of its tracks first qualifies earns the episode's
+  // one burst. Either way a continuous tone that the tracker cuts into pieces
+  // is one burst at most. Why 1 exists: at sensitivity 1 the rule of 0 marks
+  // 58-60 % of real mosquito tracks as continuations (docs/REAL_DATA.md, "Which
+  // gates reject mosquito tracks"). Held out by site at ≤ 33 background events
+  // in 1.10 h, 1 finds 93 of 304 audible windows at the tone's pitch against 69,
+  // and 116 with MAX_TRACKS 8 and TRACK_BLANK_S 1.5; at ≤ 66 events there is no
+  // measurable difference ("Fourth round"). No level sets it yet.
+  BURST_EPISODE: 0,
+  BURST_MIN_FR: 1,           // frames with the model score ≥ BURST_THETA (over the track, or over
+                             // the episode) before the burst counts; 1 = the first such frame
   BURST_THETA: 0.8, BURST_K: 3, BURST_W_S: 30, BURST_TOL: 0.03,   // level 3 (MN_LEVELS sets them)
   // Logistic flight-plausibility model on MosquitoClassifier.plausVector(feat),
   // fitted by tools/real/train.js on the first half of every HumBug/MozzBNN
@@ -286,6 +317,7 @@ class FarFieldTracker {
     this.strongRise = D.STRONG_RISE_PER_S * hopSec;
     this.calFrames = Math.max(5, Math.round(D.CAL_S / hopSec));
     this.maxMiss = Math.max(1, Math.round(D.TRACK_MISS_S / hopSec));
+    this.maxBlank = D.TRACK_BLANK_S > 0 ? Math.max(1, Math.round(D.TRACK_BLANK_S / hopSec)) : 0;
     this.histLen = Math.round(4.0 / hopSec);
     // Only a change of geometry (bin width, hop, band edges) invalidates the
     // learned noise floor and the tracks. A sensitivity change mid-session
@@ -491,7 +523,7 @@ class FarFieldTracker {
         if (!(this.cfg.BLANK_KEEP_W > 0)) {
           for (let k = kLo; k <= kHi; k++) S[k] *= lam;
           this.blanked = true;
-          for (const t of this.tracks) { t.miss++; t.hist.push(null); if (t.hist.length > this.histLen) t.hist.shift(); }
+          for (const t of this.tracks) this._absent(t, true);
           this._prune();
           return { blanked: true, tracks: this.tracks };
         }
@@ -539,7 +571,7 @@ class FarFieldTracker {
         if (d < bd) { bd = d; best = i; }
       }
       if (best >= 0) { used.add(best); this._update(t, kept[best]); }
-      else { t.miss++; t.T = S[t.k] || 0; t.hist.push(null); if (t.hist.length > this.histLen) t.hist.shift(); }
+      else { t.T = S[t.k] || 0; this._absent(t, keep > 0); }      // a loud frame without its line: as blanked
     }
     for (let i = 0; i < kept.length && this.tracks.length < this.cfg.MAX_TRACKS; i++) {
       if (used.has(i)) continue;
@@ -577,12 +609,26 @@ class FarFieldTracker {
     const m = this.measure(pk.k);
     m.T = pk.s; m.veto = this.veto[pk.k];
     t.k = pk.k; t.T = pk.s; t.miss = 0; t.age++;
+    if (this.maxBlank > 0) t.blank = 0;
     t.hist.push(m);
     if (t.hist.length > this.histLen) t.hist.shift();
   }
 
+  // A frame without a measurement of track t. `blanked`: the frame was
+  // discarded for its broadband level (or, with BLANK_KEEP_W, it was loud and
+  // the track's line did not stand out). Without TRACK_BLANK_S that is a miss
+  // like any other (history entry null). With it the frame carries no
+  // information about the track: it enters the history as `false`, which
+  // every reader skips like null but the continuity measure can tell apart,
+  // and it counts toward TRACK_BLANK_S (frames on end), not TRACK_MISS_S.
+  _absent(t, blanked) {
+    if (this.maxBlank > 0 && blanked) { t.blank = (t.blank || 0) + 1; t.hist.push(false); }
+    else { t.miss++; if (this.maxBlank > 0) t.blank = 0; t.hist.push(null); }
+    if (t.hist.length > this.histLen) t.hist.shift();
+  }
+
   _prune() {
-    this.tracks = this.tracks.filter(t => t.miss <= this.maxMiss);
+    this.tracks = this.tracks.filter(t => t.miss <= this.maxMiss && !(this.maxBlank > 0 && t.blank > this.maxBlank));
   }
 }
 
@@ -722,6 +768,7 @@ class MosquitoClassifier {
     this.cfg = Object.assign({}, MN_DSP, MN_PL);      // per-instance copy (tools may _tune it)
     this._burstList = []; this._burstLock = null; this._burstSeq = 0;   // burst-accumulation state
     this._toneLog = [];
+    this._eps = []; this._epOf = new Map();                             // episodes (BURST_EPISODE)
     this.ff = null; this._cfgKey = '';
     this._configure(null);
     this.setSensitivity(3);
@@ -777,6 +824,7 @@ class MosquitoClassifier {
   endCalibration() {
     this._fastCalib = false;
     this._burstList = []; this._burstLock = null; this._toneLog = [];
+    this._eps = []; this._epOf = new Map();
     if (this.ff) { this.ff.forceCal = false; this.ff.tracks = []; }
     this.resetVotes();
   }
@@ -791,7 +839,12 @@ class MosquitoClassifier {
   // in docs/EVALUATION.md).
   setSensitivity(level) {
     this.level = Math.max(1, Math.min(5, Math.round(level) || 3));
-    if (!this._tuned) Object.assign(this.cfg, MN_LEVELS[this.level - 1]);
+    // A level sets only the constants it names; every constant that any level
+    // names first returns to its default, so nothing of the previous level stays.
+    if (!this._tuned) {
+      for (const lv of MN_LEVELS) for (const k of Object.keys(lv)) this.cfg[k] = k in MN_PL ? MN_PL[k] : MN_DSP[k];
+      Object.assign(this.cfg, MN_LEVELS[this.level - 1]);
+    }
     this._cfgKey = '';
     if (this.fftSize) this._configure(this.fftSize / 2);
     if (this.ff) {
@@ -879,8 +932,9 @@ class MosquitoClassifier {
     if (t.age < this.MIN_TRACK) fails.push(`short:${t.age}`);
     if (t.T < this.ff.TAU) fails.push(`weak:T=${t.T.toFixed(0)}<${this.ff.TAU.toFixed(0)}`);
     if (!live.length) return { ok: false, reason: fails[0] || 'weak', feat: f, fails };
-    // continuity: fundamental present in most frames
-    f.pres = recent.filter(h => h && h.w1 >= 2).length / recent.length;
+    // continuity: fundamental present in most frames (of those not blanked under
+    // TRACK_BLANK_S, which enter the history as `false`: FarFieldTracker._absent)
+    f.pres = recent.filter(h => h && h.w1 >= 2).length / (recent.length - recent.filter(h => h === false).length);
     if (f.pres < P.PRES) fails.push(`gaps:${f.pres.toFixed(2)}`);
     // smooth pitch (median |Δf| per frame, scaled to Hz/s)
     const dfs = [];
@@ -1037,6 +1091,8 @@ class MosquitoClassifier {
     // Harmonic relations between simultaneous tracks: a track at ≈2× or 3× a
     // stronger track's f0 is that source's harmonic, not a second insect.
     const f0s = tracks.map(t => { const h = t.hist[t.hist.length - 1]; return h ? h.f : t.k * this.binHz; });
+    const episodes = this.cfg.BURST_K > 0 && this.cfg.BURST_EPISODE > 0;
+    if (episodes) this._episodes(tracks, f0s);
 
     for (let i = 0; i < tracks.length; i++) {
       const t = tracks[i];
@@ -1074,11 +1130,23 @@ class MosquitoClassifier {
           t.burstCont = gap > 0 && this._toneLog.some(e => e.fr >= birth - gap && e.fr <= birth &&
             e.items.some(q => q.id !== t.id && Math.abs(q.f - fNow) <= this.cfg.BURST_TOL * fNow));
         }
-        if (t.burstCont) t.burst = true;
+        // BURST_EPISODE: the unit is the episode (_episodes), not the track. A
+        // track whose episode has counted is done; until then every track of
+        // the episode is scored, and the frames that reach BURST_THETA are
+        // counted over the episode (one per frame, whichever track scores).
+        const ep = episodes ? this._epOf.get(t.id) : null;
+        if (ep ? ep.burst : t.burstCont) t.burst = true;
         else if (!(pb.fails || []).some(q => /^(sub|harmonic-comb|machine|pure)/.test(q))) {
           // Scored on every frame until it qualifies (evidence grows as it lives).
           const pr = this._plausP(pb.feat);
-          if (pr >= this.cfg.BURST_THETA) { t.burst = true; this._burstList.push({ fr: this.ff.frames, f: fNow, p: pr }); }
+          if (pr >= this.cfg.BURST_THETA) {
+            const c = ep || t;                              // where the qualifying frames are counted
+            if (c.burstFr !== this.ff.frames) { c.burstFr = this.ff.frames; c.burstN = (c.burstN || 0) + 1; }
+            if (c.burstN >= this.cfg.BURST_MIN_FR) {
+              t.burst = true; if (ep) ep.burst = true;
+              this._burstList.push({ fr: this.ff.frames, f: fNow, p: pr });
+            }
+          }
         }
       }
       t.votes.push(res.ok ? 1 : 0);
@@ -1208,6 +1276,44 @@ class MosquitoClassifier {
     const post = this.model.posterior(f0, ctx || this.context());
     if (!post || !post.post.length) return null;
     return { ...this._identification(post), zMin: post.zMin };
+  }
+
+  // Episodes (BURST_EPISODE): which tracks are one passage of one sound source.
+  // Called once per frame before the tracks are judged. An episode lasts while
+  // one of its tracks is strong (T ≥ τ/2, the tone log's criterion: the
+  // integrated statistic, so a tone that flickers around the per-frame level
+  // is one episode, and a strong tone's episode outlasts it by the statistic's
+  // memory). Its pitch is that of the latest strong frame in which the line
+  // itself stands out (whitened level ≥ 4, as measure() requires of a harmonic):
+  // a track coasting on the memory of a tone that has stopped reads the pitch
+  // of noise and must not move the episode. A track that has no episode yet
+  // joins, on any frame from its first, the episode at its pitch (±BURST_TOL)
+  // that was live no more than BURST_GAP_S ago; if it turns strong without
+  // having found one it starts a new episode. So two tracks on one tone are
+  // one episode whichever turns strong first, and a new episode needs
+  // BURST_GAP_S without a strong track at the pitch. BURST_GAP_S = 0: every
+  // track is its own episode. f0s[i]: pitch of tracks[i] in this frame.
+  _episodes(tracks, f0s) {
+    const now = this.ff.frames, gap = Math.round(this.cfg.BURST_GAP_S / this.hopSec), tol = this.cfg.BURST_TOL;
+    const alive = new Set();
+    for (let i = 0; i < tracks.length; i++) {
+      const q = tracks[i], f = f0s[i], strong = q.T >= 0.5 * this.ff.TAU;
+      alive.add(q.id);
+      let ep = this._epOf.get(q.id);
+      if (!ep) {
+        ep = gap > 0 ? this._eps.find(e => now - e.last <= gap && Math.abs(e.f - f) <= tol * f) : undefined;
+        if (!ep && strong) { ep = { f, last: now, burst: false }; this._eps.push(ep); }
+        if (ep) this._epOf.set(q.id, ep);
+      }
+      if (ep && strong) {
+        const h = q.hist[q.hist.length - 1];
+        ep.last = now; if (h && h.w1 >= 4) ep.f = f;
+      }
+    }
+    for (const id of this._epOf.keys()) if (!alive.has(id)) this._epOf.delete(id);
+    // Keep what can still be joined, and what still has a track (it may turn strong again).
+    const held = new Set(this._epOf.values());
+    this._eps = this._eps.filter(e => held.has(e) || now - e.last <= gap);
   }
 
   // Learned flight-plausibility probability (PLAUS_MODEL) of a feature set.

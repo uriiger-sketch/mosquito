@@ -4,7 +4,10 @@
  * Collect track-level training rows for the learned flight-plausibility model.
  *
  *   node tools/real/collect.js <out.jsonl> [--min-age 0.35] [--synth-minutes 3]
- *        [--synth-seeds dev|test] [--no-real]
+ *        [--synth-seeds dev|test] [--no-real] [--cfg '{"MAX_TRACKS":8}']
+ *
+ * --cfg: engine constants of the structure the model is fitted for (a model
+ * scores the tracks and features of ONE tracker: docs/REAL_DATA.md, "Fourth round").
  *
  * One row per (vote-eligible track, frame): the plausibility features the
  * engine computes for that track (MosquitoClassifier._plausibility), the hard
@@ -126,13 +129,14 @@ function main() {
   const a = process.argv.slice(2);
   const out = a[0], opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   if (!out || a.includes('--split')) {
-    console.error('usage: collect.js <out.jsonl> [--min-age S] [--synth-minutes M] [--synth-seeds dev|test] [--no-real]\n' +
+    console.error('usage: collect.js <out.jsonl> [--min-age S] [--synth-minutes M] [--synth-seeds dev|test] [--no-real] [--cfg JSON]\n' +
                   '(no --split: rows of whole recordings carry rec/site; train.js selects sides via splits.js)');
     process.exit(2);
   }
   const seeds = opt('--synth-seeds', 'dev'), minutes = +opt('--synth-minutes', 3);
   if (seeds !== 'dev' && seeds !== 'test') throw new Error('--synth-seeds must be dev or test');
   if (opt('--min-age', null)) COLLECT_CFG = { ...COLLECT_CFG, MIN_TRACK_S: +opt('--min-age') };
+  if (opt('--cfg', null)) COLLECT_CFG = { ...COLLECT_CFG, ...JSON.parse(opt('--cfg')) };
   const rows = [], counts = new Map();
   if (!a.includes('--no-real')) realRows(rows, counts);
   if (minutes > 0) synthRows(seeds, minutes, rows, counts);

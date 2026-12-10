@@ -982,6 +982,368 @@ their shares are slightly understated. The CDC column rests on 23 tracks.
 The same tables for any level, constants or model:
 `node tools/real/diagnose.js out.json --level 3 --plaus $O/folds-loso.json`.
 
+## Fourth round: episodes and track management
+
+Engine output unchanged at every sensitivity level (the baseline sweep of the
+third round, re-run with the final code, is byte-identical). This round asks
+whether a different **structure** of the track evidence — which tracks exist
+and what counts as one burst — gives a better trade of recall against false
+alarms than today's, with the operating point chosen without the held-out
+site in every case. Three structures were compared with today's. At a budget
+of 30 background events per hour all three find more audible windows at the
+mosquito's pitch than today's structure does (93, 116 and 102 of 304 against
+69); at 60 per hour none differs measurably (163, 154, 168 against 167); at
+10 per hour none does either (33, 26, 20 against 28). The constants are in
+the engine, off; no level uses them yet.
+
+### What the third round left to test
+
+The third-round funnel named three losses after blanking: the four track
+slots are full (14–16 % of the CDC audible frames have no track for that
+reason), a blank run longer than 0.4 s ends every track, and the burst
+path's intermittency rule marks 58–60 % of mosquito tracks at sensitivity 1
+as continuations of another track, which can never count. The third has a
+cause that the rule's constant hides. The rule asks whether a strong track
+(T ≥ τ/2) held the pitch in the `BURST_GAP_S` = 0.1 s before a track was
+born. T is the integrated statistic, with a memory of 1.28 s per e-fold
+(λ = 0.93 per frame), so a track remains strong after its tone has stopped
+(for seconds, on a strong synthetic tone); the silence that the rule really
+requires is that memory plus 0.1 s. A second track on the same pass, after
+a blank run or beside the first, is a continuation, and a continuation
+never counts, whatever the model says of it.
+
+### Constants added (each defaults to today's behaviour)
+
+| Constant | Default | What a non-default value does |
+|---|---|---|
+| `BURST_EPISODE` (`MN_PL`) | 0 | 1: the unit that may count as one burst is an **episode**, not a track. An episode is the set of tracks that follow one another at one pitch (±`BURST_TOL`) without `BURST_GAP_S` in which none of them is strong. Whichever of its tracks first qualifies earns the episode's one burst; today only a track with no predecessor can. A continuous tone that the tracker cuts into pieces is one episode, hence one burst, as today. |
+| `BURST_MIN_FR` (`MN_PL`) | 1 | Number of frames, counted over the track (or over the episode), on which the model score reaches `BURST_THETA` before the burst counts. |
+| `TRACK_BLANK_S` (`MN_DSP`) | 0 | > 0: a blanked frame does not count toward `TRACK_MISS_S`; a track ends after this many seconds of blanked frames on end; continuity (`pres`) is taken over the frames that were not blanked. |
+| `MAX_TRACKS` (`MN_DSP`, existing) | 4 | 8 was measured. |
+
+An episode's pitch is that of the latest frame in which one of its tracks is
+strong **and** its line stands out (whitened level ≥ 4). A track that coasts
+on the memory of a tone that has stopped reads the pitch of noise, and in
+the first form of the rule it dragged the episode's pitch away and split one
+continuous synthetic tone into several episodes; that was found on synthetic
+tones before any real-data number of this round existed (amendment A1
+below). `setSensitivity` now returns every constant that some level names to
+its default before it applies a level, so that a level which names
+`MAX_TRACKS` does not leave it set for the next one.
+
+### Rules (written before any number of this section was computed)
+
+Written to a scratch file before the first measurement of this round; the
+third round's tables had been seen. Given here in substance.
+
+**Structures.** Today's (**B0**) and three candidates, nested, no others:
+
+- **E**: `BURST_EPISODE` 1, with `BURST_MIN_FR` ∈ {1, 3} as part of the grid.
+- **ET**: E + `MAX_TRACKS` 8 + `TRACK_BLANK_S` 1.5; fold models refitted on
+  rows collected with these constants.
+- **ETK**: ET + `BLANK_KEEP_W` 8 (the third round's K8: a loud frame keeps the
+  bins ≥ 8× the local level); fold models refitted. One blanking candidate
+  only; K16, A8 and A0 were not compared.
+
+Decided beforehand not to build: a lock path that votes on the learned
+model (it is the burst path at K = 1 with `BURST_MIN_FR` > 1, which is in
+the grid); loosening single lock-path gates; changing the `harmonic` rule.
+
+**Operating points** (the same for every family): sensitivity "0" (level 1
+with `TAU_BASE` 24, i.e. τ = 16.8), 1, 2, 3 × θ ∈ {0.5, 0.6, 0.7, 0.8, 0.9} ×
+K ∈ {1, 2, 3, 4} × W ∈ {15, 30} s × tol ∈ {0.03, 0.06} × gap ∈ {0.1, 0.3} s
+(K = 1 only with W = 15 s and tol = 0.03), plus "burst path off": 524
+points; 1,044 for the candidates (× `BURST_MIN_FR` 1 and 3). Levels 4 and 5
+were left out (≤ 6 of 304 windows today).
+
+**Budget Bx.** Background events ≤ x per background hour **and** background
+10-s windows with a detection ≤ 2.5 × that number of events. The second
+clause was added beforehand because the event counter merges detections of
+one genus less than 60 s apart: a detector that fires all the time shows few
+events. 2.5 windows per event is today's level 1 (75 windows, 31 events). On
+all three backgrounds (1.10 h): B10 = 11 events and 27 windows, B30 = 33 and
+82, B60 = 66 and 165.
+
+**Nested choice.** Per leave-one-site-out fold, with that fold's
+plausibility model, on the fold's five development sites: the point within
+budget with the most pitch-matched windows (CDC + field); ties → fewer
+background events, fewer background windows, the more conservative point.
+The point is scored on the held-out site. Pooled over the six folds (every
+recording scored once, by a point and a model that never saw its site) this
+is the family's **held-out frontier value** at the budget.
+
+**Win condition** for a candidate family against B0's held-out value:
+
+- W1: above B0 by more than 6 windows of 304 at B30 or at B60, and not below
+  B0 by more than 6 at the other;
+- W2: where the gain is claimed, the chance rate rises by no more
+  percentage points than the pooled pitch-matched recall;
+- W3: realised held-out background events no more than 25 % above B0's (or
+  within the budget);
+- W4: `npm test` and `eval:quick` pass with the constants at the delivered
+  values, and a continuous tone cut into pieces is one burst with the
+  structure on.
+
+B10 is reported, not decided on. **Decision:** deliver the simplest family
+that meets W1–W4 (E before ET before ETK); a more complex one replaces a
+simpler qualifying one only if it is more than 6 windows better at one of
+B30, B60 and not more than 6 worse at the other. If none qualifies the
+constants stay in the engine, off. Levels 1–5 stay bit-identical in every
+case.
+
+**Replay.** The frontier is computed by replaying recorded burst-path traces
+(`tools/real/frontier.js`, an extension of `burst-choose.js`), used only if
+it agrees exactly with `tune.js` running the engine at ≥ 6 points × 9
+recordings × 2 models per family; the chosen points are then run in the
+engine and those numbers are reported.
+
+**Amendment A1** (after debugging on synthetic tones, before any real-data
+frontier number): the definition of an episode given above (lasts while a
+track is strong; pitch from frames in which the line stands out; a track
+joins on any frame). Rejected without measurement: ending an episode when
+the line itself is absent for the gap, which would count a faint continuous
+tone that flickers around the threshold as many passes.
+
+**One change made after numbers were seen.** The rule's fallback when no
+point is within budget said "the fewest events". For ETK at B10 that picked
+a point that fires in 57 % of the background windows (few events because
+they merge). The fallback now takes the fewest background windows, then
+events. It affects B10 only (ETK on all six folds, the other families on
+one), which is not decided on. Before the change ETK's B10 value was 295 of
+304 at 16 background events, with 225 of the 394 background windows holding
+a detection (on the development sites up to 393 windows in 14 events); after
+it, 20 of 304.
+
+### Replay against the engine
+
+Identical detections-derived counts (events, windows, pitch-matched windows)
+in every comparison: B0 54 of 54, E 72 of 72, ET 72 of 72, ETK 54 of 54
+(recording × point × model). The 72 nested choices of the table below (4
+families × 3 budgets × 6 folds) were then run in the engine by
+`tune.js sweep`; all twelve pooled rows equal the replay's.
+
+### Held-out frontier
+
+Engine runs. Models: B0 and E use the fold models of the earlier rounds
+(fitted on the five other sites' rows from today's tracker, λ = 0.01); ET
+and ETK use fold models refitted the same way on rows collected with their
+own tracker constants (ET: 130 mosquito tracks — CDC 43, Ifakara 54, DRC
+33 — and 2,649 real-background tracks, out-of-fold track AUC by site 0.69
+[0.58–0.76]; ETK: 109 and 3,682, 0.73 [0.65–0.81]). 304 audible windows
+(CDC 162, field 142); 394 background windows in 1.10 h.
+
+| Budget | Family | CDC + field pitch-matched | CDC | Field | Any pitch: CDC / field | Octave-only: CDC / field (of which ½×) | Background events (per h) | Chance rate | Inaudible CDC windows with a detection |
+|---|---|---|---|---|---|---|---|---|---|
+| B10 | B0 | 28/304 = 9.2 % | 0/162 | 28/142 = 19.7 % | 0 / 33 | 0 / 5 (3) | 11 (10.0) | 17/394 = 4.3 % | 0/153 |
+| B10 | E | 33/304 = 10.9 % | 5/162 = 3.1 % | 28/142 = 19.7 % | 5 / 31 | 0 / 3 (2) | 13 (11.8) | 22/394 = 5.6 % | 0/153 |
+| B10 | ET | 26/304 = 8.6 % | 9/162 = 5.6 % | 17/142 = 12.0 % | 9 / 23 | 0 / 6 (3) | 14 (12.7) | 19/394 = 4.8 % | 0/153 |
+| B10 | ETK | 20/304 = 6.6 % | 7/162 = 4.3 % | 13/142 = 9.2 % | 7 / 15 | 0 / 2 (1) | 18 (16.3) | 28/394 = 7.1 % | 0/153 |
+| **B30** | B0 | **69/304 = 22.7 %** | 28/162 = 17.3 % | 41/142 = 28.9 % | 32 / 51 | 3 / 8 (5) | 32 (29.0) | 62/394 = 15.7 % | 3/153 |
+| **B30** | E | **93/304 = 30.6 %** | 33/162 = 20.4 % | 60/142 = 42.3 % | 36 / 68 | 0 / 6 (2) | 34 (30.9) | 105/394 = 26.6 % | 2/153 |
+| **B30** | ET | **116/304 = 38.2 %** | 56/162 = 34.6 % | 60/142 = 42.3 % | 61 / 72 | 2 / 8 (5) | 37 (33.6) | 86/394 = 21.8 % | 3/153 |
+| **B30** | ETK | **102/304 = 33.6 %** | 50/162 = 30.9 % | 52/142 = 36.6 % | 54 / 56 | 1 / 2 (1) | 35 (31.8) | 83/394 = 21.1 % | 4/153 |
+| B60 | B0 | 167/304 = 54.9 % | 78/162 = 48.1 % | 89/142 = 62.7 % | 88 / 98 | 1 / 6 (2) | 58 (52.6) | 182/394 = 46.2 % | 19/153 |
+| B60 | E | 163/304 = 53.6 % | 62/162 = 38.3 % | 101/142 = 71.1 % | 64 / 109 | 0 / 5 (1) | 50 (45.4) | 177/394 = 44.9 % | 12/153 |
+| B60 | ET | 154/304 = 50.7 % | 65/162 = 40.1 % | 89/142 = 62.7 % | 70 / 100 | 0 / 9 (2) | 55 (49.9) | 168/394 = 42.6 % | 15/153 |
+| B60 | ETK | 168/304 = 55.3 % | 73/162 = 45.1 % | 95/142 = 66.9 % | 78 / 102 | 2 / 2 (1) | 43 (39.0) | 208/394 = 52.8 % | 6/153 |
+
+No interval is given: windows of one recording are not independent, and the
+spread that matters here is that of the choice (see "Other budgets"). The
+budget was met on the development sites by every fold's choice at B30 and
+B60; at B10 by five of six folds for B0, E and ET and by none for ETK (its
+points at sensitivity 3 all exceed 11 events on five sites; levels 4 and 5
+were not in the grid). The realised held-out events exceed the budget for E,
+ET and ETK at B30 (34, 37, 35 against 33) and for B0 not (32).
+
+Per recording (pitch-matched / audible windows; background: events, windows
+with a detection of 179, 179 and 36):
+
+| Budget | Family | CDC *Ae. aegypti* | CDC *Ae. albopictus* | CDC *Cx. quinq.* | Ifakara s1 | Ifakara s2 | DRC | Bus stop | Construction site | Indoor speech |
+|---|---|---|---|---|---|---|---|---|---|---|
+| B10 | B0 | 0/56 | 0/77 | 0/29 | 18/42 | 0/25 | 10/75 | 6 ev, 9 w | 3 ev, 5 w | 2 ev, 3 w |
+| B10 | E | 2/56 | 3/77 | 0/29 | 17/42 | 0/25 | 11/75 | 7 ev, 11 w | 4 ev, 6 w | 2 ev, 5 w |
+| B10 | ET | 0/56 | 8/77 | 1/29 | 8/42 | 1/25 | 8/75 | 10 ev, 13 w | 4 ev, 6 w | 0 ev, 0 w |
+| B10 | ETK | 2/56 | 4/77 | 1/29 | 6/42 | 1/25 | 6/75 | 8 ev, 12 w | 6 ev, 11 w | 4 ev, 5 w |
+| B30 | B0 | 9/56 | 17/77 | 2/29 | 17/42 | 6/25 | 18/75 | 14 ev, 25 w | 9 ev, 23 w | 9 ev, 14 w |
+| B30 | E | 8/56 | 23/77 | 2/29 | 22/42 | 10/25 | 28/75 | 15 ev, 29 w | 11 ev, 62 w | 8 ev, 14 w |
+| B30 | ET | 23/56 | 28/77 | 5/29 | 20/42 | 11/25 | 29/75 | 22 ev, 52 w | 11 ev, 22 w | 4 ev, 12 w |
+| B30 | ETK | 22/56 | 26/77 | 2/29 | 25/42 | 9/25 | 18/75 | 19 ev, 41 w | 10 ev, 24 w | 6 ev, 18 w |
+| B60 | B0 | 23/56 | 42/77 | 13/29 | 34/42 | 18/25 | 37/75 | 25 ev, 63 w | 22 ev, 95 w | 11 ev, 24 w |
+| B60 | E | 19/56 | 36/77 | 7/29 | 33/42 | 21/25 | 47/75 | 25 ev, 67 w | 17 ev, 90 w | 8 ev, 20 w |
+| B60 | ET | 20/56 | 38/77 | 7/29 | 29/42 | 22/25 | 38/75 | 27 ev, 91 w | 20 ev, 62 w | 8 ev, 15 w |
+| B60 | ETK | 28/56 | 38/77 | 7/29 | 35/42 | 18/25 | 42/75 | 21 ev, 85 w | 13 ev, 94 w | 9 ev, 29 w |
+
+The points chosen at B30 (S = sensitivity, M3 = `BURST_MIN_FR` 3):
+
+| Held-out site | B0 | E | ET | ETK |
+|---|---|---|---|---|
+| CDC | S3 θ0.6 K2 W30 tol0.03 gap0.3 | S3 θ0.8 K1 gap0.3 M3 | S3 θ0.6 K3 W30 tol0.03 gap0.1 | S3 θ0.5 K4 W30 tol0.03 gap0.1 |
+| Ifakara | S1 θ0.5 K3 W30 tol0.03 gap0.1 | S1 θ0.6 K2 W30 tol0.03 gap0.1 M3 | S2 θ0.6 K3 W30 tol0.03 gap0.1 | S3 θ0.6 K3 W30 tol0.03 gap0.1 M3 |
+| DRC | S0 θ0.5 K4 W30 tol0.03 gap0.1 | S0 θ0.5 K4 W30 tol0.03 gap0.1 | S0 θ0.5 K4 W30 tol0.03 gap0.1 M3 | S3 θ0.5 K4 W30 tol0.03 gap0.1 M3 |
+| Bus stop | S2 θ0.5 K3 W30 tol0.03 gap0.1 | S2 θ0.5 K3 W30 tol0.03 gap0.1 | S3 θ0.5 K3 W30 tol0.06 gap0.1 M3 | S3 θ0.5 K4 W30 tol0.03 gap0.1 |
+| Construction site | S3 θ0.5 K3 W30 tol0.03 gap0.1 | S0 θ0.6 K3 W30 tol0.03 gap0.1 | S2 θ0.6 K3 W30 tol0.03 gap0.1 M3 | S3 θ0.6 K4 W30 tol0.03 gap0.1 |
+| Indoor speech | S2 θ0.8 K1 gap0.1 | S2 θ0.5 K2 W15 tol0.03 gap0.1 M3 | S3 θ0.5 K3 W30 tol0.03 gap0.1 M3 | S3 θ0.5 K4 W30 tol0.03 gap0.1 |
+
+Three readings of these tables:
+
+- **B30.** Every candidate is above B0 by more than the margin: E +24
+  windows, ET +47, ETK +33. For ET the gain is in all six mosquito
+  recordings and largest in the culture cups (CDC 28 → 56 of 162; field 41 →
+  60 of 142). No more CDC windows are octave-only (3 → 2) and the inaudible
+  CDC windows with a detection do not rise (3 → 3 of 153). The chance rate
+  rises too: 15.7 % → 21.8 % for ET (+6.1 points against +15.5 points of
+  recall), 21.1 % for ETK, and 26.6 % for E (+10.9 points against +7.9 of
+  recall; 62 of the 105 windows are the construction site, where the fold
+  chose sensitivity 0).
+- **B60.** No candidate differs from B0 by more than the choice's own
+  scatter: −4, −13, +1 windows. The chosen points are K = 1 to 3 at θ
+  0.5–0.8: little accumulation is asked for, and an episode rule has little
+  to merge. At this budget 43–53 % of the background windows hold a
+  detection, and the any-pitch CDC recall (64–88 of 162 = 40–54 %) is about
+  that share (a rough comparison: only 6–19 of the 153 inaudible CDC windows
+  hold a detection, so the cups are quieter than the streets). "60 events
+  per hour" on these recordings is a detector that is active in about half
+  of all 10-s windows; the event count understates it because events merge.
+- **B10.** No candidate differs measurably from B0 (+5, −2, −8). Today's
+  structure finds no CDC window there and the candidates 5–9 of 162.
+- For reference, today's level 1 held out by site is 45/304 at 31 events and
+  a chance rate of 19.0 % (third round). B0's nested choice at B30, a
+  different burst point per fold in the same structure, gives 69/304 at 32
+  events and 15.7 %. Part of what a new level ladder can gain does not need
+  the new structure.
+
+### In-sample frontier (an upper bound, not a result)
+
+The best point within budget chosen on all nine recordings, each recording
+scored by the model that never saw its site. Pitch-matched windows of 304
+(CDC + field), with the point's own background events and windows:
+
+| Background events ≤ | B0 | E | ET | ETK |
+|---|---|---|---|---|
+| 11 | 23 (3 + 20; 11 ev, 20 w) | 33 (9 + 24; 11 ev, 23 w) | 32 (7 + 25; 11 ev, 15 w) | none within budget |
+| 16 | 39 (8 + 31; 16 ev, 27 w) | 57 (16 + 41; 16 ev, 33 w) | 66 (31 + 35; 16 ev, 24 w) | 27 (8 + 19; 16 ev, 26 w) |
+| 22 | 65 (19 + 46; 22 ev, 52 w) | 102 (46 + 56; 22 ev, 50 w) | 95 (43 + 52; 22 ev, 40 w) | 56 (22 + 34; 21 ev, 37 w) |
+| 27 | 79 (29 + 50; 24 ev, 60 w) | 102 (46 + 56; 22 ev, 50 w) | 98 (42 + 56; 27 ev, 50 w) | 60 (23 + 37; 26 ev, 46 w) |
+| 33 | 96 (41 + 55; 33 ev, 80 w) | 122 (51 + 71; 33 ev, 79 w) | 122 (56 + 66; 29 ev, 63 w) | 94 (43 + 51; 32 ev, 79 w) |
+| 44 | 125 (59 + 66; 40 ev, 99 w) | 160 (82 + 78; 42 ev, 109 w) | 161 (79 + 82; 44 ev, 110 w) | 121 (50 + 71; 36 ev, 88 w) |
+| 55 | 145 (67 + 78; 46 ev, 123 w) | 165 (84 + 81; 47 ev, 128 w) | 173 (76 + 97; 54 ev, 136 w) | 158 (65 + 93; 43 ev, 133 w) |
+| 66 | 177 (78 + 99; 53 ev, 156 w) | 199 (93 + 106; 53 ev, 164 w) | 193 (89 + 104; 48 ev, 152 w) | 158 (65 + 93; 43 ev, 133 w) |
+
+E and ET lie above B0 at every row, by 9–37 windows; ETK lies below B0 at
+six of the seven rows it reaches and below ET at all of them. The points
+behind each cell are in the output of `frontier.js choose`.
+
+### Decision
+
+**By the letter of the rule, ETK is the one family that qualifies.**
+
+| Family | W1 (B30 / B60 against B0) | W2 at B30 (chance points ≤ recall points) | W3 (events against B0's) | Verdict by the rule |
+|---|---|---|---|---|
+| E | +24 / −4: met | +10.9 against +7.9: **not met** | 34 against 32 (+6 %) | fails W2 |
+| ET | +47 / −13: **not met** (more than 6 below at B60) | +6.1 against +15.5 | 37 against 32 (+16 %) | fails W1 |
+| ETK | +33 / +1: met | +5.3 against +10.9: met | 35 against 32 (+9 %) | qualifies |
+
+W4 holds for all three: with the constants off the tests and `eval:quick`
+pass unchanged, and the test of a continuous tone cut into pieces passes
+with `BURST_EPISODE` 1, with ET's tracker constants and with ETK's
+(`tests/burst-episode.test.js`).
+
+**What is delivered deviates from that letter, and this is the reason.**
+The rule compared single budgets with a margin of 6 windows. The numbers
+show that the nested value at one budget scatters by more than that from
+the choice alone: a larger budget cannot lower a frontier, yet ET's
+held-out value is 154 at 40 events/h, 139 at 50 and 154 at 60 (next
+section). ET fails W1 and ETK passes it on B60 differences of −13 and +1,
+which that scatter does not separate; at B30 the order is the reverse (116
+against 102). Two things do separate them: in sample ETK is below ET at
+every budget and below today's structure at most, and ETK cannot meet B10
+at any point of the grid. So:
+
+- No level changes. Levels 1–5 are bit-identical. That is the conservative
+  choice: the gain is at one budget, on three mosquito sites, and the points
+  that realise it are not those of any current level.
+- The constants of all three structures stay in the engine, off, with tests.
+- The structure handed to the choice of levels is **ET**: `BURST_EPISODE` 1,
+  `MAX_TRACKS` 8, `TRACK_BLANK_S` 1.5, with a plausibility model fitted on
+  rows collected with those tracker constants. `BLANK_KEEP_W` stays 0: inside
+  the new structure the third round's K8 shows no gain over ET at B30, held
+  out or in sample.
+- What is claimed: at about 30 background events per hour the structure
+  finds more audible windows at the mosquito's pitch than today's (116
+  against 69 of 304 for ET; 93 and 102 for the other two), with a chance
+  rate 6 points higher. What is not claimed: a difference at 10 or at 60
+  events per hour, or an order among E, ET and ETK.
+
+A reader who holds to the letter takes ETK; its traces, models and scores
+exist beside ET's and cost nothing more to use.
+
+### Other budgets (computed after the table above had been seen)
+
+Not part of the rule; shown because it is the evidence for the scatter. The
+same nested choice at six budgets, and for unions of families (the fold
+then also chooses the structure on its development sites):
+
+| Budget (events/h) | B0 | E | ET | ETK | B0 ∪ ET | All four |
+|---|---|---|---|---|---|---|
+| 10 | 28 | 33 | 26 | 20 | 26 | 33 |
+| 20 | 48 | 47 | 56 | 42 | 53 | 55 |
+| 30 | 69 | 93 | 116 | 102 | 88 | 94 |
+| 40 | 108 | 116 | 154 | 142 | 124 | 132 |
+| 50 | 118 | 147 | 139 | 130 | 139 | 147 |
+| 60 | 167 | 163 | 154 | 168 | 167 | 170 |
+| Sum | 538 | 599 | 645 | 604 | 597 | 631 |
+
+Pitch-matched windows of 304, replay. ET is above B0 at 20–50 events/h (by
+8, 47, 46, 21), E at 30–50, ETK at 30–50. When each fold also chooses the
+structure, the value at B30 is 88–94, not 116: with five development sites
+the choice does not reliably find the structure that does best on the
+sixth. The gain at B30 that survives that is +19 to +25 windows of 304
+(at 37 and 41 background events and chance rates of 21.8 % and 32.5 %,
+against 32 events and 15.7 %).
+
+### Synthetic gate with the structure switched on
+
+`eval:quick` (test seeds) with the constants forced on at **every** level and
+the burst points of today's levels, which were not chosen for the structure:
+
+| Engine | Pooled false-alarm events (limit 10) | Mean SNR50 (dB) | Level order (rise 2→3, 3→4, 4→5; limit 0) | Verdict |
+|---|---|---|---|---|
+| Today | 7 | −19.7 | −4, −2, 0 | pass |
+| `BURST_EPISODE` 1 | 6 | −19.7 | −3, −2, 0 | pass |
+| ET constants, shipped model | 11 | −20.9 | −3, −6, 0 | **fails** the false-alarm limit by 1 |
+| ET constants, model fitted on ET rows of all nine recordings | 8 | −20.9 | −4, −2, 0 | pass |
+
+`pDetectLoud` 1 and `preOnsetFalseFrames` 0 in all four. A level that turns
+`MAX_TRACKS` 8 and `TRACK_BLANK_S` 1.5 on must carry the model fitted for
+them: `pres` is then taken over other frames and twice as many tracks are
+scored (CDC *Ae. aegypti* at sensitivity 1: 1,293 against 728).
+
+### What did not work, and what was not tested
+
+- **Nothing at B60 or B10.** The structure does not move either end of the
+  frontier measurably. At B60 the best points are single tracks above θ.
+- **Keeping loud frames (K8) inside the new structure** gives no gain over
+  ET at B30 (102 against 116 held out, 94 against 122 in sample), is 14
+  windows above ET at B60 held out and 35 below it in sample, and cannot
+  reach B10 within the grid. K16, A8 and A0 were not re-tested.
+- **Episodes alone (E)** raise the chance rate by more than the recall at
+  B30 in the held-out table. In sample E equals ET at 33 events (122 and
+  122); the held-out difference between them is one fold's choice
+  (construction site).
+- **The rule's margin** (6 windows at a single budget) was smaller than the
+  scatter of the nested choice. A rule over several budgets (for example the
+  sum above) would have been the better pre-statement; it was not the one
+  written, and the sum is shown as description only.
+- **Not tested:** `MAX_TRACKS` or `TRACK_BLANK_S` at other values, or each
+  without the other; displacing the weakest track instead of more slots; the
+  lock path's gates; the `harmonic` rule; an episode that ends when the line
+  is absent; levels 4 and 5 as sensitivities of the grid.
+- **Outside this round, seen on the way:** a continuous synthetic tone that
+  steps between two pitches 5 % apart every 1.5 s gives several bursts and a
+  burst detection at K = 3 under today's rule as well as under the episode
+  rule (each step is a new pitch to both). The synthetic corpus has no such
+  class.
+
 ## Bottom line
 
 Measured on sites it never saw — neither the plausibility model nor the
@@ -1009,6 +1371,16 @@ many rooms and phones**, plus tens of hours of real night-time household
 audio — and access to the full HumBugDB audio and the BioDCASE 2026 set on
 Zenodo, whose site and device metadata would allow leave-one-site and
 leave-one-device-out tests with more than a handful of groups.
+
+The fourth round changes none of these figures: no level uses its constants.
+It found that counting episodes instead of tracks, with eight track slots
+and tracks that wait through blank runs, finds **116 of 304** audible windows
+at the mosquito's pitch where today's structure finds **69**, each at the
+point chosen without the scored site for about 30 background events per
+hour (chance rate 21.8 % against 15.7 %). At 10 and at 60 events per hour
+there is no measurable difference, and when the held-out choice also has to
+pick the structure the gain at 30 is 19–25 windows. Which levels use the
+structure, and at which points, is not decided there.
 
 ## Reproduce
 
@@ -1047,6 +1419,22 @@ node tools/real/diagnose.js $O/diagnose-L3.json --level 3 --plaus $O/folds-loso.
 echo '[{"level":1},{"level":1,"BLANK_KEEP_W":16},{"level":1,"BLANK_KEEP_W":8},{"level":1,"BLANK_NORM":8},{"level":1,"BLANK_NORM":0}]' > $O/blank-l1.json   # likewise levels 2 and 3
 node tools/real/tune.js sweep $O/blank-l1.json --scheme loso --side dev  --plaus $O/folds-loso.json --jobs 4 > $O/blank-l1-dev.json
 node tools/real/tune.js sweep $O/blank-l1.json --scheme loso --side test --plaus $O/folds-loso.json --jobs 4 > $O/blank-l1-test.json
+# Fourth round: frontier of an engine structure (per structure ≈ 1.5 min record, 20 s score, on four cores)
+T='{"MAX_TRACKS":8,"TRACK_BLANK_S":1.5}'; TK='{"MAX_TRACKS":8,"TRACK_BLANK_S":1.5,"BLANK_KEEP_W":8}'
+node tools/real/frontier.js record $O/fr --struct base
+node tools/real/frontier.js record $O/fr --struct T  --cfg "$T"
+node tools/real/frontier.js record $O/fr --struct TK --cfg "$TK"
+# rows and fold models of a structure that changes which tracks exist (TK likewise)
+node tools/real/collect.js $O/T-rows.jsonl --min-age 0.35 --cfg "$T"
+node tools/real/train.js $O/T-rows.jsonl --cv site --lambda 0.01 --folds-out $O/T-folds-loso.json --out $O/T-model-all.json
+for f in "B0:base:0:1:$O/folds-loso.json" "E:base:1:1,3:$O/folds-loso.json" "ET:T:1:1,3:$O/T-folds-loso.json:$T" "ETK:TK:1:1,3:$O/TK-folds-loso.json:$TK"; do
+  node tools/real/frontier.js score $O/fr --family "$f"
+  node tools/real/frontier.js validate $O/fr --family "$f" --n 6 --models drc,speech-background   # replay vs engine
+done
+node tools/real/frontier.js choose $O/fr --families B0,E,ET,ETK --json $O/frontier.json > $O/frontier.md
+node tools/real/frontier.js choose $O/fr --families B0,E,ET,ETK,B0+ET,B0+E+ET+ETK --budgets 10,20,30,40,50,60
+node tools/real/frontier.js configs $O/fr --families B0,E,ET,ETK --out $O/fr-cfg
+# then per family and fold: tune.js sweep $O/fr-cfg/FAMILY-FOLD.json --scheme loso --fold FOLD --side test --plaus <the family's folds file>
 # Held-out sources
 node tools/real/realdata.js --only esc50 --level 3                  # household false alarms (also --level 1 … 5)
 node tools/real/labelled.js --levels 1,2,3,4,5                      # human-labelled Culex (also --plaus $O/candidate.json, --no-male)
