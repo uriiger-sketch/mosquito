@@ -20,7 +20,7 @@
  *     and real non-mosquito backgrounds (bus stop, construction site, speech).
  *   • ESC-50 (Piczak 2015): 2,000 labelled 5-s real recordings, 50 classes.
  *
- *   node tools/real/realdata.js [--only name,name] [--json out.json] [--level 3]
+ *   node tools/real/realdata.js [--only name,name] [--json out.json] [--level 3]      (0 … 5)
  *        [--root <engine checkout>] [--plaus model.json]
  *
  * MozzBNN whole files are DESCRIPTIVE, not held out, for the shipped engine:
@@ -113,7 +113,7 @@ function readSegments(file) {
 // plaus: a plausibility model to use instead of the engine's own (train.js
 // output); patch(clf): a diagnostic change to the classifier (labelled.js).
 function analyse(x, { level = 3, lat = null, lng = null, exclude = [], eng, plaus = null, patch = null }) {
-  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: SR / N,
+  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: SR / N, hopSamples: HOP,
     freqToBin: (hz) => Math.min(Math.round(hz / (SR / N)), N / 2 - 1) });   // legacy engine shape too
   clf.setSensitivity(level);
   if (plaus) clf._tune({ PLAUS_MODEL: plaus });
@@ -159,6 +159,69 @@ function events(frames) {
   return evs;
 }
 
+// ── What the app makes of the detections ──────────────────────────────────
+// The app's constants, read from index.html so this counting cannot drift
+// from the app (defaults = the values of the sixth round).
+const APP = (() => {
+  const out = { CONF_UPLOAD: 0.70, LOCAL_CD_S: 60, REACQUIRE_TOL: 0.10, source: 'built-in' };
+  try {
+    const html = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
+    const num = (name) => { const m = html.match(new RegExp(`^const\\s+${name}\\s*=\\s*([0-9.]+)`, 'm')); return m ? +m[1] : null; };
+    const u = num('CONF_UPLOAD'), c = num('LOCAL_CD'), t = num('REACQUIRE_TOL');
+    if (u !== null && c !== null && t !== null) Object.assign(out, { CONF_UPLOAD: u, LOCAL_CD_S: c / 1000, REACQUIRE_TOL: t, source: 'index.html' });
+  } catch (e) { /* defaults */ }
+  return out;
+})();
+const OLD_CONF_MIN = 0.50;     // the app's CONF_MIN until the sixth round: a new event below it was dropped
+
+// App.handleDetections on analysed frames ({ t, dets, cal?, excl? }; one frame
+// = one call): an event per engine track; a track not seen before joins the
+// latest event heard less than LOCAL_CD ago whose wingbeat is within
+// ±REACQUIRE_TOL of its own; otherwise it starts an event, if its confidence
+// is ≥ confMin (0: every detection is an event, the app since the sixth round;
+// OLD_CONF_MIN: the app before). An event's peak is the highest confidence of
+// its detections so far; from peak ≥ confUpload it is confident ("Mosquito
+// detected", shared once). Returns the events and, per frame and detection,
+// tag[i][j] = null (dropped: the user never sees it) or { ev, conf } with conf
+// = the event was confident at that frame, this detection included.
+function appEvents(frames, { confMin = 0, confUpload = APP.CONF_UPLOAD, cd = APP.LOCAL_CD_S, tol = APP.REACQUIRE_TOL } = {}) {
+  const evs = [], byTrack = new Map(), tag = new Array(frames.length);
+  let recent = [];
+  for (let i = 0; i < frames.length; i++) {
+    const fr = frames[i], ds = fr.cal || fr.excl ? [] : fr.dets, t = fr.t;
+    tag[i] = fr.dets.length ? new Array(fr.dets.length).fill(null) : [];
+    if (!ds.length) continue;
+    for (const [tk, e] of byTrack) if (t - e.last > 600) byTrack.delete(tk);   // the app forgets a track after 10 min
+    recent = recent.filter(e => t - e.last < cd);
+    for (let j = 0; j < ds.length; j++) {
+      const d = ds[j], conf = Number.isFinite(d.conf) ? d.conf : 0, tk = d.track ?? null;
+      let ev = tk !== null ? byTrack.get(tk) || null : null;
+      if (!ev && Number.isFinite(d.f0)) {
+        for (const e of recent) {
+          if (t - e.last < cd && Number.isFinite(e.f0) && Math.abs(e.f0 - d.f0) <= tol * d.f0 && (!ev || e.last > ev.last)) ev = e;
+        }
+      }
+      if (!ev && conf < confMin) continue;
+      if (!ev) { ev = { t, last: t, peak: conf, f0: null, genus: d.genus, n: 0, tConf: null }; evs.push(ev); recent.push(ev); }
+      ev.last = t; ev.peak = Math.max(ev.peak, conf); ev.n++;
+      if (Number.isFinite(d.f0)) ev.f0 = d.f0;
+      if (tk !== null) byTrack.set(tk, ev);
+      if (ev.tConf === null && ev.peak >= confUpload) ev.tConf = t;
+      tag[i][j] = { ev, conf: ev.tConf !== null };
+    }
+  }
+  return { evs, tag };
+}
+// Events of analysed frames in the four tiers (tune.js appScore): every
+// detection an event (`all`) and, of those, the events that reach CONF_UPLOAD
+// (`confident`); the app until the sixth round (`old`: a new event needs
+// OLD_CONF_MIN) and its confident events (`oldConfident`).
+function appTiers(frames) {
+  const a = appEvents(frames, { confMin: 0 }), o = appEvents(frames, { confMin: OLD_CONF_MIN });
+  return { all: a, old: o, events: { all: a.evs, confident: a.evs.filter(e => e.tConf !== null), old: o.evs, oldConfident: o.evs.filter(e => e.tConf !== null) } };
+}
+const TIERS = ['all', 'confident', 'old', 'oldConfident'];
+
 const median = (a) => { if (!a.length) return null; const s = [...a].sort((p, q) => p - q); return s[s.length >> 1]; };
 const pct = (a, q) => { if (!a.length) return null; const s = [...a].sort((p, r) => p - r); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
 
@@ -174,6 +237,8 @@ function summarise(name, frames, truth) {
                 events: evs.length, eventsPerHour: +(evs.length / (hours || 1)).toFixed(1),
                 uploadable: evs.filter(e => e.level === 'species' && e.peak >= 0.7).length,
                 genus, species,
+                // Events as the app forms them (appTiers): shown, confident, and the same until the sixth round.
+                app: (ev => Object.fromEntries(TIERS.map(k => [k, ev[k].length])))(appTiers(frames).events),
                 f0: f0.length ? { p10: +pct(f0, 0.1).toFixed(1), median: +median(f0).toFixed(1), p90: +pct(f0, 0.9).toFixed(1), n: f0.length } : null };
   if (truth && truth.genus) {
     const ok = evs.filter(e => e.genus === truth.genus).length;
@@ -235,7 +300,7 @@ function main() {
   const level = +(opt('--level') || 3);
   const eng = H.loadEngine(opt('--root') ? { root: path.resolve(opt('--root')) } : {});
   const plaus = opt('--plaus') ? (j => j.model || j)(JSON.parse(fs.readFileSync(opt('--plaus'), 'utf8'))) : null;
-  const results = [], escClips = [];
+  const results = [], escClips = [], escApp = Object.fromEntries(TIERS.map(k => [k, 0]));
   const t0 = Date.now();
 
   for (const f of MOZZ_FILES) {
@@ -262,7 +327,7 @@ function main() {
     // 2 s of its own quietest-start calibration (prepend 2 s of the clip's
     // first 0.5 s, looped — the app always calibrates on the room first).
     let evs = 0, minutes = 0, locked = 0, frames = 0;
-    const genus = {}, f0 = [];
+    const genus = {}, f0 = [], app = Object.fromEntries(TIERS.map(k => [k, 0]));
     for (const { file, src } of c.clips) {
       const { x, sr } = readWav(file);
       const y0 = resample(x, sr, SR);
@@ -272,23 +337,26 @@ function main() {
       const fr = analyse(y, { level, eng, plaus });
       const s = summarise(c.name, fr, null);
       evs += s.events; minutes += s.minutes; frames += fr.length;
-      if (c.kind === 'background') escClips.push({ src, events: s.events, minutes: s.minutes });
+      for (const k of TIERS) app[k] += s.app[k];
+      if (c.kind === 'background') { escClips.push({ src, events: s.events, minutes: s.minutes }); for (const k of TIERS) escApp[k] += s.app[k]; }
       locked += fr.filter(q => !q.cal && q.dets.length).length;
       for (const [g, n] of Object.entries(s.genus)) genus[g] = (genus[g] || 0) + n;
       for (const q of fr) for (const d of q.dets) f0.push(d.f0);
     }
     const s = { name: c.name, kind: c.kind, clips: c.clips.length, minutes: +minutes.toFixed(1), events: evs,
-                eventsPerHour: +(evs / (minutes / 60 || 1)).toFixed(1), clipsWithEvent: null, genus,
+                eventsPerHour: +(evs / (minutes / 60 || 1)).toFixed(1), clipsWithEvent: null, genus, app,
                 f0: f0.length ? { median: +median(f0).toFixed(1), n: f0.length } : null };
     results.push(s);
     if (evs || c.kind === 'insects') console.log(JSON.stringify(s));
   }
 
-  const esc = escClips.length ? escSummary(escClips) : null;
+  const esc = escClips.length ? { ...escSummary(escClips), app: escApp } : null;
   const out = opt('--json');
   if (out) fs.writeFileSync(out, JSON.stringify({ level, plaus: opt('--plaus') || 'engine', generated: new Date().toISOString(), seconds: (Date.now() - t0) / 1000, esc50: esc, results }, null, 1));
   if (esc) console.log(`\nESC-50 (held out, ${esc.clips} clips, 49 non-insect classes): ${esc.events} events in ${esc.hours} h → ${esc.perHour}/h ` +
                       `(95 %: Poisson ${esc.poissonCI95.join('–')}; bootstrap over ${esc.sourceRecordings} source recordings ${esc.bootstrapCI95.join('–')})`);
+  if (esc) console.log(`ESC-50 as the app forms events (wingbeat ±10 %, 60 s): shown ${escApp.all} (confident, ≥ 0.70: ${escApp.confident}); until the sixth round, ` +
+                      `when a new event needed confidence ≥ ${OLD_CONF_MIN}: counted ${escApp.old} (confident ${escApp.oldConfident})`);
   // Roll-up
   const bg = results.filter(r => r.kind === 'background');
   const bgMin = bg.reduce((s, r) => s + r.minutes, 0), bgEv = bg.reduce((s, r) => s + r.events, 0);
@@ -299,4 +367,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { readWav, resample, analyse, events, summarise };
+module.exports = { readWav, resample, analyse, events, summarise, appEvents, appTiers, APP, OLD_CONF_MIN, TIERS };

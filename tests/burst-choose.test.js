@@ -8,12 +8,20 @@ const assert = require('node:assert');
 const H = require('./helpers');
 const B = require('../tools/real/burst-choose');
 
-test('the burst grid holds every shipped operating point, once', () => {
+test('the burst grid holds the shipped points chosen on it, once; the others are frontier.js points', () => {
   const keys = B.GRID.map(B.keyOf);
   assert.equal(B.GRID.length, 105);
   assert.equal(new Set(keys).size, keys.length);
-  for (const L of [1, 2, 3, 4, 5]) assert.ok(keys.includes(B.keyOf(B.shippedPoint(L))), `level ${L}: ${B.keyOf(B.shippedPoint(L))}`);
+  // Levels 2 and 4 keep points of this grid (5: burst path off). Levels 0, 1 and 3
+  // are episode points (BURST_EPISODE 1) of tools/real/frontier.js's family E,
+  // chosen by tools/real/ladder.js (docs/REAL_DATA.md, "Fifth round").
+  for (const L of [2, 4, 5]) assert.ok(keys.includes(B.keyOf(B.shippedPoint(L))), `level ${L}: ${B.keyOf(B.shippedPoint(L))}`);
   assert.equal(B.keyOf(B.shippedPoint(5)), 'off');
+  const F = require('../tools/real/frontier');
+  const e = new Set(F.points({ ep: 1, Ms: [1, 3] }).map(p => B.keyOf(p.g)));
+  assert.deepEqual([0, 1, 3].map(L => B.keyOf(B.shippedPoint(L))),
+    ['θ0.6 K2 W30 tol0.03 gap0.1 ep', 'θ0.5 K3 W30 tol0.03 gap0.1 ep M3', 'θ0.8 K2 W15 tol0.03 gap0.3 ep M3']);
+  for (const L of [0, 1, 3]) assert.ok(e.has(B.keyOf(B.shippedPoint(L))), `level ${L}`);
 });
 
 test('the burst replay gives the engine\'s detections frame for frame', () => {
@@ -31,8 +39,14 @@ test('the burst replay gives the engine\'s detections frame for frame', () => {
   const eng = H.loadEngine();
   const mk = () => new eng.MosquitoClassifier({ sampleRate: SR, fftSize: H.N, binHz: SR / H.N });
   const p = B.scores(tr, mk().cfg.PLAUS_MODEL), idf = B.identifier({ loc: null });
+  // ep: BURST_EPISODE (the episode rule), M: BURST_MIN_FR; replayed from the same trace.
   const pts = [B.shippedPoint(level), { theta: 0.5, K: 2, W: 30, tol: 0.06, gap: 0.1 },
-    { theta: 0.5, K: 1, W: 15, tol: 0.03, gap: 0.1 }, { theta: 0.6, K: 3, W: 15, tol: 0.03, gap: 0.3 }, { K: 0 }];
+    { theta: 0.5, K: 1, W: 15, tol: 0.03, gap: 0.1 }, { theta: 0.6, K: 3, W: 15, tol: 0.03, gap: 0.3 }, { K: 0 },
+    { theta: 0.5, K: 2, W: 30, tol: 0.06, gap: 0.1, ep: 1 }, { theta: 0.6, K: 3, W: 15, tol: 0.03, gap: 0.3, ep: 1 },
+    { theta: 0.5, K: 1, W: 15, tol: 0.03, gap: 0.3, ep: 1, M: 3 }, { theta: 0.5, K: 2, W: 30, tol: 0.06, gap: 0.1, M: 3 }];
+  assert.equal(new Set(pts.map(B.keyOf)).size, pts.length);
+  assert.deepStrictEqual(B.toCfg(pts[7]), { BURST_THETA: 0.5, BURST_K: 1, BURST_W_S: 15, BURST_TOL: 0.03, BURST_GAP_S: 0.3, BURST_EPISODE: 1, BURST_MIN_FR: 3 });
+  let differ = 0;
   let bursts = 0;
   for (const g of pts) {
     const clf = mk();
@@ -47,7 +61,9 @@ test('the burst replay gives the engine\'s detections frame for frame', () => {
     }
     const got = B.replayDets(tr, g.K ? p : null, g, idf).map(ds => ds.map(d => ({ track: d.track, genus: d.genus, sp: d.sp, level: d.level, conf: d.conf })));
     assert.deepStrictEqual(got, want, B.keyOf(g));
+    if (g.ep && JSON.stringify(B.bursts(tr, p, g)) !== JSON.stringify(B.bursts(tr, p, { ...g, ep: 0 }))) differ++;
     bursts += want.flat().filter(d => String(d.track).startsWith('b')).length;
   }
   assert.ok(bursts > 0, 'the signal must exercise the burst path');
+  assert.ok(differ > 0, 'the signal must tell the episode rule from the track rule');
 });

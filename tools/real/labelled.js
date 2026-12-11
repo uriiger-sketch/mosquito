@@ -14,7 +14,7 @@
  * numbers. The recordings are not in the HumBugDB metadata (none of the 57
  * ids), so whether they share a cage, phone or day is unknown.
  *
- *   node tools/real/labelled.js [--root <engine checkout>] [--levels 1,2,3,4,5] [--json out.json]
+ *   node tools/real/labelled.js [--root <engine checkout>] [--levels 1,2,3,4,5] [--json out.json]     (levels 0 … 5)
  *        [--plaus model.json] [--no-male]
  *
  * Per file, the engine runs exactly as in the app (2 s calibration). Scores:
@@ -26,6 +26,13 @@
  *   genus     genus of events that overlap a labelled episode (truth: Culex)
  * 95 % intervals resample whole RECORDINGS (cluster bootstrap): episodes of
  * one recording share an insect population, a phone and a room.
+ *   tiers     what the app's user gets of it (realdata.js appTiers; docs/REAL_DATA.md,
+ *             "Sixth round"): episodes with a detection frame of an event the app
+ *             shows (`all`: every detection is an event) or of an event that has
+ *             reached CONF_UPLOAD (`confident`), and the same for the app until
+ *             the sixth round (`old`: a new event needed confidence ≥ 0.50;
+ *             `oldConfident`); events and unlabelled events of each tier are the
+ *             APP's events (joined by wingbeat ±10 %), not the genus-joined ones above.
  */
 const fs = require('fs');
 const path = require('path');
@@ -92,6 +99,7 @@ function main() {
     let eps = 0, hit = 0, evN = 0, evUnl = 0, minutes = 0, genusOk = 0, genusN = 0;
     let inFrames = 0, culexCand = 0, maleSum = 0;
     const genus = {}, perRec = [];
+    const tiers = Object.fromEntries(R.TIERS.map(k => [k, { detectedEpisodes: 0, events: 0, unlabelledEvents: 0 }]));
     for (const f of audio) {
       const ep = episodes(lab.get(f.id) || []);
       const frames = R.analyse(f.y, { level, eng, plaus, patch });
@@ -107,6 +115,13 @@ function main() {
         if ((d.genusP && d.genusP.Culex || 0) >= 0.2) culexCand++;
         maleSum += Number.isFinite(d.maleP) ? d.maleP : 0;
       }
+      const app = R.appTiers(frames);
+      for (const k of R.TIERS) {
+        const tag = (k === 'all' || k === 'confident' ? app.all : app.old).tag, conf = k === 'confident' || k === 'oldConfident';
+        const dt = frames.filter((q, i) => tag[i].some(x => x && (!conf || x.conf))).map(q => q.t);
+        for (const [s, e] of ep) if (dt.some(t => t >= s - 1 && t <= e + 1)) tiers[k].detectedEpisodes++;
+        for (const ev of app.events[k]) { tiers[k].events++; if (!ep.some(([s, e]) => ev.last >= s - 2 && ev.t <= e + 2)) tiers[k].unlabelledEvents++; }
+      }
       for (const ev of R.events(frames)) {
         evN++;
         const ov = ep.some(([s, e]) => ev.last >= s - 2 && ev.t <= e + 2);
@@ -121,7 +136,7 @@ function main() {
                 unlabelledPerHour: +(evUnl / (minutes / 60)).toFixed(1), unlabelledPerHourCI95: bootRatio(perRec.map(q => [q.unl, q.min]), 60).map(x => +x.toFixed(1)),
                 genusAccuracy: genusN ? +(genusOk / genusN).toFixed(3) : null, genusOfLabelledEvents: genus,
                 culexCandidateFrames: inFrames ? +(culexCand / inFrames).toFixed(3) : null,
-                meanMaleP: inFrames ? +(maleSum / inFrames).toFixed(3) : null };
+                meanMaleP: inFrames ? +(maleSum / inFrames).toFixed(3) : null, tiers };
     out.push(r);
     console.log(JSON.stringify(r));
   }

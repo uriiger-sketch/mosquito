@@ -110,7 +110,7 @@ const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const FLC = html.match(/^class FederatedLearningClient \{[\s\S]*?\n\}\n/m)[0];
 const APP = html.match(/^class App \{[\s\S]*?\n\}\n/m)[0];
 // The App's thresholds and the helpers handleDetections uses, as the page defines them.
-const CONSTS = ['CONF_MIN', 'CONF_UPLOAD', 'LOCAL_CD', 'SERVER_CD', 'REACQUIRE_TOL', 'TEMP_SOURCES', 'ID_METHOD', 'genusOf', 'tempSourceOf']
+const CONSTS = ['CONF_ALERT', 'CONF_UPLOAD', 'LOCAL_CD', 'SERVER_CD', 'REACQUIRE_TOL', 'TEMP_SOURCES', 'ID_METHOD', 'genusOf', 'tempSourceOf']
   .map(n => { const m = html.match(new RegExp(`^const ${n}\\s*=.*$`, 'm')); assert.ok(m, `index.html defines ${n}`); return m[0]; }).join('\n');
 const climate = C.ClimateNormals.fromJSON(JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'climate-normals.json'), 'utf8')));
 const BKK = [13.75, 100.5];

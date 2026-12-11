@@ -917,6 +917,7 @@ legend { padding: 0; }
 .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
 .seg-scale { display: flex; justify-content: space-between; font-size: var(--fs-caption); color: var(--text-3); margin-top: var(--sp-1); }
 .seg.seg-2 { grid-template-columns: repeat(2, 1fr); }
+.seg.seg-6 { grid-template-columns: repeat(6, 1fr); }
 /* Settings → Advanced (room temperature) */
 .set-adv > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .set-adv > summary::-webkit-details-marker { display: none; }
@@ -1408,7 +1409,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
         <div class="map-overlay map-top">
           <div class="map-title-card">
             <h2>Disease-vector records</h2>
-            <p class="num"><span id="map-records">—</span> documented sites · <span data-ever>—</span> community detections</p>
+            <p class="num"><span id="map-records">—</span> documented records · <span data-ever>—</span> community detections</p>
           </div>
         </div>
         <div class="map-overlay map-bottom">
@@ -1430,7 +1431,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
               <label for="year-slider">Documented up to</label>
               <output class="year-val num" id="year-label" for="year-slider">All years</output>
             </div>
-            <input type="range" id="year-slider" min="0" max="10" value="10" step="1" aria-valuetext="All years">
+            <input type="range" id="year-slider" min="0" max="11" value="11" step="1" aria-valuetext="All years">
             <div class="year-ticks num" id="year-ticks" aria-hidden="true"></div>
           </div>
         </div>
@@ -1474,7 +1475,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
             <div class="card-head">
               <div class="grow">
                 <h2 class="card-title" id="hc-title">Activity by hour</h2>
-                <p class="card-sub" id="hc-sub">All detections, local time</p>
+                <p class="card-sub" id="hc-sub">All detections, possible ones included, local time</p>
               </div>
             </div>
             <div class="chart-box" id="hour-chart"></div>
@@ -1531,7 +1532,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
               <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
             </summary>
             <div class="acc-body">
-              <p>Mosquitoes beat their wings at about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for tones with exactly that pattern that drift like a flying insect, and rejects voices, fans and motors. From 50% confidence a tone is shown as a <strong>possible mosquito</strong>; from 70% as <strong>mosquito detected</strong>. Confident finds are shared with the map as “a mosquito was heard here”, with its wingbeat — and, as this version names no species, without any species.</p>
+              <p>Mosquitoes beat their wings at about 290–730 Hz, with overtones at two and three times that. MosquitoNet looks for tones with exactly that pattern that drift like a flying insect, and rejects voices, fans and motors. Everything the detector reports at your sensitivity is shown: below 70% confidence as a <strong>possible mosquito</strong> (kept in History and counted apart, never shared, and below 50% without an alert); from 70% as <strong>mosquito detected</strong>. Confident finds are shared with the map as “a mosquito was heard here”, with its wingbeat — and, as this version names no species, without any species.</p>
               <p>It then compares the measured wingbeat with the typical wingbeat of each species below and shows which ones it is consistent with. These ranges overlap and shift with temperature, so that comparison is a hint, never an identification. Tested on recordings from labs it had not seen, the best match was right no more often than chance — for the genus as well as the species — so the app names neither.</p>
               <div class="sp-table-wrap"><table class="sp-table" id="species-table"><caption class="sr-only">Species in MosquitoNet’s catalogue and their typical wingbeat</caption></table></div>
               <p>Wingbeat: the typical female wingbeat at 26&nbsp;°C, and below it the range of about two in three females. Measured on public lab recordings (<a href="https://zenodo.org/record/4904800" target="_blank" rel="noopener">HumBugDB</a>, the <a href="https://doi.org/10.7554/eLife.27854" target="_blank" rel="noopener">Abuzz dataset</a> and the BioDCASE 2026 mosquito set); * marks species with no public recordings yet, whose values come from the literature. <a href="https://github.com/uriiger-sketch/mosquito/blob/main/docs/CATALOGUE.md" target="_blank" rel="noopener">Method and results (docs/CATALOGUE.md)</a>.</p>
@@ -1564,7 +1565,8 @@ dialog.station.dim .st-end { border-color: #1c2427; }
             </summary>
             <div class="acc-body">
               <p>Each circle is one documented site where the vector is present; ringed circles are invasive first detections, dashed circles are populations that are not established. Light squares show where MosquitoNet users heard mosquitoes — any mosquito, no species claimed — darker where more were heard; each is about 5 km across, placed by the shifted, rounded locations shared with the detections. Coloured squares are species hotspots, from versions that name species: places with many detections consistent with one species — unconfirmed.</p>
-              <p>Sources: WHO World Malaria Report 2025, Sinka et al. 2012, PAHO, CDC ArboNET, ECDC and Kraemer et al. 2015 — checked against a land mask and de-duplicated.</p>
+              <p>Sources: WHO World Malaria Report 2025, Sinka et al. 2012, PAHO, CDC ArboNET, ECDC and Kraemer et al. 2015 — checked against a land mask and de-duplicated. First detections reported in 2025 and 2026 come from the national agencies and journals that published them (Iceland, Angola, Saint Barthélemy, the United Kingdom, Luxembourg, California).</p>
+              <p>Circles marked “Recorded occurrence” with the year 2025 or 2026 are observations published through <a href="https://www.gbif.org" target="_blank" rel="noopener">GBIF.org</a>: surveillance programmes, museum collections and verified citizen science. At most one is shown per species in each half-degree square, placed to about 1 km; tap a circle for its dataset and licence. Where the place ends in “(region)”, the circle is the status that ECDC and EFSA’s VectorNet experts gave a whole administrative region in that year, drawn at the region’s centre. All of these show where somebody looked and found the species, not where it is absent.</p>
             </div>
           </details>
 
@@ -1844,15 +1846,16 @@ dialog.station.dim .st-end { border-color: #1c2427; }
   <div class="dlg-body">
     <fieldset class="setting">
       <legend class="setting-label">Sensitivity</legend>
-      <div class="seg" id="sens-seg">
-        <input type="radio" name="sens" id="sens-1" value="1"><label for="sens-1">1</label>
+      <div class="seg seg-6" id="sens-seg">
+        <input type="radio" name="sens" id="sens-0" value="0"><label for="sens-0">Max</label>
+        <input type="radio" name="sens" id="sens-1" value="1" checked><label for="sens-1">1</label>
         <input type="radio" name="sens" id="sens-2" value="2"><label for="sens-2">2</label>
-        <input type="radio" name="sens" id="sens-3" value="3" checked><label for="sens-3">3</label>
+        <input type="radio" name="sens" id="sens-3" value="3"><label for="sens-3">3</label>
         <input type="radio" name="sens" id="sens-4" value="4"><label for="sens-4">4</label>
         <input type="radio" name="sens" id="sens-5" value="5"><label for="sens-5">5</label>
       </div>
-      <div class="seg-scale" aria-hidden="true"><span>Catch faint tones</span><span>Fewest false alarms</span></div>
-      <p class="setting-help" id="sens-hint">Balanced — recommended for most bedrooms.</p>
+      <div class="seg-scale" aria-hidden="true"><span>Catches the most</span><span>Fewest false alarms</span></div>
+      <p class="setting-help" id="sens-hint">Recommended — catches faint tones and short passes; expect some false alarms where it is noisy.</p>
     </fieldset>
     <div class="setting">
       <label class="setting-row st-toggle">
@@ -2039,10 +2042,10 @@ dialog.station.dim .st-end { border-color: #1c2427; }
 <!-- ?v= pins the app code to THIS page version, so no HTTP/memory/SW cache can
      ever pair a new index.html with an old engine. The deploy workflow rewrites
      it to the commit SHA; keep them in step when editing by hand. -->
-<script src="js/species.js?v=3.5.0"></script>
-<script src="js/audio-engine.js?v=3.5.0"></script>
-<script src="js/detector.js?v=3.5.0"></script>
-<script src="js/climate.js?v=3.5.0"></script>
+<script src="js/species.js?v=3.7.0"></script>
+<script src="js/audio-engine.js?v=3.7.0"></script>
+<script src="js/detector.js?v=3.7.0"></script>
+<script src="js/climate.js?v=3.7.0"></script>
 <script>
 (() => {
 'use strict';
@@ -2060,7 +2063,7 @@ const SERVER_URLS = ['https://mosquito.charity', 'https://web-production-de7b5.u
 // Set by every Pages deploy (tools/stamp-version.js): the last part of
 // APP_VERSION becomes the deploy's run number, APP_BUILD its commit and date.
 // Bump only major.minor by hand.
-const APP_VERSION = '3.5.0';
+const APP_VERSION = '3.7.0';
 const APP_BUILD = '';
 
 /* ════════════════════════════════════════════════════════════
@@ -2212,10 +2215,13 @@ const ACTIVITY = {
 // posterior from the wingbeat pitch, which shifts with temperature, sex, the
 // individual and its physiological state, while the species' ranges overlap.
 // So every result leads with presence and the measured wingbeat, and shows the
-// species only as "consistent with", marked unconfirmed. Thresholds are
-// CONF_MIN (counted) and CONF_UPLOAD (confident) below.
+// species only as "consistent with", marked unconfirmed. Below CONF_UPLOAD
+// an event is "possible", from it confident (constants above the App class).
 const presenceLabel = (conf) => (conf >= CONF_UPLOAD ? 'Mosquito detected' : 'Possible mosquito');
 const presenceColor = (conf) => (conf >= CONF_UPLOAD ? 'var(--risk-critical)' : 'var(--warn)');
+// "3 detections · 12 possible": confident events, and apart from them the
+// events that stayed below CONF_UPLOAD (left out when there are none).
+const countsText = (d, p) => { d = Number(d) || 0; p = Number(p) || 0; return `${d} detection${d === 1 ? '' : 's'}${p ? ` · ${p} possible` : ''}`; };
 // What sound can't tell, in plain words, at the engine's claims level
 // (taxonLevel; docs/CATALOGUE.md: in held-out tests on other labs' recordings
 // neither the species nor the genus could be told by wingbeat pitch, so this
@@ -2393,6 +2399,11 @@ function locateUser() {
    idempotent detection upload queue (XHR text/plain, eventId).
 ════════════════════════════════════════════════════════════ */
 class FederatedLearningClient {
+  // The confidence a detection needs before anything of it is sent or trained
+  // on. The same number as the App's CONF_UPLOAD (tests/possible-tier.test.js
+  // checks): a "possible mosquito" never leaves the phone and never trains.
+  static SHARE_MIN = 0.70;
+
   constructor() {
     const N_FEATURES = 4;
     const N_CLASSES  = 4;  // one per species
@@ -2525,6 +2536,8 @@ class FederatedLearningClient {
     // Defensive: only train on a valid class index. Bad labels are dropped, never
     // trained against a degenerate all-zero target.
     if (!(labelIdx >= 0 && labelIdx < this.W.length)) return;
+    // A possible mosquito (below SHARE_MIN = CONF_UPLOAD) never trains the shared model.
+    if (!(detection && detection.confidence >= FederatedLearningClient.SHARE_MIN)) return;
 
     const features = this.toFeatures(detection);       // finite [0,1]^4 guaranteed
     const logits   = this.forward(features);
@@ -2836,7 +2849,9 @@ class FederatedLearningClient {
   // and the shared point.
   reportDetection(det) {
     const row = this.publicRow(det);
-    if (!row || !Number.isFinite(det.confidence)) return false;
+    // Confident detections only: a possible mosquito (below SHARE_MIN = the
+    // App's CONF_UPLOAD) is never sent, whoever calls (the App checks first).
+    if (!row || !Number.isFinite(det.confidence) || det.confidence < FederatedLearningClient.SHARE_MIN) return false;
     const { level, pub, f0 } = row;
     let lat = null, lng = null;
     // The shared point as it is, to 4 decimals (kept: a report is what moves
@@ -3326,13 +3341,20 @@ class MapController {
       this._mapData = recs.filter(r =>
         r && Number.isFinite(r.lat) && Number.isFinite(r.lng) &&
         Math.abs(r.lat) <= 90 && Math.abs(r.lng) <= 180 && typeof r.sp === 'string');
-      this._mapMeta = { generated: d.generated, sources: d.sources || {} };
+      // GBIF records name their dataset by index (`ds`): title and licence for the popup.
+      const ds = Array.isArray(d.datasets) ? d.datasets : [];
+      this._mapMeta = { generated: d.generated, sources: d.sources || {},
+                        datasets: ds.map(x => ({ title: String((x && x.title) || '').slice(0, 120),
+                                                 license: MapController.LICENCES[x && x.license] || '' })) };
     } catch (e) {
       console.warn('[map] map-data.json unavailable:', e);
       this._mapData = [];
     }
     return this._mapData;
   }
+
+  // Licences a GBIF record can carry, as shown in its popup.
+  static LICENCES = { CC0_1_0: 'CC0', CC_BY_4_0: 'CC BY 4.0', CC_BY_NC_4_0: 'CC BY-NC 4.0' };
 
   // Render records, optionally only those documented up to `filterYear`
   // (cumulative: shows how the vectors' known range grew over time).
@@ -3344,14 +3366,29 @@ class MapController {
     this._layerGroup = L.layerGroup().addTo(this.map);
     this.markers = [];
     const gen = (this._heatGen = (this._heatGen || 0) + 1);
+    // Drawn on one canvas, not as an SVG node each: the file holds well over a
+    // thousand records. Its pane lies below the overlay pane, so the squares,
+    // this phone's detections and the position marker (SVG) stay on top and
+    // keep their taps; `tolerance` widens the tap target for a finger.
+    if (!this._occRenderer) {
+      this.map.createPane('occurrence').style.zIndex = 390;
+      this._occRenderer = L.canvas({ pane: 'occurrence', padding: 0.5, tolerance: 6 });
+    }
 
     const list = (filterYear !== null && filterYear !== undefined)
       ? records.filter(r => r.yr && r.yr <= filterYear)
       : records;
     const STATUS = { established: 'Established', invasive: 'Invasive — first detection',
                      detected: 'Detected (not established)', introduced: 'Introduced (not established)',
-                     occurrence: 'Recorded occurrence' };
+                     occurrence: 'Recorded occurrence', present: 'Present in this region' };
     if (this.onRecords) this.onRecords(list.length);
+    // A GBIF record credits its dataset (CC BY asks for it): "GBIF · <dataset> · CC BY 4.0".
+    const datasets = (this._mapMeta && this._mapMeta.datasets) || [];
+    const credit = (r) => {
+      if (r.src !== 'gbif') return '';
+      const d = Number.isInteger(r.ds) ? datasets[r.ds] : null;
+      return `<br>GBIF${d && d.title ? ' · ' + esc(d.title) : ''}${d && d.license ? ' · ' + esc(d.license) : ''}`;
+    };
 
     const CHUNK = 150;
     let i = 0;
@@ -3361,9 +3398,10 @@ class MapController {
       for (; i < end; i++) {
         const r  = list[i];
         const sp = SPECIES_BY_ID[r.sp] || SPECIES_DB[0];
-        const firm = r.status === 'established' || r.status === 'invasive' || r.status === 'occurrence';
+        const firm = r.status === 'established' || r.status === 'invasive' || r.status === 'occurrence' || r.status === 'present';
         const m = L.circleMarker([r.lat, r.lng], {
-          radius: r.status === 'invasive' ? 7 : 5,
+          renderer: this._occRenderer, pane: 'occurrence',
+          radius: r.status === 'invasive' ? 7 : (r.src === 'gbif' ? 4 : 5),    // observations a little smaller than documented sites
           fillColor: sp.color,
           color: r.status === 'invasive' ? '#eef3f4' : sp.color,
           weight: r.status === 'invasive' ? 1.5 : (firm ? 0 : 1),
@@ -3374,7 +3412,7 @@ class MapController {
             `<span class="pop-title">${esc(r.taxon || sp.name)}</span><br>` +
             `${esc(r.place)}<br>` +
             `<small>${esc(STATUS[r.status] || r.status)}${r.yr ? ' · ' + esc(r.yr) : ''}<br>` +
-            `${esc(sp.disease || '')}</small>`);
+            `${esc(sp.disease || '')}${credit(r)}</small>`);
         this.markers.push(m);
       }
       if (i < list.length) requestAnimationFrame(addChunk);
@@ -3681,7 +3719,12 @@ class HistoryStore {
   sessions() { return this._sessions; }
   add(evt) {
     this._events.push(evt);
-    if (this._events.length > this.MAX) this._events.splice(0, this._events.length - this.MAX);
+    // Full: the oldest POSSIBLE record goes first (never the one just added), so
+    // possible events cannot push a confident detection out of History.
+    while (this._events.length > this.MAX) {
+      const k = this._events.findIndex((e, i) => i < this._events.length - 1 && !(e.conf >= CONF_UPLOAD));
+      this._events.splice(k >= 0 ? k : 0, 1);
+    }
     this.save();
     return evt;
   }
@@ -3719,12 +3762,13 @@ class HistoryStore {
     return JSON.stringify({
       app: 'MosquitoNet', version: APP_VERSION, exportedAt: new Date().toISOString(),
       note: 'Detections recorded on this device. Times are ISO-8601 UTC; location rounded to 0.01°. ' +
+            `An event with conf below ${CONF_UPLOAD} is a possible mosquito (never shared); sessions count them apart ("possible"). ` +
             'Species, genus and candidates are acoustic matches from the wingbeat alone ("identification": ' +
             `"${ID_METHOD}") — sound cannot confirm the species or sex. ` +
             'tempC: room temperature (°C) the identification assumed; tempSource: manual (your setting), ' +
             'climate (estimated from the local climate for the date) or default (26 °C, nothing known).',
       events: this._events.map(e => ({ ...e, identification: e.identification || ID_METHOD, t: new Date(e.t).toISOString() })),
-      sessions: this._sessions.map(s => ({ start: new Date(s.start).toISOString(), end: new Date(s.end).toISOString(), detections: s.detections })),
+      sessions: this._sessions.map(s => ({ start: new Date(s.start).toISOString(), end: new Date(s.end).toISOString(), detections: s.detections, possible: s.possible || 0 })),
     }, null, 2);
   }
 }
@@ -3740,18 +3784,42 @@ const HOLD_MS     = 60000;    // a detection stays on the dial this long after i
 const LOCAL_CD    = 60000;    // a track re-acquired within this window joins its insect's event (counts, history, map)
 const SERVER_CD   = 60000;    // independent upload cooldown: per published species, or per device for presence rows
 const REACQUIRE_TOL = 0.10;   // a new track within ±10 % of a recent insect's wingbeat is that insect (the engine's own "same insect" tolerance)
-// The engine reports every candidate it tracks, with a calibrated P(real
-// mosquito) — a weak burst can arrive at 1 %. Below CONF_MIN it is not a
-// detection at all: no alert, no History entry, no count (the dial shows it as
-// "checking"). From CONF_UPLOAD a detection is confident: it is shared with the
-// map AND trains the shared model, once per insect.
-const CONF_MIN    = 0.50;     // minimum confidence to count as a detection
+// The sensitivity level IS the user's operating point: every detection the
+// engine reports at that level reaches the user. There is no second, hidden
+// threshold (through 3.5.0 a new event below 50 % confidence was dropped silently;
+// held out by site that hid 12 of 37 audible mosquito windows at level 2, 4 of
+// 28 at level 3 and all of them at levels 4 and 5: docs/REAL_DATA.md, "Sixth
+// round"). Two tiers by the event's peak confidence:
+//   below CONF_UPLOAD  "Possible mosquito": on the dial, in History, counted as
+//                      possible. Never shared, never a training step.
+//   from CONF_UPLOAD   "Mosquito detected": confident. Shared with the map AND
+//                      trains the shared model, once per insect.
+// Alerts (toast, screen-reader announcement) and the marker on this phone's
+// own map come once per event, when its peak first reaches CONF_ALERT, the
+// former cut: nobody is alerted more often than before; an event below it is
+// shown without an alert.
+const CONF_ALERT  = 0.50;     // an event alerts once its peak confidence reaches this
 const CONF_UPLOAD = 0.70;     // confident: shared with the map, trains the model
 const DIM_AFTER   = 30000;    // bedside dimming delay
+// "Max" (0) has level 1's lock path and a looser burst rule: two short passes
+// at one pitch instead of three (js/detector.js MN_LEVELS). On street,
+// building-site and speech recordings it raised 43 false alarms an hour where
+// level 3 raised 9, and 18 an hour on household sounds where level 3 raised 3
+// (docs/REAL_DATA.md, "Fifth round"): its hint has to say so.
+// The app preselects level 1 (through 3.5.0: level 3). With each operating
+// point chosen without the scored site, level 1 finds 92 of 304 audible
+// mosquito windows at the mosquito's pitch where level 3 finds 24, and 47 of
+// 94 labelled Culex episodes against 19, for 19 against 10 events on household
+// sounds (ESC-50, 3.27 h) and 39 against 10 on street, building-site and
+// speech recordings (1.10 h); most of what it adds is shown as "possible",
+// and it shares no more background events than level 3 did (1 against 5).
+// docs/REAL_DATA.md, "Fifth round" and "Sixth round". A saved choice is kept.
+// The engine's own default and the reference level of tools/eval stay 3.
 const SENS_HINTS  = {
-  1: 'Maximum — catches the faintest tones; expect more false alarms.',
+  0: 'Max — two short passes are enough. Catches the most mosquitoes; expect many false alarms wherever there are voices, music or street noise.',
+  1: 'Recommended — catches faint tones and short passes; expect some false alarms where it is noisy.',
   2: 'High — for quiet rooms and longer range.',
-  3: 'Balanced — recommended for most bedrooms.',
+  3: 'Balanced — fewer false alarms, but misses more short passes.',
   4: 'Strict — fewer false alarms in noisier rooms.',
   5: 'Very strict — only strong, close tones.',
 };
@@ -3819,8 +3887,9 @@ const WAKE_TEXT = {
 // detections in each local clock hour from the start's hour to the end's, the
 // time actually listened (minus pausedMs) and, from one hour listened, the
 // mean rate per hour.
-function stationSummary(times, start, end, pausedMs = 0) {
-  const t = (Array.isArray(times) ? times : []).filter(x => Number.isFinite(x) && x >= start && x <= end).sort((a, b) => a - b);
+function stationSummary(times, start, end, pausedMs = 0, possible = []) {
+  const inside = (a) => (Array.isArray(a) ? a : []).filter(x => Number.isFinite(x) && x >= start && x <= end).sort((a, b) => a - b);
+  const t = inside(times);
   const hours = [];
   const d = new Date(start);
   d.setMinutes(0, 0, 0);
@@ -3833,8 +3902,9 @@ function stationSummary(times, start, end, pausedMs = 0) {
   }
   for (const x of t) { const h = hours.find(b => x < b.to) || hours[hours.length - 1]; if (h) h.n++; }
   const listenedMs = Math.max(0, end - start - Math.max(0, pausedMs || 0));
+  // possible: events that stayed below CONF_UPLOAD, counted apart (times, hours and perHour are the confident ones).
   return { total: t.length, times: t, hours, start, end, listenedMs, pausedMs: Math.max(0, end - start - listenedMs),
-           perHour: listenedMs >= 3600e3 ? t.length / (listenedMs / 3600e3) : null };
+           perHour: listenedMs >= 3600e3 ? t.length / (listenedMs / 3600e3) : null, possible: inside(possible).length };
 }
 
 // Battery use over a station from the browser's own battery readings
@@ -3888,11 +3958,13 @@ function batteryLine(b) {
 function stationSummaryText(sum, { battery = null, cond = null, version = '', sens = null, browser = '' } = {}) {
   const day = new Date(sum.start).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
   const lines = [
-    `MosquitoNet station summary (app ${version}${sens ? `, sensitivity ${sens} of 5` : ''})`,
+    // Sensitivity 0 is "Max", one step more sensitive than 1 (a saved 0 is a level, not "unset").
+    `MosquitoNet station summary (app ${version}${sens === 0 ? ', sensitivity Max (level 0; levels 1 to 5 are stricter)' : sens ? `, sensitivity ${sens} of 5` : ''})`,
     `When: ${day}, ${fmtTime(sum.start)} to ${fmtTime(sum.end)} (${fmtDuration(sum.end - sum.start)})`,
   ];
   if (sum.pausedMs >= 60000) lines.push(`Not listening: ${fmtDuration(sum.pausedMs)} (screen locked or app in the background)`);
   lines.push(`Detections: ${sum.total}${sum.perHour !== null ? ` (${sum.perHour < 10 ? sum.perHour.toFixed(1) : Math.round(sum.perHour)} per hour listened)` : ''}`);
+  if (sum.possible) lines.push(`Possible (below 70% confidence, not counted above, never shared): ${sum.possible}`);
   lines.push(`Per hour: ${sum.hours.map(h => `${fmtTime(h.from)} ${h.n}`).join(' · ')}`);
   if (cond) lines.push(`Listening conditions: ${conditionLine(cond)}`);
   lines.push(`Battery: ${batteryLine(battery)}`);
@@ -3962,7 +4034,7 @@ class App {
     const s = saved && typeof saved === 'object' ? saved : {};
     const okTemp = typeof validRoomTemp === 'function' && validRoomTemp(s.tempC);
     return {
-      sens:  [1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 3,
+      sens:  [0, 1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 1,      // 0 = "Max"; anything else → the app's default, level 1
       dim:   s.dim !== false,
       bands: s.bands !== false,
       diag:  s.diag === true,
@@ -4779,9 +4851,11 @@ class App {
   }
 
   wireYearSlider() {
-    const YEAR_STEPS = [1996, 2000, 2005, 2010, 2015, 2018, 2020, 2022, 2023, 2024, null];
+    // 2025 is a step of its own: "All years" adds what was recorded in 2026.
+    const YEAR_STEPS = [1996, 2000, 2005, 2010, 2015, 2018, 2020, 2022, 2023, 2024, 2025, null];
     const slider = $('#year-slider'), out = $('#year-label');
     const last = YEAR_STEPS.length - 1;
+    slider.max = String(last);
     $('#year-ticks').innerHTML = [0, 3, 6, last].map(i =>
       `<span style="left:calc(11px + (100% - 22px) * ${i / last})">${YEAR_STEPS[i] === null ? 'All' : YEAR_STEPS[i]}</span>`).join('');
     const apply = (i) => {
@@ -4888,16 +4962,18 @@ class App {
     }
     const peakH = hours.indexOf(Math.max(...hours));   // highlighted in the hour chart
     const sess = this.running && this.session
-      ? { start: this.session.start, end: Date.now(), detections: this.session.detections, live: true }
+      ? { start: this.session.start, end: Date.now(), detections: this.session.detections, possible: this.session.possible, live: true }
       : this.history.sessions()[this.history.sessions().length - 1];
     const first = ev[0];
+    const nConf = ev.filter(e => !Number.isFinite(e.conf) || e.conf >= CONF_UPLOAD).length;
 
     $('#hist-tiles').innerHTML = [
-      ['Detections', `<span class="stat-val num">${ev.length.toLocaleString()}</span>`,
-        `on ${days.size} day${days.size === 1 ? '' : 's'} · since ${new Date(first.t).toLocaleDateString([], { day: 'numeric', month: 'short' })}`],
+      // Confident detections; possible ones (below CONF_UPLOAD) are counted apart. A record without a confidence is an old confident one.
+      ['Detections', `<span class="stat-val num">${nConf.toLocaleString()}</span>`,
+        `${ev.length - nConf ? `${(ev.length - nConf).toLocaleString()} possible · ` : ''}on ${days.size} day${days.size === 1 ? '' : 's'} · since ${new Date(first.t).toLocaleDateString([], { day: 'numeric', month: 'short' })}`],
       [sess && sess.live ? 'This session' : 'Last session',
         `<span class="stat-val num">${sess ? fmtDuration(sess.end - sess.start) : '—'}</span>`,
-        sess ? `${sess.detections} detection${sess.detections === 1 ? '' : 's'}` : 'No sessions yet'],
+        sess ? countsText(sess.detections, sess.possible) : 'No sessions yet'],
     ].map(([k, v, s]) => `<div class="card stat-tile"><span class="overline">${k}</span>${v}<span class="stat-sub">${esc(s)}</span></div>`).join('');
 
     const chartBox = $('#hour-chart');
@@ -4907,7 +4983,7 @@ class App {
     setText($('#hist-sessions-sub'), ses.length ? `Last ${ses.length} on this device` : 'Sessions appear after you stop listening');
     const maxDur = Math.max(1, ...ses.map(s => s.end - s.start));
     $('#hist-sessions').innerHTML = ses.map(s =>
-      `<li><div class="bar-l"><span>${esc(fmtDay(s.start))}, ${esc(fmtTime(s.start))}</span><span class="num faint">${esc(fmtDuration(s.end - s.start))} · ${Number(s.detections) || 0} det.</span></div>
+      `<li><div class="bar-l"><span>${esc(fmtDay(s.start))}, ${esc(fmtTime(s.start))}</span><span class="num faint">${esc(fmtDuration(s.end - s.start))} · ${Number(s.detections) || 0} det.${Number(s.possible) ? ` · ${Number(s.possible)} poss.` : ''}</span></div>
        <div class="meter" aria-hidden="true"><div class="meter-fill" style="transform:scaleX(${((s.end - s.start) / maxDur).toFixed(3)})"></div></div></li>`).join('');
 
     const recent = ev.slice(-40).reverse();
@@ -5143,8 +5219,11 @@ class App {
     if (this.station) return;
     const now = Date.now();
     const start = this.running && this.session ? this.session.start : now;
-    const times = start < now ? this.history.events().filter(e => e.t >= start).map(e => e.t) : [];
-    this.station = { start, opened: now, times, pausedMs: 0, lastFrame: now, dimmed: false, wokeAt: 0,
+    // times: confident detections; possible: events still below CONF_UPLOAD (counted apart).
+    const since = start < now ? this.history.events().filter(e => e.t >= start) : [];
+    const times = since.filter(e => !Number.isFinite(e.conf) || e.conf >= CONF_UPLOAD).map(e => e.t);
+    const possible = since.filter(e => Number.isFinite(e.conf) && e.conf < CONF_UPLOAD).map(e => e.t);
+    this.station = { start, opened: now, times, possible, pausedMs: 0, lastFrame: now, dimmed: false, wokeAt: 0,
                      summary: $('#st-sum-on').checked, cond: {}, battery: [] };
     this.stationBatteryStart();
     store.setJSON(STATION_KEY, { summary: this.station.summary });
@@ -5205,20 +5284,21 @@ class App {
   }
 
   stationEvent(conf, now) {
-    const s = this.station, n = s.times.length;
+    const s = this.station;
     this.renderStation(now);
-    this.announce(`${presenceLabel(conf)} at ${fmtTime(now)}. ${n} detection${n === 1 ? '' : 's'} since ${fmtTime(s.start)}.`);
+    this.announce(`${presenceLabel(conf)} at ${fmtTime(now)}. ${countsText(s.times.length, s.possible.length).replace(' · ', ', ')} since ${fmtTime(s.start)}.`);
   }
 
   renderStation(now) {
     const s = this.station;
     if (!s) return;
-    const n = s.times.length, last = s.times[n - 1];
+    // The big number: confident detections. Possible ones are counted beside its label.
+    const n = s.times.length, p = s.possible.length, last = Math.max(n ? s.times[n - 1] : 0, p ? s.possible[p - 1] : 0);
     setText($('#st-count'), String(n));
-    setText($('#st-count-l'), n === 1 ? 'detection' : 'detections');
+    setText($('#st-count-l'), (n === 1 ? 'detection' : 'detections') + (p ? ` · ${p} possible` : ''));
     setText($('#st-time'), fmtClock(now - s.start));
     setText($('#st-since'), `listening since ${fmtTime(s.start)}`);
-    setText($('#st-last'), n ? `Last heard ${fmtTime(last)} · ${fmtAgo(now - last)}` : 'Nothing heard yet');
+    setText($('#st-last'), n + p ? `Last heard ${fmtTime(last)} · ${fmtAgo(now - last)}` : 'Nothing heard yet');
     const cond = $('#st-cond'), wl = $('#st-wl');
     if (this.running) {
       const c = this._cond || 'measuring';
@@ -5259,7 +5339,7 @@ class App {
     this.stationBatteryStop(s);
     $('#dlg-station').classList.remove('dim');
     if (this.running) this.stopListening();
-    const sum = stationSummary(s.times, s.start, end, s.pausedMs);
+    const sum = stationSummary(s.times, s.start, end, s.pausedMs, s.possible);
     sum.battery = batteryUse(s.battery);
     sum.cond = conditionShares(s.cond);
     this._stSumText = stationSummaryText(sum, { battery: sum.battery, cond: sum.cond, version: APP_VERSION,
@@ -5270,7 +5350,7 @@ class App {
       $('#st-sum').focus();
     } else {
       this.closeDialog('dlg-station');
-      this.showToast(`Station ended · ${sum.total} detection${sum.total === 1 ? '' : 's'} in ${fmtDuration(end - s.start)}`);
+      this.showToast(`Station ended · ${countsText(sum.total, sum.possible)} in ${fmtDuration(end - s.start)}`);
     }
   }
 
@@ -5278,6 +5358,7 @@ class App {
     const n = sum.total, max = Math.max(1, ...sum.hours.map(h => h.n));
     let html = `<p><strong>${n} detection${n === 1 ? '' : 's'}</strong> in ${esc(fmtDuration(sum.end - sum.start))}, ` +
                `${esc(fmtTime(sum.start))}–${esc(fmtTime(sum.end))}.</p>`;
+    if (sum.possible) html += `<p>And ${sum.possible} possible mosquito${sum.possible === 1 ? '' : 'es'}: heard at your sensitivity, below 70% confidence. Not counted above, never shared.</p>`;
     if (sum.pausedMs >= 60000) html += `<p>Not listening for ${esc(fmtDuration(sum.pausedMs))} of it: the screen locked or the app was in the background.</p>`;
     html += `<h3 id="st-hours-h">Detections per hour</h3><ul class="st-hours" aria-labelledby="st-hours-h">` +
       sum.hours.map(h => `<li><span class="num">${esc(fmtTime(h.from))}</span>` +
@@ -5292,7 +5373,7 @@ class App {
       html += `<h3 id="st-times-h">Times</h3><ul class="st-times num" aria-labelledby="st-times-h">${shown.map(t => `<li>${esc(fmtTime(t))}</li>`).join('')}</ul>`;
       if (n > shown.length) html += `<p class="setting-help">And ${n - shown.length} more.</p>`;
     }
-    html += `<p class="setting-help">A detection means a mosquito was probably heard, not confirmed: fans, music and other insects can cause false alarms. Every one is also in History.</p>`;
+    html += `<p class="setting-help">A detection means a mosquito was probably heard, not confirmed: fans, music and other insects can cause false alarms. Every one is also in History, the possible ones too.</p>`;
     return html;
   }
 
@@ -5558,7 +5639,7 @@ class App {
       this.classifier = new MosquitoClassifier(this.engine);
       this.syncClassifierLocation();
       this.classifier.setDisabledSpecies(this._disabledSpecies);
-      this.classifier.setSensitivity(this._sensLevel || 3);
+      this.classifier.setSensitivity(this._sensLevel ?? 1);    // 0 ("Max") is a level, not "unset"
       this.applyTemperature();                 // never throws
 
       if (this.spectrogram) { this.spectrogram.resize(); this.spectrogram.reset(); }
@@ -5566,7 +5647,7 @@ class App {
       setHidden($('#spec-empty'), true);
 
       this.sessionStart = Date.now();
-      this.session = { start: this.sessionStart, detections: 0 };
+      this.session = { start: this.sessionStart, detections: 0, possible: 0 };   // confident events / events below CONF_UPLOAD
       this.sampleCount = 0;
       this._lastAnalysisTime = null;
       this._lastLock = null;
@@ -5704,7 +5785,7 @@ class App {
 
     if (wasRunning && this.session) {
       const end = Date.now();
-      this._lastSession = { start: this.session.start, end, detections: this.session.detections };
+      this._lastSession = { start: this.session.start, end, detections: this.session.detections, possible: this.session.possible };
       if (end - this.session.start > 5000) this.history.addSession(this._lastSession);
       this.history.flush();
     }
@@ -5798,6 +5879,10 @@ class App {
 
   // One cooldown governs counts, history, federated training and the map; the
   // server upload has its own and waits for ≥ 70 % peak confidence.
+  // Every detection the engine reports starts or joins an event (no confidence
+  // cut: CONF_ALERT / CONF_UPLOAD above). An event is POSSIBLE until its peak
+  // confidence reaches CONF_UPLOAD: shown, in History, counted as possible;
+  // tools/real/realdata.js appEvents mirrors the rule for the measurements.
   // One physical insect = one event. Events are keyed by the engine's trackId
   // (the species label of a single track can flip as its mean f0 wanders near a
   // posterior boundary — keying on species turned one mosquito into several
@@ -5836,27 +5921,18 @@ class App {
               (!ev || e.last > ev.last)) ev = e;
         }
       }
-      // Not (yet) sure enough to be a detection. An insect already counted
-      // keeps updating its record when its confidence dips.
-      if (!ev && conf < CONF_MIN) return;
+      const wasConfident = !!(ev && ev.confident);
       const r1 = (v, d) => (Number.isFinite(v) ? parseFloat(v.toFixed(d)) : null);
+      const isNew = !ev;
 
       if (!ev) {
-        // ── New local event ──
-        ev = { id: ++this._evSeq, first: now, last: now, peak: conf, f0: null, uploaded: false, trained: false, rec: null };
+        // ── New local event: possible until its peak reaches CONF_UPLOAD ──
+        ev = { id: ++this._evSeq, first: now, last: now, peak: conf, f0: null, uploaded: false, trained: false, rec: null,
+               confident: false, alerted: false };
         this._recentEvents.push(ev);
         if (sp) this.sessionCounts[sp.id]++;
-        if (this.session) this.session.detections++;
-        if (this.station) this.station.times.push(now);
-
-        // Map marker — optional; must never abort the handler
-        if (sp && this.deviceLat !== null && this.deviceLng !== null) {
-          try {
-            const jitter = 0.02;
-            this.mapCtrl.addLocalDetection(this.deviceLat + (Math.random() - 0.5) * jitter,
-                                           this.deviceLng + (Math.random() - 0.5) * jitter, sp, { f0, conf });
-          } catch (e) { console.warn('[map] addLocalDetection:', e); }
-        }
+        if (this.session) this.session.possible++;
+        if (this.station) this.station.possible.push(now);
 
         // sp/name/common/genus/level/pSp: the best acoustic match (kept for
         // compatibility); `cands` the posterior it came from; `identification`
@@ -5870,7 +5946,6 @@ class App {
           tempC: r1(det.tempC, 1), tempSource: tempSourceOf(det),
         });
         this._applyIdentification(ev.rec, sp, genus, level, pSp);
-        if (i === 0) this.onNewEvent(det, conf, now);
       } else {
         // Same insect, more evidence: refine the stored record in place.
         const rec = ev.rec;
@@ -5898,7 +5973,38 @@ class App {
       if (Number.isFinite(f0)) ev.f0 = f0;
       if (tid !== null) this._trackEvents.set(tid, ev);
 
+      // Possible → confident, once: the event moves from the possible count to
+      // the detections (session and station), at the time it became confident.
+      if (!ev.confident && ev.peak >= CONF_UPLOAD) {
+        ev.confident = true;
+        if (this.session) { this.session.possible = Math.max(0, this.session.possible - 1); this.session.detections++; }
+        if (this.station) {
+          const k = this.station.possible.indexOf(ev.first);
+          if (k >= 0) this.station.possible.splice(k, 1);
+          this.station.times.push(now);
+        }
+      }
+
       if (i === 0) this.touchLock(det, 'ev:' + ev.id, ev.peak, now);
+
+      // Alert and local map marker: once per event, when its peak first reaches
+      // CONF_ALERT (the events that alerted before every detection was shown).
+      // Below it the event is on the dial and in History without an alert: at
+      // level 0 on a street that is some 80 events an hour (docs/REAL_DATA.md).
+      const alert = !ev.alerted && ev.peak >= CONF_ALERT;
+      if (alert) {
+        ev.alerted = true;
+        // Map marker — optional; must never abort the handler
+        if (sp && this.deviceLat !== null && this.deviceLng !== null) {
+          try {
+            const jitter = 0.02;
+            this.mapCtrl.addLocalDetection(this.deviceLat + (Math.random() - 0.5) * jitter,
+                                           this.deviceLng + (Math.random() - 0.5) * jitter, sp, { f0, conf: ev.peak });
+          } catch (e) { console.warn('[map] addLocalDetection:', e); }
+        }
+      }
+      if (alert && i === 0) this.onNewEvent(det, ev.peak, now);
+      else if (isNew || ev.confident !== wasConfident) this.onQuietEvent(now);
 
       // Confident: one training step for the shared model, once per insect —
       // genus-level model class (0 An / 1 Ae / 2 Cx / 3 other). Training on
@@ -5908,7 +6014,7 @@ class App {
       if (!ev.trained && ev.peak >= CONF_UPLOAD) {
         ev.trained = true;
         const labelIdx = this.fedClient.trainingLabel(det);
-        if (labelIdx >= 0) { try { this.fedClient.update(det, labelIdx); } catch (e) { console.warn('[fed]', e); } }
+        if (labelIdx >= 0) { try { this.fedClient.update({ ...det, confidence: ev.peak }, labelIdx); } catch (e) { console.warn('[fed]', e); } }
       }
 
       if (!ev.uploaded && ev.peak >= CONF_UPLOAD) {
@@ -5946,6 +6052,13 @@ class App {
     const lock = this._lastLock;
     if (lock && lock.key === key) { lock.det = det; lock.conf = Math.max(lock.conf, peak); lock.t = now; }
     else this._lastLock = { key, det, conf: peak, t: now, first: now, dismissed: false };
+  }
+
+  // An event that changes the counts without an alert (a new possible event
+  // below CONF_ALERT, or one that became confident after its alert).
+  onQuietEvent(now) {
+    if (this.station) { this.renderStation(now); return; }
+    if (this.activeTab === 'history') this.renderHistory();
   }
 
   onNewEvent(det, conf, now) {
@@ -6032,7 +6145,7 @@ class App {
     switch (state) {
       case 'idle': {
         const last = this._lastSession || this.history.sessions()[this.history.sessions().length - 1];
-        sub = last ? `Last session: ${last.detections} detection${last.detections === 1 ? '' : 's'} in ${fmtDuration(last.end - last.start)}`
+        sub = last ? `Last session: ${countsText(last.detections, last.possible)} in ${fmtDuration(last.end - last.start)}`
                    : 'Listens for the wingbeat of mosquitoes';
         break;
       }
@@ -6051,7 +6164,7 @@ class App {
         const noisy = !!(this._lastState && this._lastState.noisy);
         const lf0 = lock && lock.det ? f0Of(lock.det) : undefined;
         sub = lock && lock.det ? `Last heard ${fmtAgo(now - lock.t)}${Number.isFinite(lf0) ? ` · wingbeat ${Math.round(lf0)} Hz` : ''}`
-            : this.session && this.session.detections ? `${this.session.detections} detection${this.session.detections === 1 ? '' : 's'} this session`
+            : this.session && (this.session.detections || this.session.possible) ? `${countsText(this.session.detections, this.session.possible)} this session`
             : noisy ? 'Nothing heard yet · room may be too noisy to hear one'
             : 'Nothing heard yet · room is quiet enough';
         break;
@@ -6061,7 +6174,7 @@ class App {
         arc = 100;
         break;
       case 'candidate': {
-        // Below CONF_MIN: not a detection yet ("Possible mosquito" starts at CONF_MIN).
+        // The engine is still building evidence: nothing reported yet.
         glyph = 'wave'; over = 'Building confidence'; title = 'Checking a tone';
         const c = st && st.candidate;
         sub = c && Number.isFinite(c.f0) ? `Tone at ${Math.round(c.f0)} Hz` : 'Checking a faint tone';
@@ -6323,8 +6436,8 @@ class App {
     const now = Date.now();
     if (this.running && this.sessionStart) {
       setText(this.ro.session, fmtClock(now - this.sessionStart));
-      const n = this.session ? this.session.detections : 0;
-      setText(this.ro.sessionSub, n ? `${n} detection${n === 1 ? '' : 's'}` : 'No detections yet');
+      const n = this.session ? this.session.detections : 0, p = this.session ? this.session.possible : 0;
+      setText(this.ro.sessionSub, n || p ? countsText(n, p) : 'No detections yet');
       // Keep relative times ("Heard 2 min ago") fresh even when nothing else changes.
       if (this._heroState === 'detected' || this._heroState === 'listening') this.renderNow();
       if (this._heroState === 'detected' && this._lastLock) {
@@ -6335,8 +6448,7 @@ class App {
       if (this.settings.dim && !this._dimmed && !dlgOpen && now - this._lastActivity > DIM_AFTER) this.dim();
     } else if (this._lastSession) {
       setText(this.ro.session, fmtClock(this._lastSession.end - this._lastSession.start));
-      const n = this._lastSession.detections;
-      setText(this.ro.sessionSub, `Last session · ${n} detection${n === 1 ? '' : 's'}`);
+      setText(this.ro.sessionSub, `Last session · ${countsText(this._lastSession.detections, this._lastSession.possible)}`);
     }
     if (this.station) {
       this.renderStation(now);
@@ -6400,7 +6512,7 @@ class App {
       // This device.
       const sess = this.running && this.session ? this.session : this._lastSession;
       setText($('#dbg-session-det'), !sess ? 'No session yet'
-        : `${plural(sess.detections, 'detection', 'detections')}${this.running ? ' · listening' : ' · last session'}`);
+        : `${countsText(sess.detections, sess.possible)}${this.running ? ' · listening' : ' · last session'}`);
       const q = this.fedClient._loadQueue().length;
       setText($('#dbg-queue'), q ? plural(q, 'detection', 'detections') : 'None');
       setText($('#dbg-last-upload'), (s.uploadSuccess || s.uploadFailed)

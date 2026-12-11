@@ -238,12 +238,15 @@ test('station mode: enters, counts and logs a detection from the microphone, dim
     assert.ok(await page.evaluate(() => window.__wl.requests >= 1 && window._app._wakeLock && !window._app._wakeLock.released));
 
     // A detection from the fake microphone: counted, announced, in History.
-    await until(page, () => +document.getElementById('st-count').textContent >= 1, null, 60000, 'a detection counted');
-    const n1 = +(await text(page, '#st-count'));
-    assert.match(await text(page, '#st-count-l'), /^detections?$/);
-    await until(page, () => window.__said.some(t => /^(Mosquito detected|Possible mosquito) at /.test(t)), null, 5000, 'the detection announced');
+    // The big number is the confident detections; a possible one (below 70 %) is counted beside its label.
+    await until(page, () => window._app.station.times.length + window._app.station.possible.length >= 1, null, 60000, 'a detection counted');
+    const both = () => page.evaluate(() => { const s = window._app.station; return s ? [s.times.length, s.possible.length] : null; });
+    const [d1, p1] = await both(), n1 = d1 + p1;
+    assert.match(await text(page, '#st-count-l'), /^detections?( · \d+ possible)?$/);
+    // (announced once its confidence reaches 50 %: a weaker one is counted without an announcement)
+    await until(page, () => window.__said.some(t => /^(Mosquito detected|Possible mosquito) at /.test(t)), null, 60000, 'the detection announced');
     assert.match((await page.evaluate(() => window.__said)).find(t => /^(Mosquito detected|Possible mosquito) at /.test(t)),
-      /^(Mosquito detected|Possible mosquito) at .+\. \d+ detections? since .+\.$/);
+      /^(Mosquito detected|Possible mosquito) at .+\. \d+ detections?(, \d+ possible)? since .+\.$/);
     assert.match(await text(page, '#st-last'), /^Last heard /);
     assert.match(await text(page, '#st-cond'), /^(Quiet room — good|Noisy — a mosquito must be very close|Too loud — detection paused|Measuring…)$/);
     const inHistory = await page.evaluate((t) => window._app.history.events().filter(e => e.t >= t).length, startedAt);
@@ -323,15 +326,19 @@ test('station mode: enters, counts and logs a detection from the microphone, dim
     await page.evaluate(() => { window.__bm.level = 0.79; (window.__bm._l.levelchange || []).forEach(f => f()); });
 
     // End: listening stops, the session is in History, the summary shows.
+    const [nD, nP] = await both();
+    assert.equal(await page.evaluate(() => +document.getElementById('st-count').textContent) <= nD, true, 'the big number never counts a possible one');
     await page.click('#st-end');
     await until(page, () => !document.getElementById('st-sum').hidden, null, 5000, 'the summary');
-    const n = await page.evaluate(() => +document.getElementById('st-count').textContent);
+    const n = nD;
     assert.equal(await page.evaluate(() => window._app.running), false, 'still listening after End');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'st-sum', 'focus moves to the summary');
     const sum = await text(page, '#st-sum-body');
     assert.match(sum, new RegExp(`^${n} detections? in `), sum);
+    if (nP) assert.match(sum, new RegExp(`And ${nP} possible mosquito(es)?: heard at your sensitivity, below 70% confidence`), sum);
+    else assert.ok(!/possible mosquito/.test(sum.split('Detections per hour')[0]), sum);
     assert.match(sum, /Detections per hour/);
-    assert.match(sum, /Times/);
+    if (n) assert.match(sum, /Times/);
     assert.match(sum, /not confirmed/);
     // Field measurements, from the phone only: listening conditions and battery.
     assert.match(sum, /Listening conditions ?(Quiet|Noisy|Too loud, paused|Learning the room) \d+%/, sum);
@@ -342,15 +349,16 @@ test('station mode: enters, counts and logs a detection from the microphone, dim
     await page.click('#st-copy');
     await until(page, () => typeof window.__copied === 'string', null, 3000, 'the copied summary');
     const copied = await page.evaluate(() => window.__copied);
-    assert.match(copied, /^MosquitoNet station summary \(app \d+\.\d+\.\d+, sensitivity 3 of 5\)\n/);
+    assert.match(copied, /^MosquitoNet station summary \(app \d+\.\d+\.\d+, sensitivity 1 of 5\)\n/);
     assert.match(copied, new RegExp(`^Detections: ${n}\\b`, 'm'));
+    if (nP) assert.match(copied, new RegExp(`^Possible \\(below 70% confidence, not counted above, never shared\\): ${nP}$`, 'm'));
     assert.match(copied, /^Battery: 80% → 79% unplugged/m);
     assert.ok(!copied.includes(String(fx.loc.lat)) && !copied.includes(String(fx.loc.lng)), 'no place in the copied text');
     const hist = await page.evaluate((t) => ({ ev: window._app.history.events().filter(e => e.t >= t).length,
       last: window._app.history.sessions().slice(-1)[0] }), startedAt);
-    assert.equal(hist.ev, n, 'History and the station count agree');
+    assert.equal(hist.ev, n + nP, 'History and the station counts agree');
     assert.ok(hist.last.start >= startedAt && hist.last.start - startedAt < 15000, 'the station session is in History');
-    assert.equal(hist.last.detections, n);
+    assert.deepEqual([hist.last.detections, hist.last.possible], [n, nP]);
     assert.ok(await page.evaluate(() => window.__wl.sentinels.every(s => s.released)), 'the wake lock was kept after End');
     await page.click('#st-sum [data-close]');
     assert.equal((await state(page)).station, false);
@@ -388,16 +396,17 @@ test('station mode without the Wake Lock API: says what to do instead, still cou
     // Nothing moves: transitions are off under reduced motion.
     const dur = await page.$eval('#st-count', el => parseFloat(getComputedStyle(el).transitionDuration));
     assert.ok(dur < 0.01, `transition ${dur} s under reduced motion`);
-    await until(page, () => +document.getElementById('st-count').textContent >= 1, null, 60000, 'a detection counted');
-    const n = +(await text(page, '#st-count'));
+    await until(page, () => window._app.station.times.length + window._app.station.possible.length >= 1, null, 60000, 'a detection counted');
+    const [n, nPoss] = await page.evaluate(() => [window._app.station.times.length, window._app.station.possible.length]);
+    const counts = `${n} detection${n === 1 ? '' : 's'}${nPoss ? ` · ${nPoss} possible` : ''}`;
 
     await page.keyboard.press('Escape');
     await until(page, () => !document.getElementById('dlg-station').open, null, 5000, 'Escape ends the station');
     assert.equal(await page.evaluate(() => window._app.running), false);
-    assert.match(await text(page, '#toast-text'), new RegExp(`^Station ended · ${n} detections? in `));
+    assert.ok((await text(page, '#toast-text')).startsWith(`Station ended · ${counts} in `), await text(page, '#toast-text'));
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btn-station', 'focus back where it was');
     // Back on the Listen screen: the session is there.
-    await until(page, (k) => document.getElementById('ro-session-sub').textContent.startsWith(`Last session · ${k} detection`), n, 5000, 'the session on the Listen screen');
+    await until(page, (k) => document.getElementById('ro-session-sub').textContent === `Last session · ${k}`, counts, 5000, 'the session on the Listen screen');
     assert.deepEqual(errors, [], 'JavaScript errors in the page');
   } finally {
     await browser.close();

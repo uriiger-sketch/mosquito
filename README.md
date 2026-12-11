@@ -83,9 +83,15 @@ Live app: https://mosquito.charity (also https://uriiger-sketch.github.io/mosqui
    coverage, on held-out sites), and since no level met it, both are off.
 4. **Confidence** — `confidence` is a calibrated probability that the track
    is a real mosquito (logistic model; Brier 0.044, ECE 0.058 on the
-   synthetic test split). It sets the headline: from 50 % "Possible mosquito",
-   from 70 % "Mosquito detected" (below 50 % it is a candidate, shown as
-   "checking", and not counted). Finds ≥ 70 % are confident — shared with the
+   synthetic test split; a burst detection carries 0.9 × its mean model
+   score instead, not calibrated). The sensitivity level is the operating
+   point: every detection the engine reports at it reaches the user, with
+   no second threshold. Below 70 % it is a "Possible mosquito" — on the
+   dial, in History, counted apart from detections, never shared, never a
+   training step, and below 50 % shown without an alert; from 70 % "Mosquito
+   detected" (through 3.5.0 a new event below 50 % was dropped silently, which
+   hid 12 of 37 audible mosquito windows at level 2 and all of them at
+   levels 4 and 5: docs/REAL_DATA.md, "Sixth round"). Finds ≥ 70 % are confident — shared with the
    map, as a species row where the public identification names a species and
    as a presence row otherwise (every find, in this version), and one training
    step for the shared model where the find names at least a genus (none in
@@ -116,7 +122,11 @@ level, current corpus): **18.5 false alarms/h** pooled over the 33 classes
 (16.1–21.3), P(detect) for a loud mosquito **0.99**, mean SNR50 −20.0 dB,
 confidence Brier **0.060** / ECE **0.042**. On the 14 hard in-band
 adversaries, false alarms fall at every step of sensitivity: 63, 41, 20, 8.6
-and 3.4 per hour at levels 1 to 5. The previous engine was not re-run on
+and 3.4 per hour at levels 1 to 5 (the levels as they were then: since
+December 2026 there are six, 0 to 5, levels 1 and 3 have other burst points,
+and the full run has not been repeated; the quick check on seven tonal
+classes counts 48, 20, 14, 9, 0 and 0 false alarms at levels 0 to 5). The
+previous engine was not re-run on
 this corpus, and `analyze()` cost depends on the machine, so neither is
 compared here.
 
@@ -129,29 +139,49 @@ recording in time, first half for tuning and second half for testing, which
 the HumBug group pointed out is optimistic; the old figures are kept in
 `docs/REAL_DATA.md`, marked superseded.
 
-- Everyday sounds (ESC-50, 49 classes): **1.84 false alarms/h** at the default
-  sensitivity (95 %: 0.6–3.4), versus 7.35/h (4.0–11.0) for the previous
-  engine.
+- Everyday sounds (ESC-50, 49 classes): **3.06 false alarms/h** at the default
+  sensitivity (10 events in 3.27 h; 95 %: 1.5–5.6), versus 7.35/h (4.0–11.0)
+  for the previous engine. It was 1.84/h (6 events) until the default's burst
+  point was re-chosen in December 2026 (next item).
 - Real mosquito flight is mostly audible in **sub-second bursts**; the previous
   engine detected none of 53 min of CDC culture recordings. A burst-accumulation
-  path with a plausibility model learned from the real recordings finds, on
-  field sites it was not fitted to, about **14 %** (95 %: 9–21 %) of audible
-  mosquito windows at the default sensitivity, at **9 false alarms/h**
-  (4–17) on street, construction-site and speech audio. That figure is fully
-  held out: the site being scored was used neither for the plausibility model
-  nor for the default level's burst operating point (nested leave-one-site-out,
-  under a rule stated before measuring). Sensitivities 2 and 1 find about
-  **25 %** and **34 %** at 18 and 28 false alarms/h, but their burst points
-  were chosen on part of every MozzBNN recording, so those two figures are not
-  fully held out. Brief culture-cup bursts are almost all missed (0–6 %).
+  path with a plausibility model learned from the real recordings finds them.
+  Its operating points form a ladder of **six sensitivity levels**, 0 ("Max")
+  to 5. From version 3.6.0 the app preselects **level 1** (level 3 before; a
+  saved choice is kept). "The default sensitivity" in the figures of this
+  file still means level 3, the level they were measured at and the engine's
+  reference level. Levels 0, 1 and 3 were chosen on these recordings under a
+  rule stated beforehand: a level may raise no more false alarms on street,
+  construction-site and speech audio than it did before, and is counted by the
+  audible ten-second mosquito windows in which it reports the mosquito's own
+  pitch (304 windows: 162 culture, 142 field). Scored by plausibility models
+  that never saw the scored site:
+
+  | Level | Windows found, of 304 | False alarms/h on that audio | Was |
+  |---|---|---|---|
+  | 0 "Max" (new) | 173 (57 %) | 43, a detection in 39 % of ten-second windows | — |
+  | **1 (preselected by the app)** | **110 (36 %)** | **27** | 45 windows at 28/h |
+  | 2 (unchanged) | 37 (12 %) | 18 | |
+  | 3 (reference level; the app's default through 3.5.0) | 28 (9 %) | 9 | 17 windows at 9/h |
+  | 4, 5 (unchanged) | 6, 3 | 5, 2 | |
+
+  The points were chosen on all six sites. With the point also chosen
+  without the scored site, the rule finds 163, 92 and 24 windows at levels
+  0, 1 and 3 (at 45, 30 and 12 false alarms/h). The default gains little and
+  still misses almost every culture-cup burst (5 of 162 windows); the gain is
+  at levels 1 and 0, and level 0 is wrong often wherever there are voices,
+  music or street noise, which the app says beside the control. Level 2 kept
+  its earlier point because its candidates failed a regression test.
 - The plausibility model ranks a mosquito track above a non-mosquito one with
   out-of-fold AUC **0.68** when whole sites are held out (0.60–0.74 per site),
   not the 0.78 published before. Refitting it under that scheme did no better
   on held-out data, so the shipped weights are unchanged.
 - **Held-out, human-labelled test** (94 Culex flight episodes in 36
-  recordings): the default sensitivity detects **19.1 %** (95 %: 8.9–29.2) of
-  labelled episodes vs 4.3 % for the previous engine; sensitivity 2 detects
-  **37.2 %** (25.4–47.4).
+  recordings, never used for a choice): the default sensitivity detects
+  **20.2 %** (19 episodes; 95 %: 11.5–29.3) vs 4.3 % for the previous engine;
+  sensitivity 2 detects **37.2 %** (25.4–47.4), sensitivity 1 **50.0 %**
+  (39.3–58.7; 38.3 % before its re-choice) and sensitivity 0 **67.0 %**
+  (56.3–75.7), the last at 17.8 household false alarms/h on ESC-50.
 - **Identification**, on public lab-colony recordings (HumBugDB, Abuzz,
   BioDCASE), whole sites held out, no location
   ([`docs/CATALOGUE.md`](docs/CATALOGUE.md)): genus balanced accuracy
@@ -166,12 +196,17 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   this set; with it switched off, detection on the set is unchanged.
 - How uncertain this is: there are only three mosquito sites (two field, one
   culture), so each held-out figure rests on one or two sites and could differ
-  widely at a new one. At sensitivities 1, 2 and 4 the burst operating
-  points were chosen on part of every MozzBNN recording, so those figures may
-  be optimistic: the leakage-free choice failed its stated rule at 1 and a
-  regression test at 2, and at 4 it raised more false alarms on hummed, sung
-  and played notes than the default does. A stricter sensitivity must never
-  do that; `npm run eval:quick` now checks it.
+  widely at a new one. The burst points of sensitivities 0, 1 and 3 were
+  chosen on all six sites (the table's figures are therefore in-sample for
+  the point, held out for the model; the fully held-out estimate is given
+  under it). Those of sensitivities 2 and 4 were chosen earlier on part of
+  every MozzBNN recording, so their figures may be optimistic: a leakage-free
+  choice failed a regression test at 2, and at 4 it raised more false alarms
+  on hummed, sung and played notes than the default did. A stricter
+  sensitivity must never do that; `npm run eval:quick` checks it at every
+  step from 0 to 5. The levels are ordered by pooled counts, not nested:
+  single sounds exist that one level reports and its more sensitive
+  neighbour does not.
 - The synthetic figures above are an upper bound; real-world performance must be
   re-measured on phone recordings of free-flying mosquitoes in bedrooms.
 - Not yet measured on phones: battery use overnight, how often a normal
@@ -265,6 +300,42 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   sent (as published, once older than `RETENTION_DAYS`); there is no list of
   connected or listening devices. Heartbeats carry no location.
 
+## Map data
+
+`map-data.json` is the map's layer of documented vector records, built by
+`tools/build_map_data.py` and checked by `tests/map-data.test.js`. As of
+December 2026 it holds 1,404 records:
+
+- **258 curated sites** (WHO, PAHO, ECDC, CDC and the papers named in the
+  script), eight of them first detections reported in 2025 and 2026: Iceland's
+  first mosquitoes (*Culiseta annulata*, Kjós, October 2025), *Aedes albopictus*
+  in Soyo (Angola) and on Saint Barthélemy, *Aedes aegypti* found breeding in
+  east London (UKHSA, September 2026) and its eggs near Heathrow, its first
+  reported introduction in Luxembourg (ECDC/EFSA, April 2026), and its first
+  finds in Vacaville and Hayward, California (2026).
+- **1,146 records of 2025 and 2026 from [GBIF.org](https://www.gbif.org)**, in
+  85 countries: observations from surveillance programmes, collections and
+  verified citizen science, and the status that ECDC/EFSA VectorNet gave each
+  administrative region (shown at the region's centre and named "(region)").
+  One record per species per half-degree square (three degrees for native
+  species that are everywhere in their range), placed to about 1 km, with the
+  province and country but never the locality. Each names its dataset; the 38
+  datasets are listed in the file with DOI and licence, and the map shows the
+  dataset and licence in every popup.
+
+Only records under **CC0 and CC BY 4.0** are included. Records under CC BY-NC
+(most of iNaturalist and several national surveillance programmes) would add
+about 1,390 squares and 48 countries, mostly in the Americas, Asia and
+Australia; `--nc` adds them, and whether this project's use is non-commercial
+is its owner's call. The records show where a species was looked for and
+found: an empty area is not an absence.
+
+```bash
+pip install shapely
+python3 tools/build_map_data.py --recent        # curated + GBIF 2025-2026 (needs api.gbif.org)
+python3 tools/build_map_data.py --recent --nc   # ... including CC BY-NC records
+```
+
 ## Repository layout
 
 ```
@@ -274,6 +345,7 @@ js/audio-engine.js       microphone capture
 js/detector.js           detection + identification engine (pure DSP, runs in Node too)
 js/climate.js            room temperature for the identifier: climate lookup + indoor model
 assets/climate-normals.json  1991-2020 monthly land temperature normals (NOAA GHCN_CAMS, ~52 KB gzipped)
+map-data.json            documented vector records for the map (tools/build_map_data.py)
 sw.js                    service worker (network-first app code, cached tiles)
 vendor/, assets/fonts/   self-hosted Leaflet and fonts (no third-party CDNs)
 federated_server.py      Flask backend: detections, map hotspots, federated model

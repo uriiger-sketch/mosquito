@@ -4,7 +4,10 @@
  * Collect track-level training rows for the learned flight-plausibility model.
  *
  *   node tools/real/collect.js <out.jsonl> [--min-age 0.35] [--synth-minutes 3]
- *        [--synth-seeds dev|test] [--no-real]
+ *        [--synth-seeds dev|test] [--no-real] [--cfg '{"MAX_TRACKS":8}']
+ *
+ * --cfg: engine constants of the structure the model is fitted for (a model
+ * scores the tracks and features of ONE tracker: docs/REAL_DATA.md, "Fourth round").
  *
  * One row per (vote-eligible track, frame): the plausibility features the
  * engine computes for that track (MosquitoClassifier._plausibility), the hard
@@ -35,7 +38,7 @@ const C = require('../eval/corpus');
 const Sy = require('../eval/synth');
 const { rng, seedFrom, Analyser } = require('../lib/dsp');
 
-const SR = 44100, N = H.N, HOP = H.HOP, BIN = SR / N, BINS = 1120;
+const SR = 44100, N = H.N, HOP = H.HOP, BIN = SR / N, BINS = T.BINS;
 const eng = H.loadEngine();
 // Modulation measurable on quiet insects; tracks eligible from MIN_TRACK_S
 // (override with --min-age) so sub-second flight bursts are represented.
@@ -44,7 +47,7 @@ const eng = H.loadEngine();
 let COLLECT_CFG = { STEADY_MIN_SNR: 4, STEADY_MIN_N: 5, STEADY_EDGE: 0 };
 
 function makeClf(loc) {
-  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN });
+  const clf = new eng.MosquitoClassifier({ sampleRate: SR, fftSize: N, binHz: BIN, hopSamples: HOP });
   clf.setSensitivity(3);
   clf._tune(COLLECT_CFG);
   clf.setTimeOfDay('none');
@@ -83,8 +86,9 @@ function realRows(rows, counts) {
     // POSITIVE only if on ≥ 30 % of its frames that tone sits within ±20 Hz of
     // the track (train.js): co-existing noise tracks in a mosquito recording
     // are not. Labels use the recording's own median, like tune.js.
-    const toneF0 = new Float32Array(to - from);
-    const audible = isMos ? T.audibleFrames(data.spec, from, to, toneF0) : null;
+    // (T.labelsFor / tonesFor: tune.js audibleFrames on this span; off 8192 / 4096, G0's labels.)
+    const toneF0 = isMos ? T.tonesFor([rec])[rec.id] : new Float32Array(to - from);
+    const audible = isMos ? T.labelsFor([rec])[rec.id] : null;
     const win = new Uint8Array(to - from);
     if (isMos) T.audibleWindows(audible).forEach((a, k) => { if (a) win.fill(1, k * T.W10, (k + 1) * T.W10); });
     const clf = makeClf(rec.loc), full = new Float32Array(N / 2), calib = Math.round(2 * SR / HOP);
@@ -126,13 +130,14 @@ function main() {
   const a = process.argv.slice(2);
   const out = a[0], opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   if (!out || a.includes('--split')) {
-    console.error('usage: collect.js <out.jsonl> [--min-age S] [--synth-minutes M] [--synth-seeds dev|test] [--no-real]\n' +
+    console.error('usage: collect.js <out.jsonl> [--min-age S] [--synth-minutes M] [--synth-seeds dev|test] [--no-real] [--cfg JSON]\n' +
                   '(no --split: rows of whole recordings carry rec/site; train.js selects sides via splits.js)');
     process.exit(2);
   }
   const seeds = opt('--synth-seeds', 'dev'), minutes = +opt('--synth-minutes', 3);
   if (seeds !== 'dev' && seeds !== 'test') throw new Error('--synth-seeds must be dev or test');
   if (opt('--min-age', null)) COLLECT_CFG = { ...COLLECT_CFG, MIN_TRACK_S: +opt('--min-age') };
+  if (opt('--cfg', null)) COLLECT_CFG = { ...COLLECT_CFG, ...JSON.parse(opt('--cfg')) };
   const rows = [], counts = new Map();
   if (!a.includes('--no-real')) realRows(rows, counts);
   if (minutes > 0) synthRows(seeds, minutes, rows, counts);
