@@ -243,8 +243,24 @@ a **Server** tab appears with health, the most recent ~1000 server log records
 of this process (the hosting platform keeps the full log), the stored detection
 records (private device hash and stored coordinates, as the phone sent them:
 snapped to its ~2 km grid and moved by its secret offset of up to ~1.5 km —
-never a raw GPS fix), the files in `DATA_DIR` (names and sizes only, never
+never a raw GPS fix — with their country, device class and sensitivity),
+**Statistics** (`GET /admin/stats`: counts by country, country source,
+OS, form factor, browser, installed, sensitivity, sample rate, UTC offset, app
+version, level and range; detections per country per month; phones per
+country; the local hour of the finds; over all rows in memory or the last 7 /
+30 days) with an **Export CSV** button (`GET /admin/export.csv`: every row in
+memory, oldest first, with its statistics fields and its time, point and
+version in their public form — never the device hash, eventId or network
+tag), the files in `DATA_DIR` (names and sizes only, never
 contents) and the configuration.
+
+The country of a located row comes from the server's own lookup at the point
+the phone shared (`server_data/country-grid.json.gz`, a 0.05° grid built from
+Natural Earth by `tools/build_country_grid.py`; the Docker image copies
+`server_data/`, and the site build leaves it out). Rows stored before app 3.8
+get theirs from the same lookup when the statistics are read. The file can be
+moved with `COUNTRY_GRID_FILE`; without it the server logs a warning and uses
+the phone's time-zone country only.
 
 There is deliberately **no list of connected or listening devices**: the
 "N listening" pill is a count for everyone, admin included. For that count the

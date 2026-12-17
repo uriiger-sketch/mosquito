@@ -81,8 +81,18 @@ it) and to Pages. An operator can open an admin session with the server's
   point instead (a shift of at most one cell, accepted).
 - The private JSONL keeps the stable device hash, eventIds, exact times and
   client-offset points for `RETENTION_DAYS` (30); older rows keep only their
-  public form plus acoustic fields and `tempC`/`tempSource` (no device hash).
+  public form plus acoustic fields, `tempC`/`tempSource` and the coarse
+  statistics context `country`/`countrySource`/`os`/`formFactor` (`utcOffset`
+  only on a row without a point; no device hash).
   Insider/backup exposure only; backups taken earlier keep the full rows.
+- Statistics context (app 3.8): closed-set private fields per row (country,
+  os, formFactor, browser, installed, sens, sampleRate, utcOffset), never
+  public; `/admin/stats` (aggregates) and `/admin/export.csv` (public time,
+  point and version only, no hash/eid/net) are admin-only. A presence row may
+  go without a point, with the time-zone country, when location is off and
+  there is no fix at all (`countryOnly`): never mappable, so square counts and
+  the k-threshold are unchanged. Accepted: a `utcOffset` on such a row narrows
+  a multi-zone country to a region, for the operator only.
 - A public row still dates a detection to its UTC hour at a ~5 km point that
   at least 3 installs on 3 networks were heard at; nights an install did not
   listen are not attributable to it at a busy point. `active_now` (heartbeat

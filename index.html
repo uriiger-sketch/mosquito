@@ -1579,8 +1579,9 @@ dialog.station.dim .st-end { border-color: #1c2427; }
             <div class="acc-body">
               <ul>
                 <li><strong>No audio is stored or sent.</strong> Sound is analysed in real time and discarded.</li>
-                <li><strong>Shared:</strong> confident detections (70% or more), at most one per minute, only with a location: “a mosquito was heard here”, with its wingbeat frequency, confidence, signal strength and near/far estimate, and the app version — no species, genus or disease, as this version names none (a version that names a species shares it too). The location is rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km. Whether a detection is shared, and everything it publishes, depends only on the sound, that coarse location and your own settings (sensitivity, species) — never your exact position or a temperature you enter. Also shared: while the app is open, a heartbeat (no location). Model updates are paused: the shared model would learn from the genus the app names, and this version names none.</li>
+                <li><strong>Shared:</strong> confident detections (70% or more), at most one per minute, with a location — or, if location is off, only with the country of your phone’s time zone: “a mosquito was heard here”, with its wingbeat frequency, confidence, signal strength and near/far estimate, and the app version — no species, genus or disease, as this version names none (a version that names a species shares it too). The location is rounded to a ~2 km grid and moved by a fixed secret offset of up to ~1.5 km. Whether a detection is shared, and everything it publishes, depends only on the sound, that coarse location and your own settings (sensitivity, species) — never your exact position or a temperature you enter. Also shared: while the app is open, a heartbeat (no location). Model updates are paused: the shared model would learn from the genus the app names, and this version names none.</li>
                 <li><strong>Published:</strong> the public map and log show a detection only once the hour it reached the server in has ended, with its time to the hour, the app version without its build number, a pseudonym of its own (not one per phone), and its location shifted again and rounded to a ~5 km square. A square appears on the map only while at least 3 phones on 3 different networks have heard mosquitoes there within 30 days, and a detection shows its location only if its square was on the map when the detection was published: phones joining later never reveal where earlier detections were. Your own detections are always on your own map.</li>
+                <li><strong>For statistics:</strong> each shared detection also carries its country (the server looks it up at the shared location; without one, your phone sends the country of its time zone), the kind of device — operating system, phone, tablet or computer, browser family, installed or not; never its model or version — your sensitivity level, the microphone sample rate and your time zone’s UTC offset, seen only by the service’s operator and never published. After 30 days only the country, operating system and device kind are kept.</li>
                 <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never decides whether a detection is shared or changes what it says on the public map. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
                 <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash, with a keyed tag of your network (never the address itself, never published) that counts how many networks heard mosquitoes in a square, and only for 30 days: after that a stored detection keeps no device hash or network tag, its time only to the hour and its location only as published. The public map and log never show it; until then the service's operator can see the stored detections and the locations shared with them.</li>
                 <li><strong>Your history stays in this browser.</strong></li>
@@ -1682,6 +1683,21 @@ dialog.station.dim .st-end { border-color: #1c2427; }
         </div>
 
         <div class="card card-pad adm-section" style="margin-top:var(--sp-4)">
+          <div class="adm-tools">
+            <h2 class="card-title" style="flex:1">Statistics</h2>
+            <label class="sr-only" for="adm-stats-days">Period</label>
+            <select class="adm-select" id="adm-stats-days">
+              <option value="0">All in memory</option>
+              <option value="30">Last 30 days</option>
+              <option value="7">Last 7 days</option>
+            </select>
+            <button class="btn btn-secondary" id="adm-export"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export CSV</button>
+          </div>
+          <p class="adm-note" id="adm-stats-sub">Private: country, device class, sensitivity, sample rate and local hour of the stored detections. Never published.</p>
+          <dl class="kv" id="adm-stats"><dt>Detections</dt><dd>—</dd></dl>
+        </div>
+
+        <div class="card card-pad adm-section" style="margin-top:var(--sp-4)">
           <h2 class="card-title">Data directory</h2>
           <p class="adm-note" id="adm-files-sub">—</p>
           <div class="adm-table-wrap"><table class="adm-table" id="adm-files"><caption class="sr-only">Files in the server’s data directory</caption></table></div>
@@ -1714,7 +1730,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
-        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. A confident detection is shared pseudonymously as “a mosquito was heard here” — no species, as this version names none — with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km.</p></div>
+        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. A confident detection is shared pseudonymously as “a mosquito was heard here” — no species, as this version names none — with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km, and — for the operator’s statistics only — its country and the kind of device.</p></div>
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
@@ -2042,10 +2058,10 @@ dialog.station.dim .st-end { border-color: #1c2427; }
 <!-- ?v= pins the app code to THIS page version, so no HTTP/memory/SW cache can
      ever pair a new index.html with an old engine. The deploy workflow rewrites
      it to the commit SHA; keep them in step when editing by hand. -->
-<script src="js/species.js?v=3.7.0"></script>
-<script src="js/audio-engine.js?v=3.7.0"></script>
-<script src="js/detector.js?v=3.7.0"></script>
-<script src="js/climate.js?v=3.7.0"></script>
+<script src="js/species.js?v=3.8.0"></script>
+<script src="js/audio-engine.js?v=3.8.0"></script>
+<script src="js/detector.js?v=3.8.0"></script>
+<script src="js/climate.js?v=3.8.0"></script>
 <script>
 (() => {
 'use strict';
@@ -2063,7 +2079,7 @@ const SERVER_URLS = ['https://mosquito.charity', 'https://web-production-de7b5.u
 // Set by every Pages deploy (tools/stamp-version.js): the last part of
 // APP_VERSION becomes the deploy's run number, APP_BUILD its commit and date.
 // Bump only major.minor by hand.
-const APP_VERSION = '3.7.0';
+const APP_VERSION = '3.8.0';
 const APP_BUILD = '';
 
 /* ════════════════════════════════════════════════════════════
@@ -2760,7 +2776,9 @@ class FederatedLearningClient {
   //  • a presence row without a shared location: it says only where a
   //    mosquito was heard, so without a location it says nothing, and the
   //    species the engine is enabled for — which decide what it reports at
-  //    all — would come from the precise fix (App.priorLocation).
+  //    all — would come from the precise fix (App.priorLocation). Except with
+  //    location off and no fix at all (countryOnly): then it goes with the
+  //    country of the phone's time zone, which is all it says.
   // A species row goes with or without a location, as before.
   // { level, key, pub, shared, f0 }: key is the per-device upload cooldown the
   // row counts against (App.handleDetections): 'presence' for every presence
@@ -2774,8 +2792,20 @@ class FederatedLearningClient {
     const shared = this.sharedPoint(...at);
     const pub = this._publicIdentification(det, shared, f0);
     const level = FederatedLearningClient.publicLevel(pub);
-    if (level === 'presence' && !shared) return null;
+    if (level === 'presence' && !shared && !FederatedLearningClient.countryOnly(app)) return null;
     return { level, key: level === 'species' ? pub.species.id : 'presence', pub, shared, f0 };
+  }
+
+  // Whether a presence row may go without a location, with the country of the
+  // phone's time zone instead: only when location is off (refused, or the
+  // device has none) and there is no fix at all — then nothing the engine was
+  // enabled for came from a precise position (App.priorLocation: no native
+  // list), and the row says only "a mosquito was heard in this country".
+  // While a fix is still being sought, the row waits for it, as before.
+  static countryOnly(app) {
+    if (!app || Number.isFinite(app.deviceLat) || Number.isFinite(app.deviceLng)) return false;
+    if (app.geoState !== 'denied' && app.geoState !== 'unavailable') return false;
+    return !!FederatedLearningClient.tzCountry();
   }
 
   // The model class a confident detection may train the shared model on, or
@@ -2827,6 +2857,95 @@ class FederatedLearningClient {
     // own fields, but no posterior that a manual reading shaped.
     return { species: det.species || null, genus: det.genus || (det.species && det.species.genus),
              posterior: manual ? undefined : det.posterior, taxonLevel: det.taxonLevel };
+  }
+
+  // ── Statistics context (private) ──────────────────────────────────────────
+  // Sent with each shared detection for the operator's statistics and map
+  // updates, never published (federated_server.py: admin views only): the
+  // country — the server's own at the shared point; the phone's time-zone
+  // country is sent only on a report without a point — the device class — OS, phone / tablet / desktop, browser
+  // family, installed or not, never a model or version — the sensitivity
+  // level, the audio sample rate and the UTC offset (the local hour of the
+  // find). Each is a small closed set, so none can carry a fingerprint; any
+  // that is unknown is left out.
+  // <tz-country> generated by tools/build_tz_country.py (tzdata 2026e, 518 zones)
+  static TZ_COUNTRY = 'Africa:Abidjan CI Accra GH Addis_Ababa ET Algiers DZ Asmara ER Asmera ER Bamako ML Bangui CF Banjul GM Bissau GW Blantyre MW Brazzaville CG Bujumbura BI Cairo EG Casablanca MA Ceuta ES Conakry GN Dakar SN Dar_es_Salaam TZ Djibouti DJ Douala CM El_Aaiun EH Freetown SL Gaborone BW Harare ZW Johannesburg ZA Juba SS Kampala UG Khartoum SD Kigali RW Kinshasa CD Lagos NG Libreville GA Lome TG Luanda AO Lubumbashi CD Lusaka ZM Malabo GQ Maputo MZ Maseru LS Mbabane SZ Mogadishu SO Monrovia LR Nairobi KE Ndjamena TD Niamey NE Nouakchott MR Ouagadougou BF Porto-Novo BJ Sao_Tome ST Timbuktu ML Tripoli LY Tunis TN Windhoek NA|America:Adak US Anchorage US Anguilla AI Antigua AG Araguaina BR Argentina/Buenos_Aires AR Argentina/Catamarca AR Argentina/ComodRivadavia AR Argentina/Cordoba AR Argentina/Jujuy AR Argentina/La_Rioja AR Argentina/Mendoza AR Argentina/Rio_Gallegos AR Argentina/Salta AR Argentina/San_Juan AR Argentina/San_Luis AR Argentina/Tucuman AR Argentina/Ushuaia AR Aruba AW Asuncion PY Atikokan CA Atka US Bahia BR Bahia_Banderas MX Barbados BB Belem BR Belize BZ Blanc-Sablon CA Boa_Vista BR Bogota CO Boise US Buenos_Aires AR Cambridge_Bay CA Campo_Grande BR Cancun MX Caracas VE Catamarca AR Cayenne GF Cayman KY Chicago US Chihuahua MX Ciudad_Juarez MX Coral_Harbour CA Cordoba AR Costa_Rica CR Coyhaique CL Creston CA Cuiaba BR Curacao CW Danmarkshavn GL Dawson CA Dawson_Creek CA Denver US Detroit US Dominica DM Edmonton CA Eirunepe BR El_Salvador SV Ensenada MX Fort_Nelson CA Fort_Wayne US Fortaleza BR Glace_Bay CA Godthab GL Goose_Bay CA Grand_Turk TC Grenada GD Guadeloupe GP Guatemala GT Guayaquil EC Guyana GY Halifax CA Havana CU Hermosillo MX Indiana/Indianapolis US Indiana/Knox US Indiana/Marengo US Indiana/Petersburg US Indiana/Tell_City US Indiana/Vevay US Indiana/Vincennes US Indiana/Winamac US Indianapolis US Inuvik CA Iqaluit CA Jamaica JM Jujuy AR Juneau US Kentucky/Louisville US Kentucky/Monticello US Knox_IN US Kralendijk BQ La_Paz BO Lima PE Los_Angeles US Louisville US Lower_Princes SX Maceio BR Managua NI Manaus BR Marigot MF Martinique MQ Matamoros MX Mazatlan MX Mendoza AR Menominee US Merida MX Metlakatla US Mexico_City MX Miquelon PM Moncton CA Monterrey MX Montevideo UY Montreal CA Montserrat MS Nassau BS New_York US Nipigon CA Nome US Noronha BR North_Dakota/Beulah US North_Dakota/Center US North_Dakota/New_Salem US Nuuk GL Ojinaga MX Panama PA Pangnirtung CA Paramaribo SR Phoenix US Port-au-Prince HT Port_of_Spain TT Porto_Acre BR Porto_Velho BR Puerto_Rico PR Punta_Arenas CL Rainy_River CA Rankin_Inlet CA Recife BR Regina CA Resolute CA Rio_Branco BR Rosario AR Santa_Isabel MX Santarem BR Santiago CL Santo_Domingo DO Sao_Paulo BR Scoresbysund GL Shiprock US Sitka US St_Barthelemy BL St_Johns CA St_Kitts KN St_Lucia LC St_Thomas VI St_Vincent VC Swift_Current CA Tegucigalpa HN Thule GL Thunder_Bay CA Tijuana MX Toronto CA Tortola VG Vancouver CA Virgin VI Whitehorse CA Winnipeg CA Yakutat US Yellowknife CA|Antarctica:Casey AQ Davis AQ DumontDUrville AQ Macquarie AU Mawson AQ McMurdo AQ Palmer AQ Rothera AQ South_Pole AQ Syowa AQ Troll AQ Vostok AQ|Arctic:Longyearbyen SJ|Asia:Aden YE Almaty KZ Amman JO Anadyr RU Aqtau KZ Aqtobe KZ Ashgabat TM Ashkhabad TM Atyrau KZ Baghdad IQ Bahrain BH Baku AZ Bangkok TH Barnaul RU Beirut LB Bishkek KG Brunei BN Calcutta IN Chita RU Choibalsan MN Chongqing CN Chungking CN Colombo LK Dacca BD Damascus SY Dhaka BD Dili TL Dubai AE Dushanbe TJ Famagusta CY Gaza PS Harbin CN Hebron PS Ho_Chi_Minh VN Hong_Kong HK Hovd MN Irkutsk RU Istanbul TR Jakarta ID Jayapura ID Jerusalem IL Kabul AF Kamchatka RU Karachi PK Kashgar CN Kathmandu NP Katmandu NP Khandyga RU Kolkata IN Krasnoyarsk RU Kuala_Lumpur MY Kuching MY Kuwait KW Macao MO Macau MO Magadan RU Makassar ID Manila PH Muscat OM Nicosia CY Novokuznetsk RU Novosibirsk RU Omsk RU Oral KZ Phnom_Penh KH Pontianak ID Pyongyang KP Qatar QA Qostanay KZ Qyzylorda KZ Rangoon MM Riyadh SA Saigon VN Sakhalin RU Samarkand UZ Seoul KR Shanghai CN Singapore SG Srednekolymsk RU Taipei TW Tashkent UZ Tbilisi GE Tehran IR Tel_Aviv IL Thimbu BT Thimphu BT Tokyo JP Tomsk RU Ujung_Pandang ID Ulaanbaatar MN Ulan_Bator MN Urumqi CN Ust-Nera RU Vientiane LA Vladivostok RU Yakutsk RU Yangon MM Yekaterinburg RU Yerevan AM|Atlantic:Azores PT Bermuda BM Canary ES Cape_Verde CV Faeroe FO Faroe FO Jan_Mayen NO Madeira PT Reykjavik IS South_Georgia GS St_Helena SH Stanley FK|Australia:ACT AU Adelaide AU Brisbane AU Broken_Hill AU Canberra AU Currie AU Darwin AU Eucla AU Hobart AU LHI AU Lindeman AU Lord_Howe AU Melbourne AU NSW AU North AU Perth AU Queensland AU South AU Sydney AU Tasmania AU Victoria AU West AU Yancowinna AU|Brazil:Acre BR DeNoronha BR East BR West BR|Canada:Atlantic CA Central CA Eastern CA Mountain CA Newfoundland CA Pacific CA Saskatchewan CA Yukon CA|Chile:Continental CL EasterIsland CL|Europe:Amsterdam NL Andorra AD Astrakhan RU Athens GR Belfast GB Belgrade RS Berlin DE Bratislava SK Brussels BE Bucharest RO Budapest HU Busingen DE Chisinau MD Copenhagen DK Dublin IE Gibraltar GI Guernsey GG Helsinki FI Isle_of_Man IM Istanbul TR Jersey JE Kaliningrad RU Kiev UA Kirov RU Kyiv UA Lisbon PT Ljubljana SI London GB Luxembourg LU Madrid ES Malta MT Mariehamn AX Minsk BY Monaco MC Moscow RU Nicosia CY Oslo NO Paris FR Podgorica ME Prague CZ Riga LV Rome IT Samara RU San_Marino SM Sarajevo BA Saratov RU Simferopol UA Skopje MK Sofia BG Stockholm SE Tallinn EE Tirane AL Tiraspol MD Ulyanovsk RU Uzhgorod UA Vaduz LI Vatican VA Vienna AT Vilnius LT Volgograd RU Warsaw PL Zagreb HR Zaporozhye UA Zurich CH|Indian:Antananarivo MG Chagos IO Christmas CX Cocos CC Comoro KM Kerguelen TF Mahe SC Maldives MV Mauritius MU Mayotte YT Reunion RE|Mexico:BajaNorte MX BajaSur MX General MX|Pacific:Apia WS Auckland NZ Bougainville PG Chatham NZ Chuuk FM Easter CL Efate VU Enderbury KI Fakaofo TK Fiji FJ Funafuti TV Galapagos EC Gambier PF Guadalcanal SB Guam GU Honolulu US Johnston US Kanton KI Kiritimati KI Kosrae FM Kwajalein MH Majuro MH Marquesas PF Midway UM Nauru NR Niue NU Norfolk NF Noumea NC Pago_Pago AS Palau PW Pitcairn PN Pohnpei FM Ponape FM Port_Moresby PG Rarotonga CK Saipan MP Samoa AS Tahiti PF Tarawa KI Tongatapu TO Truk FM Wake UM Wallis WF Yap FM|US:Alaska US Aleutian US Arizona US Central US East-Indiana US Eastern US Hawaii US Indiana-Starke US Michigan US Mountain US Pacific US Samoa AS';
+  // </tz-country>
+
+  // ISO 3166-1 alpha-2 code of an IANA time zone (default: the phone's), or
+  // undefined (UTC, Etc/…, unknown).
+  static tzCountry(tz) {
+    try {
+      if (tz === undefined) tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch (e) { return undefined; }
+    if (typeof tz !== 'string') return undefined;
+    const cut = tz.indexOf('/');
+    if (cut < 1) return undefined;
+    const map = FederatedLearningClient._tzMap || (FederatedLearningClient._tzMap = (() => {
+      const m = new Map();
+      for (const group of FederatedLearningClient.TZ_COUNTRY.split('|')) {
+        const [area, list] = group.split(':');
+        const t = list.split(' ');
+        for (let i = 0; i + 1 < t.length; i += 2) m.set(`${area}/${t[i]}`, t[i + 1]);
+      }
+      return m;
+    })());
+    return map.get(tz);
+  }
+
+  // { os, formFactor, browser, installed } from the user agent — coarse
+  // families only; a field that cannot be told is undefined.
+  static deviceClass(nav, standalone) {
+    const out = { os: undefined, formFactor: undefined, browser: undefined, installed: undefined };
+    if (!nav) return out;
+    const ua = String(nav.userAgent || '');
+    const uaData = nav.userAgentData && typeof nav.userAgentData === 'object' ? nav.userAgentData : null;
+    const touchMac = nav.platform === 'MacIntel' && nav.maxTouchPoints > 1;    // iPadOS asks for the desktop site
+    out.os = /iPhone|iPad|iPod/.test(ua) || touchMac ? 'ios'
+           : /Android/.test(ua) ? 'android'
+           : /CrOS/.test(ua) ? 'chromeos'
+           : /Windows/.test(ua) ? 'windows'
+           : /Macintosh|Mac OS X/.test(ua) ? 'macos'
+           : /Linux/.test(ua) ? 'linux' : ua ? 'other' : undefined;
+    const mobile = uaData && typeof uaData.mobile === 'boolean' ? uaData.mobile : /Mobi|iPhone|iPod/.test(ua);
+    out.formFactor = /iPad/.test(ua) || touchMac || (out.os === 'android' && !mobile) ? 'tablet'
+                   : mobile ? 'phone' : out.os ? 'desktop' : undefined;
+    out.browser = /SamsungBrowser/.test(ua) ? 'samsung'
+                : /Edg(e|A|iOS)?\//.test(ua) ? 'edge'
+                : /OPR\/|Opera/.test(ua) ? 'opera'
+                : /Firefox|FxiOS/.test(ua) ? 'firefox'
+                : /Chrome|CriOS|Chromium/.test(ua) ? 'chrome'
+                : /Safari/.test(ua) ? 'safari' : ua ? 'other' : undefined;
+    if (typeof standalone === 'boolean') out.installed = standalone;
+    return out;
+  }
+
+  // The statistics fields of a report, from the page (undefined ones are
+  // dropped by JSON). `located`: the report shares a point, so it sends no
+  // time-zone country — the server takes the country at the point itself.
+  static SAMPLE_RATES = [8000, 11025, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000, 176400, 192000];
+  statsContext({ located = false } = {}) {
+    const app = window._app;
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    let standalone;
+    try {
+      standalone = (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) ||
+                   (nav && nav.standalone === true) || false;
+    } catch (e) { standalone = undefined; }
+    const dev = FederatedLearningClient.deviceClass(nav, standalone);
+    const sens = app && app.settings ? app.settings.sens : undefined;
+    const eng = app && app.engine;
+    let sr;
+    try { sr = eng ? Math.round(eng.sampleRate || (eng.ctx && eng.ctx.sampleRate) || 0) : undefined; } catch (e) { sr = undefined; }
+    let off;
+    try { off = -new Date().getTimezoneOffset(); } catch (e) { off = undefined; }
+    return {
+      country:    located ? undefined : FederatedLearningClient.tzCountry(),
+      ...dev,
+      sens:       Number.isInteger(sens) && sens >= 0 && sens <= 5 ? sens : undefined,
+      sampleRate: FederatedLearningClient.SAMPLE_RATES.includes(sr) ? sr : undefined,
+      utcOffset:  Number.isInteger(off) && off % 15 === 0 && off >= -720 && off <= 840 ? off : undefined,
+    };
   }
 
   // ── Report a confirmed detection ──────────────────────────────────────────
@@ -2891,6 +3010,7 @@ class FederatedLearningClient {
       level,
       tempC:        Number.isFinite(tempC) ? Math.round(tempC * 2) / 2 : undefined,
       tempSource,
+      ...this.statsContext({ located: lat !== null }),   // private statistics (statsContext)
     };
     let payload;
     if (level === 'species') {
@@ -4686,6 +4806,44 @@ class App {
     return resp.json();
   }
 
+  // /admin/stats, or null where the server is older than it (a 404 here must
+  // not end the session, as it does for the views every server has).
+  async adminFetchStats() {
+    const a = this._admin;
+    if (!a) return null;
+    try {
+      const days = parseInt($('#adm-stats-days').value, 10) || 0;
+      const resp = await fetchWithTimeout(`${a.url}/admin/stats?days=${days}`, {
+        mode: 'cors', cache: 'no-store', headers: { Authorization: 'Bearer ' + a.token },
+      }, 10000);
+      return resp.ok ? await resp.json() : null;
+    } catch (e) { return null; }
+  }
+
+  renderAdminStats(st) {
+    if (!this._admin) return;
+    if (!st || !st.by) { $('#adm-stats').innerHTML = '<dt>Statistics</dt><dd>Not available on this server</dd>'; return; }
+    const top = (obj, n = 12) => {
+      const e = Object.entries(obj || {});
+      const shown = e.slice(0, n).map(([k, v]) => `${k} ${v.toLocaleString()}`).join(' · ');
+      return e.length > n ? `${shown} · +${e.length - n} more` : shown || '—';
+    };
+    const hours = Array.isArray(st.local_hour) ? st.local_hour : [];
+    const peak = hours.reduce((b, v, h) => (v > hours[b] ? h : b), 0);
+    const pairs = [
+      ['Detections', `${(st.rows || 0).toLocaleString()}${st.days ? ` in the last ${st.days} days` : ' in memory'}`],
+      ['Country', top(st.by.country, 20)],
+      ['Phones per country', top(st.devices_by_country, 20)],
+      ['Country from', top(st.by.countrySource)],
+      ['System', top(st.by.os)], ['Device', top(st.by.formFactor)], ['Browser', top(st.by.browser)],
+      ['Installed app', top(st.by.installed)], ['Sensitivity', top(st.by.sens)], ['Sample rate (Hz)', top(st.by.sampleRate)],
+      ['App version', top(st.by.appVersion)], ['Level', top(st.by.level)], ['Range', top(st.by.range)],
+      ['Local hour', hours.some(v => v) ? `peak ${String(peak).padStart(2, '0')}:00 · ` +
+        hours.map((v, h) => `${String(h).padStart(2, '0')}h ${v}`).filter((_, h) => hours[h]).join(' · ') : '—'],
+    ];
+    $('#adm-stats').innerHTML = pairs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  }
+
   enableAdmin(session) {
     this._admin = session;
     clearTimeout(this._adminExpT);
@@ -4715,7 +4873,7 @@ class App {
       this.setAdvancedLock(true);
     }
     ['#adm-log', '#adm-det', '#adm-files'].forEach(sel => { $(sel).innerHTML = ''; });
-    $('#adm-health').innerHTML = $('#adm-config').innerHTML = '';
+    $('#adm-health').innerHTML = $('#adm-config').innerHTML = $('#adm-stats').innerHTML = '';
     [['#adm-det-sub', '—'], ['#adm-files-sub', '—'], ['#adm-session', 'Admin session']]
       .forEach(([sel, text]) => setText($(sel), text));
     this.updateFedStatus();
@@ -4737,6 +4895,31 @@ class App {
     $('#adm-refresh').addEventListener('click', () => this.refreshAdminServer());
     $('#adm-logout').addEventListener('click', () => this.adminLogout());
     $('#adm-log-level').addEventListener('change', () => this.refreshAdminServer());
+    $('#adm-stats-days').addEventListener('change', () => this.refreshAdminServer());
+    $('#adm-export').addEventListener('click', () => this.adminExport());
+  }
+
+  // The stored detections as CSV (/admin/export.csv), for offline statistics.
+  async adminExport() {
+    const a = this._admin;
+    if (!a) return;
+    try {
+      const days = parseInt($('#adm-stats-days').value, 10) || 0;
+      const resp = await fetchWithTimeout(`${a.url}/admin/export.csv?days=${days}`, {
+        mode: 'cors', cache: 'no-store', headers: { Authorization: 'Bearer ' + a.token },
+      }, 30000);
+      if (!resp.ok) throw new Error(resp.status === 404 ? 'this server has no export yet' : `HTTP ${resp.status}`);
+      const url = URL.createObjectURL(await resp.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `mosquitonet-server-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (e) {
+      this.showToast(`Export failed: ${e.message}`, 'alert');
+    }
   }
 
   adminTick() {
@@ -4757,6 +4940,7 @@ class App {
       if (!this._admin) return;
       setHidden($('#adm-error'), true);
       this.renderAdminServer(srv, logs, dets);
+      this.renderAdminStats(await this.adminFetchStats());
     } catch (e) {
       if (this._admin) { setText($('#adm-error'), `Could not load the server view: ${e.message}`); setHidden($('#adm-error'), false); }
     } finally {
@@ -4798,11 +4982,15 @@ class App {
       `<td>${esc(String(e.device || '').slice(0, 8))}</td>` +
       `<td>${e.level === 'presence' ? '<span class="faint">presence (no species)</span>' : esc(e.name || e.species || '—')}</td>` +
       `<td>${esc(Number.isFinite(e.conf) ? e.conf.toFixed(2) : '—')}</td><td>${esc(Number.isFinite(e.freq) ? e.freq.toFixed(1) : '—')}</td>` +
-      `<td>${esc(Number.isFinite(e.lat) ? `${e.lat.toFixed(4)}, ${e.lng.toFixed(4)}` : '—')}</td><td>${esc(e.appVersion || '—')}</td></tr>`);
+      `<td>${esc(Number.isFinite(e.lat) ? `${e.lat.toFixed(4)}, ${e.lng.toFixed(4)}` : '—')}</td>` +
+      `<td>${esc(e.country ? `${e.country}${e.countrySource === 'timezone' ? ' (tz)' : ''}` : '—')}</td>` +
+      `<td>${esc([e.os, e.formFactor, e.browser].filter(Boolean).join(' · ') || '—')}</td>` +
+      `<td>${esc(Number.isInteger(e.sens) ? e.sens : '—')}</td><td>${esc(e.appVersion || '—')}</td></tr>`);
     $('#adm-det').innerHTML = `<caption class="sr-only">Detections stored on the server</caption>` +
       `<thead><tr><th scope="col">#</th><th scope="col">Time</th><th scope="col">Device</th><th scope="col">Species / level</th>` +
-      `<th scope="col">Conf</th><th scope="col">Hz</th><th scope="col">Shared location</th><th scope="col">App</th></tr></thead>` +
-      `<tbody>${rows.join('') || '<tr><td colspan="8">None</td></tr>'}</tbody>`;
+      `<th scope="col">Conf</th><th scope="col">Hz</th><th scope="col">Shared location</th><th scope="col">Country</th>` +
+      `<th scope="col">Device</th><th scope="col">Sens</th><th scope="col">App</th></tr></thead>` +
+      `<tbody>${rows.join('') || '<tr><td colspan="11">None</td></tr>'}</tbody>`;
     setText($('#adm-det-sub'), `Newest ${num(dets.returned)} of ` +
       `${num(dets.total_log)} in memory · ${num(dets.total_ever)} ever. Locations as the device shared them (rounded to ~2 km and offset ≤ ~1.5 km).`);
 

@@ -42,7 +42,9 @@ const SERVER_URLS = ((PAGE.match(/const SERVER_URLS\s*=\s*\[([^\]]*)\]/) || [])[
 assert.ok(SERVER_URLS.length, 'the page lists no server');
 // Everything a presence row may carry (as tests/e2e/presence.e2e.js).
 const PRESENCE_KEYS = new Set(['eventId', 'deviceId', 'confidence', 'frequency', 'ts', 'lat', 'lng',
-  'f0', 'range', 'snr', 'appVersion', 'level', 'tempC', 'tempSource']);
+  'f0', 'range', 'snr', 'appVersion', 'level', 'tempC', 'tempSource',
+  // The private statistics context every report carries (not station-specific).
+  'country', 'os', 'formFactor', 'browser', 'installed', 'sens', 'sampleRate', 'utcOffset']);
 
 // A fake Screen Wake Lock that grants every request (headless Chromium refuses
 // them), so the "screen kept on" path is exercised; or none at all.

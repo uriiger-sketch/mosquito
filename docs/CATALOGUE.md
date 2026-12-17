@@ -355,7 +355,9 @@ uploaded once again; the table's last column counts species rows only.
   `SERVER_CD` (60 s) per published species, or per device for presence rows
   (key `'presence'`). A presence row needs a shared location: without one it
   says nothing, and the species the engine is enabled for — which decide what
-  it reports at all — would come from the precise fix. A lost track
+  it reports at all — would come from the precise fix. The one exception
+  (app 3.8, `FederatedLearningClient.countryOnly`): location off and no fix at
+  all, where it goes with the country of the phone's time zone and no point. A lost track
   re-acquired within ± 10 % of the wingbeat of an insect heard in the last
   minute joins that insect's event (until 3.3 it joined on the best genus,
   which depends on the room temperature and the native list and is right no

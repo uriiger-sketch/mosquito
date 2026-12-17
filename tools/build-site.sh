@@ -24,7 +24,7 @@ OUT=$(cd "$OUT" && pwd)
    | tar --null -T - -cf -) | tar -xf - -C "$OUT"
 cd "$OUT"
 # top-level, non-site paths
-rm -rf .github .claude tests tools docs site \
+rm -rf .github .claude tests tools docs site server_data \
        federated_server.py gunicorn.conf.py requirements*.txt Dockerfile Procfile runtime.txt railway.json \
        netlify.toml package.json package-lock.json pyproject.toml pytest.ini \
        .pytest_cache htmlcov .coverage .venv
@@ -64,7 +64,7 @@ grep -q 'http-equiv="Content-Security-Policy"' index.html || { echo "::error::CS
 odd=$(find . ! -type f ! -type d -print)
 if [ -n "$odd" ]; then echo "::error::symlinks or special files in the site:"; echo "$odd"; exit 1; fi
 
-for p in federated_server.py gunicorn.conf.py Dockerfile Procfile railway.json requirements.txt package.json tests tools site .github .claude; do
+for p in federated_server.py gunicorn.conf.py Dockerfile Procfile railway.json requirements.txt package.json tests tools site server_data .github .claude; do
   if [ -e "$p" ]; then echo "::error::$p leaked into the site"; exit 1; fi
 done
 leaked=$(find . \( -name '*.md' -o -name '.git*' -o -name node_modules -o -name '*.py' -o -name '*.map' \

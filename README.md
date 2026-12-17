@@ -230,8 +230,10 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   level of its **public** identification (docs/CATALOGUE.md §6): a **presence
   row** — "a mosquito was heard here", with no species, name, disease, risk,
   genus or probabilities — unless that identification names a species, which
-  this version never does. A presence row is sent only with a shared location,
-  at most one per minute per device. Both kinds carry the confidence, wingbeat
+  this version never does. A presence row is sent with a shared location, at
+  most one per minute per device — or, when location is off (refused or not
+  available) and the phone has no fix at all, with only the country of its
+  time zone and no point (app 3.8+). Both kinds carry the confidence, wingbeat
   frequency, signal-to-noise ratio, near/far estimate, app version and a
   location **snapped to a
   fixed ~2 km grid and moved by a secret per-device offset of up to ~1.5 km**
@@ -289,6 +291,23 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   - what remains: a species row's probabilities can reveal which 0.5°
     climate cell the already-offset shared point lies in, about what the public coarse location
     shows anyway. See `docs/TEMPERATURE.md` §6.
+- **Statistics context** (app 3.8+), private like the room temperature: each
+  uploaded detection also carries the country of the phone's time zone, the
+  device class (OS family, phone / tablet / desktop, browser family, installed
+  or not — never a model or version), the sensitivity level, the audio sample
+  rate and the UTC offset (for the local hour of the find). Each is a closed
+  set; anything else is dropped. A row with a shared point carries no
+  time-zone country: the server looks the country up at the point itself
+  (`server_data/country-grid.json.gz`, Natural Earth, built by
+  `tools/build_country_grid.py`); the time-zone country is sent, and used,
+  only on a row without one. None of it is published: the
+  operator sees it in the admin view, in per-country / per-device counts
+  (`/admin/stats`) and in a CSV export (`/admin/export.csv`: no device hash
+  or eventId, and each row's time, point and version only in their public
+  form, since a downloaded file has no retention). After `RETENTION_DAYS` a
+  row keeps only its country, OS and form factor (and its UTC offset if it
+  has no point): the rest would fingerprint an install at its public point
+  and link its rows again once the hash is gone.
 - While the app is open it sends a heartbeat (no location: just that it is open).
   Small noise-added updates to the detector's model are shared only after
   training on a find whose genus or species the app names; this version names
@@ -354,6 +373,8 @@ tests/                   unit/contract tests, tests/server (pytest), tests/e2e (
 docs/EVALUATION.md       evaluation method and results
 docs/TEMPERATURE.md      room-temperature conditioning: model, climate data + licence, privacy
 tools/build_climate_data.py  rebuilds assets/climate-normals.json from the NOAA source
+server_data/country-grid.json.gz  the server's country lookup (Natural Earth, public domain)
+tools/build_country_grid.py  rebuilds it; tools/build_tz_country.py: the app's time zone → country table
 docs/REAL_DATA.md        real recordings: sources, held-out results, findings
 tools/real/              real-data fetch, tuning, training and held-out evaluators
 DEPLOY.md                backend and Pages deployment guide

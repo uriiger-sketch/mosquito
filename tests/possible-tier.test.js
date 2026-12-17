@@ -190,7 +190,7 @@ test('counts are given apart: "3 detections · 12 possible", and in the station 
 
 test('the texts say what happens: everything is shown, only 70 % or more is shared', () => {
   assert.match(html, /Everything the detector reports at your sensitivity is shown: below 70% confidence as a <strong>possible mosquito<\/strong> \(kept in History and counted apart, never shared, and below 50% without an alert\)/);
-  assert.match(html, /<strong>Shared:<\/strong> confident detections \(70% or more\), at most one per minute, only with a location/);
+  assert.match(html, /<strong>Shared:<\/strong> confident detections \(70% or more\), at most one per minute, with a location — or, if location is off, only with the country of your phone’s time zone/);
   assert.ok(!/From 50% confidence a tone is shown/.test(html));
 });
 

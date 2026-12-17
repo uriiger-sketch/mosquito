@@ -35,7 +35,7 @@ def beat(c, device, listening):
     return post(c, '/heartbeat', {'deviceId': device, 'listening': listening, 'sess': 1761650000000})
 
 
-ADMIN_GETS = ['/admin/detections', '/admin/logs', '/admin/server']
+ADMIN_GETS = ['/admin/detections', '/admin/logs', '/admin/server', '/admin/stats', '/admin/export.csv']
 
 
 # ── Off by default ────────────────────────────────────────────────────────────

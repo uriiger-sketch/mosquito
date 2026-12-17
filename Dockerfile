@@ -53,6 +53,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 COPY federated_server.py gunicorn.conf.py ./
+# Offline country lookup for the private statistics (tools/build_country_grid.py).
+COPY server_data/ ./server_data/
 # The built app (only on the release branch; a placeholder on main): served at /.
 COPY site/ ./site/
 
