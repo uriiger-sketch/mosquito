@@ -342,6 +342,23 @@ December 2026 it holds 1,404 records:
   datasets are listed in the file with DOI and licence, and the map shows the
   dataset and licence in every popup.
 
+**A vector only where the disease is transmitted** (version 3.9.0). Being
+present is not the same as spreading a disease: *Ae. albopictus* lives across
+most of Europe, but dengue has appeared there only in isolated clusters. Each
+record carries its country (`cc`) and, where the disease its species carries
+is endemic or caught locally in most seasons of 2015–2025, that disease (`tx`:
+malaria, dengue or West Nile fever; `focal` where transmission covers only
+parts of the country). The areas are a curated, cited, deliberately
+conservative table in `tools/transmission.py` (WHO World Malaria Report, WHO
+and PAHO dengue surveillance, ECDC, CDC ArboNET), drawn as whole countries or
+as boxes around the affected region; isolated outbreaks and malaria-free
+certified countries are not listed, and species without proven field
+transmission (*Ae. japonicus*, *Ae. vexans*, *Mansonia*, nuisance species)
+are never marked. The map draws only marked records as vectors (327 of
+1,404); the others appear as hollow grey rings only when the user switches
+them on in the legend. `python3 tools/build_map_data.py --annotate` re-marks
+the file after the table changes, without fetching anything.
+
 Only records under **CC0 and CC BY 4.0** are included. Records under CC BY-NC
 (most of iNaturalist and several national surveillance programmes) would add
 about 1,390 squares and 48 countries, mostly in the Americas, Asia and

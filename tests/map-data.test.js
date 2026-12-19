@@ -25,7 +25,7 @@ test('every record is drawable: place, coordinates, known species, year, status,
   const thisYear = new Date().getFullYear();
   for (const r of R) {
     const where = JSON.stringify(r);
-    assert.deepEqual(Object.keys(r).filter(k => !['place', 'lat', 'lng', 'sp', 'yr', 'status', 'taxon', 'src', 'ds'].includes(k)), [], where);
+    assert.deepEqual(Object.keys(r).filter(k => !['place', 'lat', 'lng', 'sp', 'yr', 'status', 'taxon', 'src', 'ds', 'cc', 'tx', 'focal'].includes(k)), [], where);
     assert.equal(typeof r.place, 'string', where);
     assert.ok(r.place.length <= 90, where);
     assert.ok(Number.isFinite(r.lat) && Math.abs(r.lat) <= 90 && Number.isFinite(r.lng) && Math.abs(r.lng) <= 180, where);
@@ -102,4 +102,53 @@ test('the page shows what the file holds', () => {
   assert.match(html, /if \(r\.src !== 'gbif'\) return '';/);
   assert.match(html, /GBIF\$\{d && d\.title \? ' · ' \+ esc\(d\.title\) : ''\}\$\{d && d\.license \? ' · ' \+ esc\(d\.license\) : ''\}/);
   for (const l of new Set(data.datasets.map(d => d.license))) assert.ok(new RegExp(`\\b${l}: '`).test(html), `licence label for ${l}`);
+});
+
+// ── Transmission: a vector only where the disease is caught ──────────────────
+// tools/transmission.py; set by tools/build_map_data.py (--annotate re-marks).
+const TX = data.transmission;
+const inEurope = (r) => r.lat > 35 && r.lat < 72 && r.lng > -11 && r.lng < 41;
+
+test('a record is a vector (tx) only for a disease its species transmits, and names its country', () => {
+  assert.deepEqual(Object.keys(TX).sort(), ['dengue', 'malaria', 'westnile']);
+  for (const r of R) {
+    const where = JSON.stringify(r);
+    if (r.cc !== undefined) assert.match(r.cc, /^[A-Z]{2}$/, where);
+    if (r.tx === undefined) { assert.ok(!('focal' in r), where); continue; }
+    assert.ok(TX[r.tx], where);
+    assert.ok(TX[r.tx].species.includes(r.sp), where);
+    assert.ok(r.cc, where);
+    assert.ok(r.focal === undefined || r.focal === true, where);
+  }
+  for (const t of Object.values(TX)) assert.ok(t.name && t.source && t.species.length);
+});
+
+test('no dengue vector is drawn in mainland Europe, and no species without field transmission is ever a vector', () => {
+  const dengueEU = R.filter(r => r.tx === 'dengue' && inEurope(r));
+  assert.deepEqual(dengueEU.map(r => r.place), []);
+  const albEU = R.filter(r => r.sp === 'aedes_albopictus' && inEurope(r));
+  assert.ok(albEU.length > 50, 'Ae. albopictus is recorded across Europe (else this proves nothing)');
+  for (const sp of ['aedes_japonicus', 'aedes_vexans', 'mansonia_uniformis', 'culiseta_annulata', 'ochlerotatus_caspius', 'toxorhynchites']) {
+    assert.deepEqual(R.filter(r => r.sp === sp && r.tx).map(r => r.place), [], sp);
+  }
+  // Where the disease does circulate, the vector is marked.
+  const marked = (sp, cc) => R.filter(r => r.sp === sp && r.cc === cc);
+  assert.ok(marked('anopheles', 'NG').length && marked('anopheles', 'NG').every(r => r.tx === 'malaria'));
+  assert.ok(marked('aedes_aegypti', 'BR').length && marked('aedes_aegypti', 'BR').every(r => r.tx === 'dengue'));
+  assert.ok(marked('culex_pipiens', 'IT').length && marked('culex_pipiens', 'IT').every(r => r.tx === 'westnile'));
+  assert.ok(marked('culex_pipiens', 'GB').length && marked('culex_pipiens', 'GB').every(r => !r.tx), 'no West Nile transmission in the UK');
+  assert.ok(R.filter(r => r.sp === 'aedes_aegypti' && r.cc === 'US' && !r.tx).length > 10, 'Ae. aegypti across the US is not marked');
+});
+
+test('the page draws only vectors where the disease is transmitted, the rest on request in grey', () => {
+  assert.match(html, /\.filter\(r => r\.tx \|\| this\._showAll\)/);
+  assert.match(html, /const col = r\.tx \? sp\.color : MapController\.NO_TX_COLOR;/);
+  assert.match(html, /<input type="checkbox" id="map-show-all">/);
+  assert.match(html, /if \(e\.target && e\.target\.id === 'map-show-all'\) this\.mapCtrl\.setShowAll\(e\.target\.checked\);/);
+  // The legend's disease rows are the same pairs as the data's.
+  const vo = html.match(/static VECTOR_OF = (\[[\s\S]*?\]\]\]);/);
+  assert.ok(vo);
+  const pairs = JSON.parse(vo[1].replace(/'/g, '"'));
+  assert.deepEqual(pairs.map(([, ids]) => ids.slice().sort()),
+                   ['malaria', 'dengue', 'westnile'].map(k => TX[k].species.slice().sort()));
 });

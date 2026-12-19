@@ -56,9 +56,20 @@ USAGE
   python3 tools/build_map_data.py --recent         # + GBIF 2025-2026 (needs network)
   python3 tools/build_map_data.py --recent --nc    # ... including CC BY-NC records
   python3 tools/build_map_data.py --gbif           # + GBIF 1990-2026, all licences
+  python3 tools/build_map_data.py --annotate       # re-mark the existing file only (no network)
+
+TRANSMISSION (every build, and --annotate)
+  Each record gets its country `cc` (server_data/country-grid.json.gz) and,
+  where the disease its species carries is transmitted locally there
+  (tools/transmission.py), `tx` = that disease (and `focal` when transmission
+  is focal in that country). The map draws a mosquito as a disease vector only
+  where `tx` is set: being present is not the same as spreading a disease.
 """
-import json, math, os, sys, time, urllib.request, urllib.parse
+import gzip, json, math, os, sys, time, urllib.request, urllib.parse
 from datetime import date
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import transmission                                    # tools/transmission.py
 
 ROOT  = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, 'tools', '.cache')
@@ -646,6 +657,58 @@ def dataset_table(tokens):
     return out
 
 
+class CountryGrid:
+    """The server's country lookup (tools/build_country_grid.py), read here."""
+    def __init__(self, path=os.path.join(ROOT, 'server_data', 'country-grid.json.gz')):
+        with open(path, 'rb') as fh:
+            d = json.loads(gzip.decompress(fh.read()))
+        self.res, self.codes, self.rows = d['res'], d['codes'], []
+        for r in d['rows']:
+            starts, vals, at = [], [], 0
+            for i in range(0, len(r), 2):
+                starts.append(at); vals.append(r[i]); at += r[i + 1]
+            self.rows.append((starts, vals))
+
+    def at(self, lat, lng):
+        import bisect
+        r = min(len(self.rows) - 1, int((lat + 90) / self.res))
+        c = int((lng + 180) / self.res)
+        starts, vals = self.rows[r]
+        v = vals[bisect.bisect_right(starts, c) - 1]
+        return self.codes[v - 1] if v else None
+
+
+def annotate(records, grid=None):
+    """Set `cc`, `tx` and `focal` on every record (see TRANSMISSION above)."""
+    grid = grid or CountryGrid()
+    counts = {}
+    for r in records:
+        for k in ('cc', 'tx', 'focal'):
+            r.pop(k, None)
+        cc = grid.at(r['lat'], r['lng'])
+        if cc:
+            r['cc'] = cc
+        tx, focal = transmission.lookup(r['sp'], cc, r['lat'], r['lng'])
+        if tx:
+            r['tx'] = tx
+            if focal:
+                r['focal'] = True
+        counts[tx or 'none'] = counts.get(tx or 'none', 0) + 1
+    return counts
+
+
+def annotate_file():
+    with open(OUT) as f:
+        out = json.load(f)
+    counts = annotate(out['records'])
+    out['transmission'] = transmission.meta()
+    out['stats']['transmission'] = counts
+    with open(OUT, 'w') as f:
+        json.dump(out, f, separators=(',', ':'), ensure_ascii=False)
+    print(json.dumps(counts))
+    print(f'wrote {OUT} ({os.path.getsize(OUT)//1024} KB)')
+
+
 def build(use_gbif, use_recent=False, with_nc=False):
     mask = LandMask()
     raw = [r + ('curated', '') for r in CURATED]
@@ -698,8 +761,9 @@ def build(use_gbif, use_recent=False, with_nc=False):
     records.sort(key=lambda r: 2 if r['src'] == 'curated' else 0 if r['sp'] in RECENT_WIDE else 1)
     sources = {k: v for k, v in SOURCES.items()
                if k in ('curated', 'recent') or (k == 'gbif' and use_gbif) or (k == 'gbif_recent' and use_recent)}
+    stats['transmission'] = annotate(records)
     out = {'generated': date.today().isoformat(), 'sources': sources, 'stats': stats,
-           'records': records}
+           'transmission': transmission.meta(), 'records': records}
     if ds_index:
         meta = dataset_table(ds_index)
         out['datasets'] = [dict(meta[k], n=ds_count[k]) for k in sorted(ds_index, key=ds_index.get)]
@@ -712,4 +776,7 @@ def build(use_gbif, use_recent=False, with_nc=False):
 
 
 if __name__ == '__main__':
-    build('--gbif' in sys.argv, '--recent' in sys.argv, '--nc' in sys.argv)
+    if '--annotate' in sys.argv:
+        annotate_file()
+    else:
+        build('--gbif' in sys.argv, '--recent' in sys.argv, '--nc' in sys.argv)

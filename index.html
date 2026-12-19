@@ -695,6 +695,10 @@ button.sp-tile:hover { background: var(--surface-3); }
 .lg-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
 .lg-dot.ring { background: transparent; border: 2px solid var(--text-1); width: 11px; height: 11px; }
 .lg-dot.dash { background: transparent; border: 1.5px dashed var(--text-2); width: 11px; height: 11px; }
+.lg-dot.hollow { background: transparent; border: 1px solid var(--c); width: 8px; height: 8px; }
+.lg-note { font-size: var(--fs-xs); line-height: 1.4; margin: var(--sp-1) 0; }
+.lg-toggle { cursor: pointer; }
+.lg-toggle input { margin: 0; accent-color: var(--accent, currentColor); }
 .lg-sq { width: 11px; height: 11px; border-radius: 2px; background: var(--accent); opacity: 0.8; }
 .lg-sq.presence { background: rgba(241,245,249,0.35); box-shadow: inset 0 0 0 1px #f1f5f9; opacity: 1; }
 .map-status {
@@ -1409,7 +1413,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
         <div class="map-overlay map-top">
           <div class="map-title-card">
             <h2>Disease-vector records</h2>
-            <p class="num"><span id="map-records">—</span> documented records · <span data-ever>—</span> community detections</p>
+            <p class="num"><span id="map-records">—</span> vectors where the disease is transmitted · <span data-ever>—</span> community detections</p>
           </div>
         </div>
         <div class="map-overlay map-bottom">
@@ -1564,6 +1568,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
               <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
             </summary>
             <div class="acc-body">
+              <p>The map shows a mosquito as a disease vector only where that disease is actually transmitted: where it is endemic, or where people catch it locally in most seasons (WHO, PAHO, ECDC and CDC surveillance; the list is in <code>tools/transmission.py</code>). A mosquito that lives where the pathogen does not circulate — the tiger mosquito across most of Europe, for instance, where dengue has appeared only in isolated clusters — is not drawn as a vector; switch on “Also show mosquitoes where no disease is transmitted” in the legend to see those records in grey. Species that carry no human disease in the field (<i>Ae. japonicus</i>, <i>Ae. vexans</i>, <i>Mansonia</i>, nuisance species) are shown only that way.</p>
               <p>Each circle is one documented site where the vector is present; ringed circles are invasive first detections, dashed circles are populations that are not established. Light squares show where MosquitoNet users heard mosquitoes — any mosquito, no species claimed — darker where more were heard; each is about 5 km across, placed by the shifted, rounded locations shared with the detections. Coloured squares are species hotspots, from versions that name species: places with many detections consistent with one species — unconfirmed.</p>
               <p>Sources: WHO World Malaria Report 2025, Sinka et al. 2012, PAHO, CDC ArboNET, ECDC and Kraemer et al. 2015 — checked against a land mask and de-duplicated. First detections reported in 2025 and 2026 come from the national agencies and journals that published them (Iceland, Angola, Saint Barthélemy, the United Kingdom, Luxembourg, California).</p>
               <p>Circles marked “Recorded occurrence” with the year 2025 or 2026 are observations published through <a href="https://www.gbif.org" target="_blank" rel="noopener">GBIF.org</a>: surveillance programmes, museum collections and verified citizen science. At most one is shown per species in each half-degree square, placed to about 1 km; tap a circle for its dataset and licence. Where the place ends in “(region)”, the circle is the status that ECDC and EFSA’s VectorNet experts gave a whole administrative region in that year, drawn at the region’s centre. All of these show where somebody looked and found the species, not where it is absent.</p>
@@ -2058,10 +2063,10 @@ dialog.station.dim .st-end { border-color: #1c2427; }
 <!-- ?v= pins the app code to THIS page version, so no HTTP/memory/SW cache can
      ever pair a new index.html with an old engine. The deploy workflow rewrites
      it to the commit SHA; keep them in step when editing by hand. -->
-<script src="js/species.js?v=3.8.0"></script>
-<script src="js/audio-engine.js?v=3.8.0"></script>
-<script src="js/detector.js?v=3.8.0"></script>
-<script src="js/climate.js?v=3.8.0"></script>
+<script src="js/species.js?v=3.9.0"></script>
+<script src="js/audio-engine.js?v=3.9.0"></script>
+<script src="js/detector.js?v=3.9.0"></script>
+<script src="js/climate.js?v=3.9.0"></script>
 <script>
 (() => {
 'use strict';
@@ -2079,7 +2084,7 @@ const SERVER_URLS = ['https://mosquito.charity', 'https://web-production-de7b5.u
 // Set by every Pages deploy (tools/stamp-version.js): the last part of
 // APP_VERSION becomes the deploy's run number, APP_BUILD its commit and date.
 // Bump only major.minor by hand.
-const APP_VERSION = '3.8.0';
+const APP_VERSION = '3.9.0';
 const APP_BUILD = '';
 
 /* ════════════════════════════════════════════════════════════
@@ -3322,7 +3327,6 @@ class MapController {
     // Load the validated occurrence records (async); year-filtering on slider change
     this.loadMapData().then(recs => {
       this.allPoints = recs;
-      if (this.onRecords) this.onRecords(recs.length);
       this.addSimpleHeatmap(this.allPoints, this._yearFilter ?? null);
     });
 
@@ -3464,6 +3468,7 @@ class MapController {
       // GBIF records name their dataset by index (`ds`): title and licence for the popup.
       const ds = Array.isArray(d.datasets) ? d.datasets : [];
       this._mapMeta = { generated: d.generated, sources: d.sources || {},
+                        transmission: d.transmission && typeof d.transmission === 'object' ? d.transmission : {},
                         datasets: ds.map(x => ({ title: String((x && x.title) || '').slice(0, 120),
                                                  license: MapController.LICENCES[x && x.license] || '' })) };
     } catch (e) {
@@ -3476,8 +3481,21 @@ class MapController {
   // Licences a GBIF record can carry, as shown in its popup.
   static LICENCES = { CC0_1_0: 'CC0', CC_BY_4_0: 'CC BY 4.0', CC_BY_NC_4_0: 'CC BY-NC 4.0' };
 
+  // Show the mosquito records where no disease is transmitted too (grey)?
+  // Off by default: the map is a map of disease vectors.
+  setShowAll(on) {
+    this._showAll = !!on;
+    if (this.allPoints && this.allPoints.length) this.addSimpleHeatmap(this.allPoints, this._yearFilter ?? null);
+  }
+
   // Render records, optionally only those documented up to `filterYear`
   // (cumulative: shows how the vectors' known range grew over time).
+  // A record is drawn as a disease VECTOR only where the disease its species
+  // carries is transmitted locally (`tx`, set by tools/build_map_data.py from
+  // tools/transmission.py: endemic, or local cases in most seasons). A
+  // mosquito living where the pathogen does not circulate — Ae. albopictus
+  // across most of Europe, say — is not a dengue risk there, and is drawn
+  // only on request, in grey, saying so.
   addSimpleHeatmap(records, filterYear) {
     if (!this.map || typeof L === 'undefined') return;
     if (this._layerGroup) {
@@ -3495,13 +3513,25 @@ class MapController {
       this._occRenderer = L.canvas({ pane: 'occurrence', padding: 0.5, tolerance: 6 });
     }
 
-    const list = (filterYear !== null && filterYear !== undefined)
+    const list = ((filterYear !== null && filterYear !== undefined)
       ? records.filter(r => r.yr && r.yr <= filterYear)
-      : records;
+      : records).filter(r => r.tx || this._showAll);
+    // Vectors last, so a grey record never covers one.
+    if (this._showAll) list.sort((a, b) => (a.tx ? 1 : 0) - (b.tx ? 1 : 0));
+    const TX = (this._mapMeta && this._mapMeta.transmission) || {};
+    const txNote = (r, sp) => {
+      if (r.tx) {
+        const t = TX[r.tx] || {};
+        return `<b>${esc(t.name || r.tx)}: transmitted locally${r.focal ? ' in parts of this country' : ' here'}</b>` +
+               (t.source ? `<br>${esc(t.source)}` : '');
+      }
+      if (sp.asymptomatic) return 'Not a disease vector';
+      return 'No local transmission documented here: the mosquito is present, the disease is not established';
+    };
     const STATUS = { established: 'Established', invasive: 'Invasive — first detection',
                      detected: 'Detected (not established)', introduced: 'Introduced (not established)',
                      occurrence: 'Recorded occurrence', present: 'Present in this region' };
-    if (this.onRecords) this.onRecords(list.length);
+    if (this.onRecords) this.onRecords(list.filter(r => r.tx).length);
     // A GBIF record credits its dataset (CC BY asks for it): "GBIF · <dataset> · CC BY 4.0".
     const datasets = (this._mapMeta && this._mapMeta.datasets) || [];
     const credit = (r) => {
@@ -3519,20 +3549,23 @@ class MapController {
         const r  = list[i];
         const sp = SPECIES_BY_ID[r.sp] || SPECIES_DB[0];
         const firm = r.status === 'established' || r.status === 'invasive' || r.status === 'occurrence' || r.status === 'present';
+        const col = r.tx ? sp.color : MapController.NO_TX_COLOR;
         const m = L.circleMarker([r.lat, r.lng], {
           renderer: this._occRenderer, pane: 'occurrence',
-          radius: r.status === 'invasive' ? 7 : (r.src === 'gbif' ? 4 : 5),    // observations a little smaller than documented sites
-          fillColor: sp.color,
-          color: r.status === 'invasive' ? '#eef3f4' : sp.color,
-          weight: r.status === 'invasive' ? 1.5 : (firm ? 0 : 1),
-          fillOpacity: sp.asymptomatic ? 0.35 : (firm ? 0.75 : 0.3),
-          dashArray: firm ? null : '2,2',
+          radius: r.tx ? (r.status === 'invasive' ? 7 : (r.src === 'gbif' ? 4 : 5)) : 3,    // observations a little smaller than documented sites
+          fillColor: col,
+          color: r.status === 'invasive' && r.tx ? '#eef3f4' : col,
+          // No transmission: a hollow ring, whatever the species' colour.
+          weight: r.tx ? (r.status === 'invasive' ? 1.5 : (firm ? 0 : 1)) : 1,
+          opacity: r.tx ? 1 : 0.7,
+          fillOpacity: r.tx ? (firm ? 0.75 : 0.3) : 0,
+          dashArray: firm || !r.tx ? null : '2,2',
         }).addTo(this._layerGroup)
           .bindPopup(
             `<span class="pop-title">${esc(r.taxon || sp.name)}</span><br>` +
             `${esc(r.place)}<br>` +
             `<small>${esc(STATUS[r.status] || r.status)}${r.yr ? ' · ' + esc(r.yr) : ''}<br>` +
-            `${esc(sp.disease || '')}${credit(r)}</small>`);
+            `${txNote(r, sp)}${credit(r)}</small>`);
         this.markers.push(m);
       }
       if (i < list.length) requestAnimationFrame(addChunk);
@@ -3607,22 +3640,28 @@ class MapController {
     this.densitySquares[key] = rect;
   }
 
+  // Grey: a mosquito record where no disease it carries is transmitted.
+  static NO_TX_COLOR = '#7d8b90';
+  // Which species the map draws as vectors of which disease (the same pairs as
+  // tools/transmission.py).
+  static VECTOR_OF = [['Malaria', ['anopheles', 'anopheles_stephensi']],
+                      ['Dengue', ['aedes_aegypti', 'aedes_albopictus']],
+                      ['West Nile fever', ['culex_pipiens', 'culex']]];
+
   // Legend content (rendered by the App into the map overlay card).
   static legendHTML() {
-    // One row per disease group; species sharing it show several dots.
-    const seen = new Map();
-    SPECIES_DB.filter(sp => !sp.asymptomatic).forEach(sp => {
-      const disease = sp.disease.split('/')[0].split('·')[0].replace(/\(.*\)/, '').trim();
-      if (!seen.has(disease)) seen.set(disease, []);
-      seen.get(disease).push(sp);
-    });
+    // One row per disease; the species that transmit it show several dots.
+    const seen = new Map(MapController.VECTOR_OF.map(([d, ids]) =>
+      [d, ids.map(id => SPECIES_BY_ID[id]).filter(Boolean)]));
     const rows = [...seen.entries()].map(([disease, sps]) =>
       `<div class="lg-row"><span class="lg-dots">${sps.map(sp =>
         `<span class="lg-dot" style="--c:${sp.color}" title="${esc(sp.name)}"></span>`).join('')}</span>` +
       `<span>${esc(disease)} <span class="faint">· ${sps.map(sp => esc(shortSci(sp.name))).join(', ')}</span></span></div>`).join('');
-    const nv = SPECIES_DB.filter(sp => sp.asymptomatic);
-    return `<h3>Vector species</h3>${rows}` +
-      `<div class="lg-row"><span class="lg-dots">${nv.map(sp => `<span class="lg-dot" style="--c:${sp.color};opacity:.5"></span>`).join('')}</span><span>Non-vector species</span></div>` +
+    return `<h3>Vectors where the disease is transmitted</h3>${rows}` +
+      `<p class="lg-note faint">Only where the disease is endemic or caught locally most seasons — not everywhere the mosquito lives.</p>` +
+      `<label class="lg-row lg-toggle"><input type="checkbox" id="map-show-all"> ` +
+      `<span class="lg-dots"><span class="lg-dot hollow" style="--c:${MapController.NO_TX_COLOR}"></span></span>` +
+      `<span>Also show mosquitoes where no disease is transmitted</span></label>` +
       `<h3>Record type</h3>` +
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot" style="--c:var(--text-2)"></span></span><span>Established population</span></div>` +
       `<div class="lg-row"><span class="lg-dots"><span class="lg-dot ring"></span></span><span>Invasive — first detection</span></div>` +
@@ -5021,6 +5060,9 @@ class App {
       const open = card.hidden;
       card.hidden = !open;
       lg.setAttribute('aria-expanded', String(open));
+    });
+    card.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'map-show-all') this.mapCtrl.setShowAll(e.target.checked);
     });
     this.mapCtrl.onTileError = () => setHidden($('#map-tiles-banner'), false);
     this.mapCtrl.onTileOk    = () => setHidden($('#map-tiles-banner'), true);
