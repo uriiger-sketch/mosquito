@@ -1,0 +1,23 @@
+{
+  "name": "mosquitonet-native",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App Store wrapper for MosquitoNet: the built web app inside a native iOS shell (Capacitor).",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "../tools/build-native.sh",
+    "sync": "cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.2.0",
+    "@capacitor/geolocation": "9.0.1",
+    "@capacitor/ios": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

@@ -2246,6 +2246,11 @@ _ORIGIN_PATTERNS = [re.compile(p) for p in (
     r'https://([a-z0-9-]+\.)*mosquito\.charity',
     r'https?://(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?',
 )]
+# The App Store build: the same page inside a native WebView, whose origin is
+# always this one (Capacitor on iOS). It may write like the web app, but never
+# use the admin API — the store build has no admin screens, and every other
+# Capacitor app on a phone has this very origin.
+_APP_ORIGINS = frozenset({'capacitor://localhost'})
 
 def _norm_origin(o):
     """'https://Example.org/path/' → 'https://example.org' (origins carry no path)."""
@@ -2266,6 +2271,8 @@ def _origin_allowed(origin):
     o = origin.strip().lower()
     # 'null' (sandboxed iframes, file://) is deliberately NOT allowed: any page
     # can produce it, so it would reopen the drive-by hole.
+    if o in _APP_ORIGINS:
+        return not _is_admin_path()
     return o in _EXTRA_ORIGINS or any(p.fullmatch(o) for p in _ORIGIN_PATTERNS)
 
 def _reject_origin():

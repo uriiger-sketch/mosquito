@@ -869,6 +869,8 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var
 .adm-table td { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); color: var(--text-2); font-family: var(--font-mono); font-size: 0.75rem; white-space: nowrap; }
 .adm-section { display: grid; gap: var(--sp-3); }
 .about-foot { text-align: center; font-size: var(--fs-caption); color: var(--text-3); padding: var(--sp-6) 0 var(--sp-2); }
+.about-links { text-align: center; font-size: var(--fs-caption); color: var(--text-3); padding: 0 0 var(--sp-4); }
+.about-links a { display: inline-block; padding: var(--sp-3) var(--sp-2); }
 
 /* ── Dialogs & sheets ──────────────────────────────────────────────────── */
 dialog {
@@ -962,6 +964,11 @@ legend { padding: 0; }
 .plat > summary .icon { color: var(--text-3); transition: transform var(--dur-2) var(--ease-out); }
 .plat[open] > summary .icon { transform: rotate(180deg); }
 .plat .steps { padding: 0 var(--sp-4) var(--sp-4); }
+/* The App Store build (NativeApp, html.native): its own recovery steps instead
+   of the browsers', and no install instructions or operator console. */
+html.native #about-install, html.native #about-advanced, html.native #pwa-install-banner,
+html.native .plat[data-platform]:not([data-platform="app"]), html.native [data-web-only] { display: none !important; }
+html:not(.native) .plat[data-platform="app"], html:not(.native) [data-native-only] { display: none !important; }
 .callout { display: flex; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-sm); }
 .callout .icon { color: var(--warn); margin-top: 2px; }
 
@@ -1556,7 +1563,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
                 <li><strong>Quiet room</strong> — fans, air-conditioning, TV and music off. The Listening conditions card on the Listen screen says when the room is too noisy to hear a mosquito at 30 cm.</li>
                 <li><strong>Microphone uncovered</strong> — remove a case that covers it.</li>
                 <li><strong>Right time</strong> — night for <em>Anopheles</em> and <em>Culex</em>, daytime for <em>Aedes</em>.</li>
-                <li><strong>Station mode</strong> — for leaving the phone in place overnight: a dark screen that stays on where the browser allows it, a count of detections, and an optional summary at the end: detections per hour, how much of the night the room was too noisy to hear a mosquito, and the battery used where the browser can tell (battery readings stay on the phone). You can copy the summary as text, without detection times or place, to share a field test. It listens, saves to History and shares exactly as normal listening does; nothing new leaves the phone.</li>
+                <li><strong>Station mode</strong> — for leaving the phone in place overnight: a dark screen that stays on<span data-web-only> where the browser allows it</span>, a count of detections, and an optional summary at the end: detections per hour, how much of the night the room was too noisy to hear a mosquito, and the battery used where the browser can tell (battery readings stay on the phone). You can copy the summary as text, without detection times or place, to share a field test. It listens, saves to History and shares exactly as normal listening does; nothing new leaves the phone.</li>
               </ul>
             </div>
           </details>
@@ -1589,7 +1596,8 @@ dialog.station.dim .st-end { border-color: #1c2427; }
                 <li><strong>For statistics:</strong> each shared detection also carries its country (the server looks it up at the shared location; without one, your phone sends the country of its time zone), the kind of device — operating system, phone, tablet or computer, browser family, installed or not; never its model or version — your sensitivity level, the microphone sample rate and your time zone’s UTC offset, seen only by the service’s operator and never published. After 30 days only the country, operating system and device kind are kept.</li>
                 <li><strong>Room temperature:</strong> each shared detection also carries the room temperature the identification assumed, to 0.5&nbsp;°C, seen only by the service's operator. A reading you enter never decides whether a detection is shared or changes what it says on the public map. The Auto estimate comes from the coarse, offset location above, never your exact position.</li>
                 <li><strong>Pseudonymous:</strong> a random device ID, kept on the server only as a hash, with a keyed tag of your network (never the address itself, never published) that counts how many networks heard mosquitoes in a square, and only for 30 days: after that a stored detection keeps no device hash or network tag, its time only to the hour and its location only as published. The public map and log never show it; until then the service's operator can see the stored detections and the locations shared with them.</li>
-                <li><strong>Your history stays in this browser.</strong></li>
+                <li><strong>Your choice:</strong> Settings → Share detections switches all of this off — then nothing about your detections or this device is sent, and the heartbeat carries no device ID. Location is optional too: without it a shared detection carries only the country of your time zone.</li>
+                <li><strong>Your history stays <span data-web-only>in this browser</span><span data-native-only>on this device</span>.</strong></li>
               </ul>
             </div>
           </details>
@@ -1641,6 +1649,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
         </div>
 
         <p class="about-foot">MosquitoNet <span id="about-version"></span></p>
+        <p class="about-links"><a href="privacy.html">Privacy policy</a> · <a href="support.html">Support</a></p>
       </div>
     </section>
 
@@ -1735,7 +1744,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
-        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. A confident detection is shared pseudonymously as “a mosquito was heard here” — no species, as this version names none — with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km, and — for the operator’s statistics only — its country and the kind of device.</p></div>
+        <div><h3>Private by design</h3><p>Sound is analysed on this phone and immediately discarded — nothing is recorded or uploaded. A confident detection is shared pseudonymously as “a mosquito was heard here” — no species, as this version names none — with location rounded to about 2 km and shifted by a fixed, secret offset of up to about 1.5 km, and — for the operator’s statistics only — its country and the kind of device. You can switch sharing off in Settings.</p></div>
       </li>
       <li>
         <span class="acc-ico"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
@@ -1804,7 +1813,7 @@ dialog.station.dim .st-end { border-color: #1c2427; }
         <ul class="place-list">
           <li><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg><span><strong>Within about 30 cm of the sleeper’s head</strong>, screen up, microphone uncovered.</span></li>
           <li><svg class="icon" aria-hidden="true"><use href="#i-fan"/></svg><span><strong>Away from fans, air-conditioning and TV.</strong></span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span><strong>On its charger.</strong> The screen stays on all night. How much battery that uses has not been measured on phones; the dark screen and the paused spectrogram keep it down. Run it unplugged for an hour or more and the summary shows what it used on this phone, where the browser can tell.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span><strong>On its charger.</strong> The screen stays on all night. How much battery that uses has not been measured on phones; the dark screen and the paused spectrogram keep it down.<span data-web-only> Run it unplugged for an hour or more and the summary shows what it used on this phone, where the browser can tell.</span></span></li>
         </ul>
         <p class="st-wl-note" id="st-wl-setup" data-ok="true">This browser can keep the screen on.</p>
         <details class="plat st-lure" id="st-lure">
@@ -1880,6 +1889,13 @@ dialog.station.dim .st-end { border-color: #1c2427; }
     </fieldset>
     <div class="setting">
       <label class="setting-row st-toggle">
+        <span class="setting-label">Share detections</span>
+        <input class="switch" type="checkbox" role="switch" id="set-share" checked>
+      </label>
+      <p class="setting-help">A confident detection goes to the public map as “a mosquito was heard here” — pseudonymous, never with sound or your exact position (About → Privacy). Off: nothing about your detections or this device is sent, and detections waiting to be sent are deleted. Listening and your history work the same.</p>
+    </div>
+    <div class="setting">
+      <label class="setting-row st-toggle">
         <span class="setting-label">Dim screen while listening</span>
         <input class="switch" type="checkbox" role="switch" id="set-dim" checked>
       </label>
@@ -1932,6 +1948,14 @@ dialog.station.dim .st-end { border-color: #1c2427; }
   </div>
   <div class="dlg-body">
     <p id="mic-desc">MosquitoNet needs the microphone to hear wingbeats. Sound is analysed on this device and never recorded. Turn access back on, then try again:</p>
+    <details class="plat" data-platform="app">
+      <summary>How to turn it on<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+      <ol class="steps">
+        <li>Open the <strong>Settings</strong> app and find <strong>MosquitoNet</strong> (on recent versions, under <strong>Apps</strong>).</li>
+        <li>Turn on <strong>Microphone</strong>.</li>
+        <li>Return here and tap <strong>Try again</strong>.</li>
+      </ol>
+    </details>
     <details class="plat" data-platform="ios">
       <summary>iPhone or iPad<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
       <ol class="steps">
@@ -1973,6 +1997,14 @@ dialog.station.dim .st-end { border-color: #1c2427; }
   </div>
   <div class="dlg-body">
     <p id="geo-desc">Location is optional. It lets MosquitoNet focus on the species found in your region and place your pseudonymous detections on the public map (rounded to about 2 km and offset by up to about 1.5 km; a square shows once 3 phones on 3 different networks have heard mosquitoes there). Detection works without it.</p>
+    <details class="plat" data-platform="app">
+      <summary>How to turn it on<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+      <ol class="steps">
+        <li>Open <strong>Settings → Privacy &amp; Security → Location Services</strong> and make sure it is on.</li>
+        <li>In the same list, choose <strong>MosquitoNet</strong>, then <strong>While Using the App</strong>.</li>
+        <li>Return here and tap <strong>Try again</strong>.</li>
+      </ol>
+    </details>
     <details class="plat" data-platform="ios">
       <summary>iPhone or iPad<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
       <ol class="steps">
@@ -2063,10 +2095,10 @@ dialog.station.dim .st-end { border-color: #1c2427; }
 <!-- ?v= pins the app code to THIS page version, so no HTTP/memory/SW cache can
      ever pair a new index.html with an old engine. The deploy workflow rewrites
      it to the commit SHA; keep them in step when editing by hand. -->
-<script src="js/species.js?v=3.9.0"></script>
-<script src="js/audio-engine.js?v=3.9.0"></script>
-<script src="js/detector.js?v=3.9.0"></script>
-<script src="js/climate.js?v=3.9.0"></script>
+<script src="js/species.js?v=3.10.0"></script>
+<script src="js/audio-engine.js?v=3.10.0"></script>
+<script src="js/detector.js?v=3.10.0"></script>
+<script src="js/climate.js?v=3.10.0"></script>
 <script>
 (() => {
 'use strict';
@@ -2084,7 +2116,7 @@ const SERVER_URLS = ['https://mosquito.charity', 'https://web-production-de7b5.u
 // Set by every Pages deploy (tools/stamp-version.js): the last part of
 // APP_VERSION becomes the deploy's run number, APP_BUILD its commit and date.
 // Bump only major.minor by hand.
-const APP_VERSION = '3.9.0';
+const APP_VERSION = '3.10.0';
 const APP_BUILD = '';
 
 /* ════════════════════════════════════════════════════════════
@@ -2150,7 +2182,85 @@ function useNextServer(failed) {
   setText($('#dbg-server'), window.SERVER_URL);
 }
 
+// ── The App Store build ─────────────────────────────────────────────────────
+// The same page inside a native iOS shell (native/, Capacitor): a WebView on
+// capacitor://localhost with a bridge at window.Capacitor. Three things differ
+// there, and only there:
+//   • location comes from the shell's plugin, so iOS asks once, in the app's
+//     name (the WebView's own geolocation asks a second time, for "localhost");
+//   • the screen is kept on by the app itself (KeepAwake, CapacitorView.swift);
+//   • no install instructions, no steps for other platforms and no admin
+//     screens (html.native in the stylesheet) — the store build is the
+//     listener, the operator's console stays on the web.
+// In a browser bridge() is null and every helper is the browser's own API.
+const NativeApp = {
+  bridge(win = window) {
+    try {
+      const c = win.Capacitor;
+      return c && typeof c.isNativePlatform === 'function' && c.isNativePlatform() &&
+             typeof c.nativePromise === 'function' && typeof c.nativeCallback === 'function' ? c : null;
+    } catch (e) { return null; }
+  },
+  // A plugin error in the web API's terms: 1 access denied, 2 no fix, 3 timed out.
+  geoError(e) {
+    const m = /GLOC-0*(\d+)/.exec(String((e && e.code) || ''));
+    const n = m ? +m[1] : 0;
+    return { code: n === 3 || n === 7 || n === 8 ? 1 : n === 10 ? 3 : 2, message: String((e && e.message) || '') };
+  },
+  // navigator.geolocation, or the same three calls on the shell's plugin.
+  geolocation(win = window) {
+    const c = this.bridge(win);
+    if (!c) return (win.navigator && win.navigator.geolocation) || null;
+    return {
+      getCurrentPosition: (ok, fail, opts) => {
+        c.nativePromise('Geolocation', 'getCurrentPosition', opts || {})
+          .then(ok, (e) => { if (fail) fail(this.geoError(e)); });
+      },
+      watchPosition: (ok, fail, opts) =>
+        c.nativeCallback('Geolocation', 'watchPosition', opts || {}, (pos, err) => {
+          if (pos && pos.coords) ok(pos); else if (fail) fail(this.geoError(err));
+        }),
+      clearWatch: (id) => { c.nativePromise('Geolocation', 'clearWatch', { id }).catch(() => {}); },
+    };
+  },
+  // A Screen Wake Lock backed by the app's idle timer: the same request() and
+  // sentinel the page already uses, so station mode needs no second code path.
+  wakeLock(c) {
+    const set = (on) => c.nativePromise('KeepAwake', 'set', { on });
+    let held = 0;
+    return {
+      async request() {
+        await set(true);
+        held++;
+        const listeners = [];
+        const lock = {
+          released: false,
+          addEventListener(type, fn) { if (type === 'release' && typeof fn === 'function') listeners.push(fn); },
+          async release() {
+            if (lock.released) return;
+            lock.released = true;
+            held = Math.max(0, held - 1);
+            if (!held) { try { await set(false); } catch (e) {} }
+            listeners.forEach((fn) => { try { fn({ type: 'release' }); } catch (e) {} });
+          },
+        };
+        return lock;
+      },
+    };
+  },
+  // Once, before the app starts. True inside the shell.
+  install(win = window) {
+    const c = this.bridge(win);
+    if (!c) return false;
+    try { win.document.documentElement.classList.add('native'); } catch (e) {}
+    try { Object.defineProperty(win.navigator, 'wakeLock', { configurable: true, value: this.wakeLock(c) }); } catch (e) {}
+    return true;
+  },
+};
+const IS_NATIVE = NativeApp.install();
+
 function detectPlatform() {
+  if (IS_NATIVE) return 'app';
   const ua = navigator.userAgent || '';
   if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
   if (/Android/.test(ua)) return 'android';
@@ -2381,15 +2491,16 @@ async function testServerConnection() {
 }
 
 // ── Map → "Find me" ─────────────────────────────────────────────────────────
-// Calls navigator.geolocation directly from the click — this IS the user-gesture
+// Asks for the position directly from the click — this IS the user-gesture
 // context iOS requires.
 function locateUser() {
   const lbl = $('#findme-label');
   const app = window._app;
   if (lbl) lbl.textContent = 'Locating…';
-  if (!navigator.geolocation) { if (lbl) lbl.textContent = 'No location'; return; }
+  const geo = NativeApp.geolocation();
+  if (!geo) { if (lbl) lbl.textContent = 'No location'; return; }
 
-  navigator.geolocation.getCurrentPosition(
+  geo.getCurrentPosition(
     function (pos) {
       const lat = pos.coords.latitude, lng = pos.coords.longitude;
       const acc = Math.round(pos.coords.accuracy);
@@ -2598,7 +2709,7 @@ class FederatedLearningClient {
   // Uploading weights (not gradients) is what keeps aggregation stable — the old
   // code sent gradients labelled "weights", which decayed the global model to 0.
   async aggregateAndUpload() {
-    if (this._uploading) return;                 // don't overlap uploads
+    if (this._uploading || !this.sharing()) return;   // don't overlap uploads; nothing with sharing off
     if (!this._validShape(this.W, this.b)) { this.stepsSinceUpload = 0; return; }
 
     const steps = this.stepsSinceUpload || this.UPLOAD_EVERY;
@@ -2935,7 +3046,8 @@ class FederatedLearningClient {
     let standalone;
     try {
       standalone = (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) ||
-                   (nav && nav.standalone === true) || false;
+                   (nav && nav.standalone === true) ||
+                   (typeof document !== 'undefined' && document.documentElement.classList.contains('native')) || false;
     } catch (e) { standalone = undefined; }
     const dev = FederatedLearningClient.deviceClass(nav, standalone);
     const sens = app && app.settings ? app.settings.sens : undefined;
@@ -2971,7 +3083,16 @@ class FederatedLearningClient {
   // the engine computes from the sound, the sensitivity and the enabled species
   // only (js/detector.js: never the posterior, the priors or the temperature),
   // and the shared point.
+  // Settings → Share detections. Off, nothing about a detection or this device
+  // leaves it: no report, no queued report, no model update, and the heartbeat
+  // goes without the device id (App.initServer).
+  sharing() {
+    const app = typeof window !== 'undefined' ? window._app : null;
+    return !(app && app.settings && app.settings.share === false);
+  }
+
   reportDetection(det) {
+    if (!this.sharing()) return false;
     const row = this.publicRow(det);
     // Confident detections only: a possible mosquito (below SHARE_MIN = the
     // App's CONF_UPLOAD) is never sent, whoever calls (the App checks first).
@@ -3111,7 +3232,7 @@ class FederatedLearningClient {
   // and idempotent server-side via eventId.
   flushDetectionQueue() {
     if (!window.SERVER_URL) return;
-    if (this._flushing) return;
+    if (this._flushing || !this.sharing()) return;
     const q = this._loadQueue();
     if (!q.length) { this._flushBackoff = 0; return; }
     // Nothing this server takes yet: wait for its next answer (a heartbeat
@@ -4194,6 +4315,7 @@ class App {
     const okTemp = typeof validRoomTemp === 'function' && validRoomTemp(s.tempC);
     return {
       sens:  [0, 1, 2, 3, 4, 5].includes(s.sens) ? s.sens : 1,      // 0 = "Max"; anything else → the app's default, level 1
+      share: s.share !== false,                                    // Settings → Share detections
       dim:   s.dim !== false,
       bands: s.bands !== false,
       diag:  s.diag === true,
@@ -4530,7 +4652,7 @@ class App {
     $$('input[name="sens"]').forEach(r => r.addEventListener('change', () => {
       if (r.checked) this.setSensitivity(parseInt(r.value, 10));
     }));
-    const sw = { 'set-dim': 'dim', 'set-bands': 'bands', 'set-diag': 'diag' };
+    const sw = { 'set-share': 'share', 'set-dim': 'dim', 'set-bands': 'bands', 'set-diag': 'diag' };
     Object.entries(sw).forEach(([id, key]) => {
       const el = document.getElementById(id);
       el.checked = !!this.settings[key];
@@ -4699,9 +4821,12 @@ class App {
   setSetting(key, value) {
     this.settings[key] = value;
     this.saveSettings();
-    const map = { dim: 'set-dim', bands: 'set-bands', diag: 'set-diag' };
+    const map = { share: 'set-share', dim: 'set-dim', bands: 'set-bands', diag: 'set-diag' };
     const el = document.getElementById(map[key]);
     if (el && el.checked !== value) el.checked = value;
+    // Sharing off is a withdrawal: what waited to be sent is deleted, not held
+    // back for later (FederatedLearningClient.sharing gates everything else).
+    if (key === 'share' && !value) { try { this.fedClient._saveQueue([]); } catch (e) {} }
     if (key === 'bands') { this.buildSpecBands(); setAttr($('#btn-bands'), 'aria-pressed', String(value)); }
     if (key === 'diag') {
       (this.spRows || []).forEach(r => { r.debugEl.hidden = !value; });
@@ -5430,7 +5555,7 @@ class App {
     this.showStationView('setup');
     const ok = 'wakeLock' in navigator, note = $('#st-wl-setup');
     setAttr(note, 'data-ok', String(ok));
-    setText(note, ok ? 'This browser can keep the screen on while it listens.' : WAKE_TEXT.unsupported);
+    setText(note, ok ? (IS_NATIVE ? 'The app keeps the screen on while it listens.' : 'This browser can keep the screen on while it listens.') : WAKE_TEXT.unsupported);
     this.openDialog('dlg-station');
   }
 
@@ -5639,7 +5764,10 @@ class App {
       // POST, not GET: the raw device id must never appear in a URL — URLs are
       // kept in hosting/CDN access logs next to the client IP. text/plain keeps
       // it a "simple" CORS request (no preflight).
-      const body = JSON.stringify({ deviceId: this.fedClient.getAnonymousId(), sess: this.sessionStart || 0 });
+      // With sharing off the beat names no device and no session: it only asks
+      // whether the service is there (the server counts it as one anonymous peer).
+      const body = JSON.stringify(this.fedClient.sharing()
+        ? { deviceId: this.fedClient.getAnonymousId(), sess: this.sessionStart || 0 } : {});
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${url}/heartbeat`, true);
       xhr.setRequestHeader('Content-Type', 'text/plain');
@@ -5715,7 +5843,7 @@ class App {
 
   registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
-    if (location.protocol === 'file:') return;
+    if (IS_NATIVE || location.protocol === 'file:') return;      // the shell serves the files from the app bundle
     const doRegister = () => {
       navigator.serviceWorker.register('./sw.js')
         .then(reg => { if (reg && reg.update) { try { reg.update(); } catch (e) {} } })
@@ -5735,9 +5863,10 @@ class App {
   // prompt for every request still pending, so starting both at once asked the
   // user twice.
   acquireGeolocation() {
-    if (!('geolocation' in navigator)) { this.setGeo('unavailable'); return; }
+    const geo = NativeApp.geolocation();
+    if (!geo) { this.setGeo('unavailable'); return; }
     if (this.geoState !== 'ok') this.setGeo('asking');
-    navigator.geolocation.getCurrentPosition(
+    geo.getCurrentPosition(
       (pos) => { this.onPosition(pos); this.ensureGeoWatch(); },
       (err) => {
         this.onGeoError(err);
@@ -5749,8 +5878,9 @@ class App {
   }
 
   ensureGeoWatch() {
-    if (this._watchId != null || !navigator.geolocation) return;
-    this._watchId = navigator.geolocation.watchPosition(p => this.onPosition(p), e => this.onGeoError(e),
+    const geo = NativeApp.geolocation();
+    if (this._watchId != null || !geo) return;
+    this._watchId = geo.watchPosition(p => this.onPosition(p), e => this.onGeoError(e),
       { enableHighAccuracy: true, timeout: 30000, maximumAge: 30000 });
   }
 
@@ -5821,7 +5951,7 @@ class App {
       asking:      ['Locating…', 'Picks the species of your region'],
       searching:   ['Searching…', 'Waiting for a position fix'],
       ok:          [n ? `${n} local species` : 'Located', this.gpsAccuracy > 0 ? `Accuracy ±${Math.round(this.gpsAccuracy)} m · private` : 'Position found · private'],
-      denied:      ['Off', 'Blocked in browser settings'],
+      denied:      ['Off', IS_NATIVE ? 'Blocked in Settings' : 'Blocked in browser settings'],
       unavailable: ['Unavailable', 'Detection works without it'],
     }[state] || ['—', ''];
     setText(locVal, v[0]);

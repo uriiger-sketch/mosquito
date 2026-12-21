@@ -308,6 +308,10 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   row keeps only its country, OS and form factor (and its UTC offset if it
   has no point): the rest would fingerprint an install at its public point
   and link its rows again once the hash is gone.
+- **Sharing can be switched off** (Settings → Share detections, app 3.10+; on
+  by default, after the introduction has said what is shared). Off, no
+  detection is reported or kept in the queue for later, no model update is
+  sent, and the heartbeat carries neither the device ID nor the session.
 - While the app is open it sends a heartbeat (no location: just that it is open).
   Small noise-added updates to the detector's model are shared only after
   training on a find whose genus or species the app names; this version names
@@ -394,6 +398,10 @@ server_data/country-grid.json.gz  the server's country lookup (Natural Earth, pu
 tools/build_country_grid.py  rebuilds it; tools/build_tz_country.py: the app's time zone → country table
 docs/REAL_DATA.md        real recordings: sources, held-out results, findings
 tools/real/              real-data fetch, tuning, training and held-out evaluators
+native/                  App Store wrapper: the built site in a native iOS shell (Capacitor project + Xcode project)
+appstore/                App Store launch checklist, listing text, App Privacy answers, review notes, screenshots
+tools/build-native.sh    builds the site into native/www and syncs the Xcode project
+privacy.html, support.html  the privacy policy and support pages the store listing links to
 DEPLOY.md                backend and Pages deployment guide
 OUTREACH.md              launch and outreach copy
 ```
@@ -414,6 +422,28 @@ pip install -r requirements.txt -r requirements-dev.txt && pytest   # server sui
 CI (`.github/workflows/ci.yml`) runs all of the above plus a Docker smoke
 test; the GitHub Pages deploy only publishes after CI passes, and publishes
 only the static site.
+
+## App Store build (iOS)
+
+The App Store app is the same site inside a native shell: `native/` is a
+[Capacitor](https://capacitorjs.com) project whose iOS app serves the build of
+`tools/build-site.sh` from its own bundle (`capacitor://localhost`) — no remote
+code, no service worker. Inside it (`NativeApp` in `index.html`) the page takes
+its position from the shell's location plugin, so iOS asks once and in the
+app's name; the shell keeps the screen on for station mode; and the install
+instructions, other platforms' steps and the operator console are not shown.
+The backend accepts that origin for writes, never for `/admin/*`.
+
+```bash
+npm ci && (cd native && npm ci)    # Node 24+ for the Capacitor CLI
+BUILD=1 tools/build-native.sh      # site → native/www → Xcode project; version X.Y.<BUILD>
+open native/ios/App/App.xcodeproj  # on a Mac: sign, run on a device, archive, upload
+```
+
+`.github/workflows/ios.yml` compiles it for the simulator, unsigned, on every
+change to the wrapper. Everything else — what is done, what only the account
+holder can do, the listing text, the App Privacy answers and the notes for App
+Review — is in [`appstore/README.md`](appstore/README.md).
 
 ## Deployment
 

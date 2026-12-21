@@ -83,7 +83,7 @@ default (a typo never stops the server from booting).
 |---|---|---|
 | `DATA_DIR` | `/tmp` (`/data` in Docker) | Where `detections.jsonl` and `mosquitonet_state.json` live. **Must be a persistent volume.** |
 | `PORT` | `5001` standalone, `8080` Docker | Listen port (gunicorn binds `0.0.0.0:$PORT`). |
-| `ALLOWED_ORIGINS` | — | Comma-separated **extra** origins allowed to POST (e.g. `https://my-fork.netlify.app`). The GitHub Pages app (`https://uriiger-sketch.github.io`), `https://mosquito.charity` and its subdomains, and `localhost`/`127.0.0.1` on any port are always allowed. `ALLOWED_ORIGIN` (older name) is read too. |
+| `ALLOWED_ORIGINS` | — | Comma-separated **extra** origins allowed to POST (e.g. `https://my-fork.netlify.app`). The GitHub Pages app (`https://uriiger-sketch.github.io`), `https://mosquito.charity` and its subdomains, and `localhost`/`127.0.0.1` on any port are always allowed; so is the App Store app's WebView (`capacitor://localhost`), for writes only — never for `/admin/*`. `ALLOWED_ORIGIN` (older name) is read too. |
 | `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of gunicorn whose `X-Forwarded-For` is trusted for per-IP rate limits. `1` for Railway / Render / Fly / nginx / Caddy, `2` for Cloudflare → Railway, **`0` if gunicorn is exposed directly** (otherwise clients can spoof their IP). |
 | `RATE_LIMIT_SCALE` | `1` | Multiplies every rate limit below. `0` disables rate limiting. |
 | `DETECTION_LOG_MAX` | `20000` | Detections kept in RAM for `/log`. Also the most rows waiting for release at once (`PUBLIC_TIME_STEP`): past it the oldest are released early, so a flood cannot grow memory; at boot, waiting rows the in-memory log no longer holds are released (counted, never with a point), not held. |

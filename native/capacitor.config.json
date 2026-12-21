@@ -1,0 +1,11 @@
+{
+  "appId": "charity.mosquito.app",
+  "appName": "MosquitoNet",
+  "webDir": "www",
+  "backgroundColor": "#0a1114",
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile",
+    "appendUserAgent": "MosquitoNet (+https://mosquito.charity)"
+  }
+}

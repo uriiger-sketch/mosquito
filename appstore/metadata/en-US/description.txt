@@ -1,0 +1,26 @@
+MosquitoNet listens for the faint, steady tone a mosquito makes with its wings, and tells you when one is probably in the room.
+
+Lay the phone screen up within about 30 cm of where you sit or sleep, switch off the fan, and start listening. When the app hears a wingbeat it shows the tone it measured, how confident it is, and whether the mosquito is near or far — and it keeps a history of the night.
+
+WHAT IT DOES
+• Listens for mosquito wingbeats in real time, and is built to ignore voices, fans and motors.
+• Shows the tone on a live spectrogram, with the measured wingbeat frequency.
+• Shows which species the tone is consistent with — as a hint only (see “What it cannot do”).
+• Station mode: leave the phone by the bed overnight, on its charger, with a dark screen and a count of detections; a summary shows when the mosquitoes came.
+• A world map of documented disease-carrying mosquitoes, drawn only where the disease is actually transmitted. It is compiled from published surveillance (WHO, PAHO, ECDC, CDC) and GBIF records; tap a point for its source.
+• Works offline: detection, history and the map’s records need no connection.
+
+PRIVATE BY DESIGN
+• Sound is analysed on your device and discarded at once. Nothing is ever recorded, stored or sent.
+• No account, no advertising, no tracking.
+• Location is optional. Your exact position never leaves the device.
+• A confident detection is shared pseudonymously as “a mosquito was heard here”, with a location that is rounded to about 2 km and shifted before it leaves the phone. One switch in Settings turns sharing off.
+
+WHAT IT CANNOT DO
+MosquitoNet is honest about its limits, in the app and here.
+• It hears a mosquito only close to the phone, in a quiet room. Hearing nothing does not mean there is no mosquito.
+• It can raise false alarms: some other small insects and some machines sound alike.
+• Sound alone cannot tell the species, or even the genus. The species shown are the ones the tone is consistent with, marked unconfirmed.
+• It is an awareness tool, not a medical device. It does not diagnose, prevent or treat any disease, it does not repel or kill mosquitoes, and it does not replace bed nets, repellents or professional mosquito surveillance. If you are worried about a mosquito-borne illness, speak to a health professional.
+
+MosquitoNet is a free project. There is nothing to buy in the app.

@@ -1,0 +1,22 @@
+MosquitoNet listens, with the microphone, for the wingbeat tone of a flying mosquito and tells the user when one is probably nearby. No account or sign-in is needed, and nothing is for sale.
+
+HOW TO SEE A DETECTION WITHOUT A MOSQUITO
+1. Open the app, tap "Allow microphone & start" and allow the microphone. Location is optional: either answer works.
+2. Play the attached recording (mosquito-test.wav, a synthetic mosquito wingbeat) on a computer or a second phone at moderate volume, with its speaker 10-20 cm from the iPhone.
+3. Within about 10 seconds the dial shows "Mosquito detected" with the measured wingbeat frequency, and the detection appears under History.
+A steady machine tone or speech is rejected on purpose, so humming or a tone generator will not trigger it.
+
+MICROPHONE
+Audio is analysed on the device, in real time, and discarded. Nothing is recorded, stored or transmitted, and the app does not listen in the background: it declares no background mode, and listening stops when the app leaves the foreground. In station mode (leaving the phone by the bed overnight) the app keeps the screen on, dimmed, while it is in the foreground.
+
+LOCATION
+Optional, "While Using the App" only. The exact position stays on the device (it selects the mosquito species of the region and centres the map). If the user shares detections, only a position rounded to about 2 km and shifted by up to about 1.5 km leaves the device.
+
+DATA
+What is shared is described on the first screen, before listening starts, and under About > Privacy. Settings > "Share detections" turns all sharing off. There are no accounts, no advertising and no third-party SDKs; the App Privacy answers list coarse location, a random app-generated device ID and usage data, none linked to the user and none used for tracking.
+
+HEALTH
+MosquitoNet is an awareness tool, not a medical app. It does not diagnose, treat or prevent any disease and says so in the app (About > "What sound can and cannot tell you") and in its description. A detection is shown as "mosquito detected", never as a species: species appear only as "consistent with", marked unconfirmed. The short advice shown with a detection (for example to sleep under a bed net, or to see a doctor about a fever) is general public-health guidance.
+
+HOW IT IS BUILT
+The interface is web technology in a WKWebView (Capacitor). All code and content ship inside the app bundle; nothing executable is downloaded. The network is used only for the app's own JSON API at mosquito.charity (the public map of detections, and sharing a detection) and for OpenStreetMap map tiles. Detection, history and the map's records work offline.

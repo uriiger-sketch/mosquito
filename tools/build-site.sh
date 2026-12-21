@@ -24,7 +24,7 @@ OUT=$(cd "$OUT" && pwd)
    | tar --null -T - -cf -) | tar -xf - -C "$OUT"
 cd "$OUT"
 # top-level, non-site paths
-rm -rf .github .claude tests tools docs site server_data \
+rm -rf .github .claude tests tools docs site server_data native appstore \
        federated_server.py gunicorn.conf.py requirements*.txt Dockerfile Procfile runtime.txt railway.json \
        netlify.toml package.json package-lock.json pyproject.toml pytest.ini \
        .pytest_cache htmlcov .coverage .venv
@@ -42,7 +42,9 @@ odd=$(find . ! -type f ! -type d -print)
 if [ -n "$odd" ]; then echo "::error::symlinks or special files in the site:"; echo "$odd"; exit 1; fi
 # Stamp the app-code URLs with this commit so a new index.html can never run
 # against a cached copy of the previous js/*.js (version skew).
-sed -i -E 's#(src="js/[a-z-]+\.js)\?v=[^"]*"#\1?v='"${SHA::12}"'"#g' index.html
+# (-i.bak, then delete: the one spelling GNU and macOS sed both accept — the
+# App Store wrapper is built on a Mac, tools/build-native.sh.)
+sed -i.bak -E 's#(src="js/[a-z-]+\.js)\?v=[^"]*"#\1?v='"${SHA::12}"'"#g' index.html && rm -f index.html.bak
 grep -q "js/detector.js?v=${SHA::12}\"" index.html || { echo "::error::app-code version stamp failed"; exit 1; }
 # Every deployment shows its own version: X.Y.<run number> plus commit and date.
 node "$ROOT/tools/stamp-version.js" index.html "$RUN" "$SHA"
@@ -64,7 +66,7 @@ grep -q 'http-equiv="Content-Security-Policy"' index.html || { echo "::error::CS
 odd=$(find . ! -type f ! -type d -print)
 if [ -n "$odd" ]; then echo "::error::symlinks or special files in the site:"; echo "$odd"; exit 1; fi
 
-for p in federated_server.py gunicorn.conf.py Dockerfile Procfile railway.json requirements.txt package.json tests tools site server_data .github .claude; do
+for p in federated_server.py gunicorn.conf.py Dockerfile Procfile railway.json requirements.txt package.json tests tools site server_data native appstore .github .claude; do
   if [ -e "$p" ]; then echo "::error::$p leaked into the site"; exit 1; fi
 done
 leaked=$(find . \( -name '*.md' -o -name '.git*' -o -name node_modules -o -name '*.py' -o -name '*.map' \
