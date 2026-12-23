@@ -1,0 +1,5 @@
+# The web app as built for the wrapper (tools/build-native.sh) — never committed.
+www/
+node_modules/
+# Recreated by `npx cap sync ios`: a link into node_modules.
+ios/App/CapApp-SPM/symlinks/

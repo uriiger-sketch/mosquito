@@ -25,7 +25,9 @@ const { SKIP, freePort, getJSON, until, startServer, stopServer, writeSite } = r
 const TAXON = ['species', 'speciesName', 'name', 'disease', 'risk', 'asymptomatic', 'genus', 'posterior'];
 // Everything a presence row may carry (index.html reportDetection).
 const PRESENCE_KEYS = new Set(['eventId', 'deviceId', 'confidence', 'frequency', 'ts', 'lat', 'lng',
-  'f0', 'range', 'snr', 'appVersion', 'level', 'tempC', 'tempSource']);
+  'f0', 'range', 'snr', 'appVersion', 'level', 'tempC', 'tempSource',
+  // The private statistics context (FederatedLearningClient.statsContext): never published.
+  'country', 'os', 'formFactor', 'browser', 'installed', 'sens', 'sampleRate', 'utcOffset']);
 
 test('a heard mosquito is queued as a presence row, stored, served by /log and drawn on the map without any taxon',
      { skip: SKIP, timeout: 180000 }, async () => {
@@ -86,6 +88,10 @@ test('a heard mosquito is queued as a presence row, stored, served by /log and d
       for (const k of TAXON) assert.ok(!(k in body), `the sent row carries ${k}`);
       for (const k of Object.keys(body)) assert.ok(PRESENCE_KEYS.has(k), `unexpected field ${k}`);
       assert.ok(body.confidence >= 0.7, `sent below the upload gate: ${body.confidence}`);
+      // The statistics context, from the real page: a device class, the level and the audio rate.
+      assert.ok(body.os && body.formFactor && body.browser, `device class ${body.os}/${body.formFactor}/${body.browser}`);
+      assert.ok(Number.isInteger(body.sens) && Number.isInteger(body.sampleRate) && Number.isInteger(body.utcOffset),
+                `sens ${body.sens}, sampleRate ${body.sampleRate}, utcOffset ${body.utcOffset}`);
       assert.ok(Math.abs(body.f0 - fx.f0) <= 10, `sent f0 ${body.f0} vs ${fx.f0} Hz`);
       // The shared point (a grid cell, offset), to 4 decimals: near the fix, never the fix.
       assert.ok(Number.isFinite(body.lat) && Number.isFinite(body.lng), 'no shared location');

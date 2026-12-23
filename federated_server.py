@@ -75,6 +75,14 @@ v13 — launch hardening (security + reliability audit):
         /hotspots keeps the squares public longest, listed in key order.
       · Only a held row is merged into; at most DETECTION_LOG_MAX rows are
         held; compaction runs only in a process that is alone on DATA_DIR.
+  - Statistics context (app 3.8): optional private fields — country (the
+    server's own from the shared point, server_data/country-grid.json.gz; else
+    the phone's time-zone country), os, formFactor, browser, installed, sens,
+    sampleRate, utcOffset — each a closed set, dropped when invalid, never
+    public; the operator reads them in /admin/detections, /admin/stats and
+    /admin/export.csv (time, point and version in public form only).
+    Retention keeps country, os and formFactor (utcOffset on a row without
+    a point).
 
 Kept from v12: append-only JSONL with {"op":"conf"} records replayed at load,
 bounded deque in RAM, batched fsync/state saves by a background flusher, O(1)
@@ -443,11 +451,16 @@ def _flush_once(lock_timeout=-1):
 # every public output is unchanged — plus the science fields (frequency,
 # confidence, f0, snr, range, the taxon of a species row, and the room
 # temperature tempC/tempSource: science data, with no hash left to tie it to
-# an install). Its conf-update lines lose their eventId and time. Ids stay, so
+# an install) and the coarsest statistics context: country, OS and form
+# factor. Not the browser, installed flag, sensitivity or sample rate: at one
+# ~5 km public point they would fingerprint an install and link its rows again
+# once the hash is gone. The UTC offset stays only on a row without a point
+# (a located row's point already gives its time zone). Its conf-update lines lose their eventId and time. Ids stay, so
 # counters, /log paging and the boot recount work as before; the idempotency
 # map lives in the state file, and the log keeps eventIds for RETENTION_DAYS.
 _COMPACT_KEEP = ('level', 'species', 'name', 'disease', 'risk', 'asymptomatic', 'freq', 'conf',
-                 'f0', 'genus', 'posterior', 'range', 'snr', 'tempC', 'tempSource', 'unmapped')
+                 'f0', 'genus', 'posterior', 'range', 'snr', 'tempC', 'tempSource', 'unmapped',
+                 'country', 'countrySource', 'os', 'formFactor')
 _TS_FIELD_RE = re.compile(rb'"ts":"([^"\\]{1,40})"')
 _ID_FIELD_RE = re.compile(rb'"id":(\d{1,19})')
 
@@ -472,6 +485,8 @@ def _compacted(rec):
     version = _public_version(rec.get('appVersion'))
     if version:
         out['appVersion'] = version
+    if out['lat'] is None and _is_int(rec.get('utcOffset')):
+        out['utcOffset'] = rec['utcOffset']
     return out
 
 def _compact_lines(src, dst, limit, cutoff, ids):
@@ -638,7 +653,8 @@ def _bounded_record(rec):
     for k, n in (('ts', 40), ('device', 16), ('species', 40), ('name', 64),
                  ('disease', 128), ('risk', 16), ('conf_updated', 40),
                  ('genus', 24), ('range', 8), ('appVersion', 16), ('eid', 64), ('tempSource', 8),
-                 ('pdev', 16), ('net', 16)):
+                 ('pdev', 16), ('net', 16), ('country', 2), ('countrySource', 8),
+                 ('os', 8), ('formFactor', 8), ('browser', 8)):
         if k in rec:
             out[k] = _bstr(rec[k], n)
     for k in ('lat', 'lng', 'freq', 'conf', 'f0', 'snr', 'tempC'):
@@ -646,6 +662,11 @@ def _bounded_record(rec):
             out[k] = _finite(rec[k])
     if 'asymptomatic' in rec:
         out['asymptomatic'] = rec['asymptomatic'] is True
+    for k in ('sens', 'sampleRate', 'utcOffset'):
+        if _is_int(rec.get(k)):
+            out[k] = rec[k]
+    if isinstance(rec.get('installed'), bool):
+        out['installed'] = rec['installed']
     for k in ('compacted', 'unmapped'):          # retention form; refused by the new-square budget
         if rec.get(k) is True:
             out[k] = True
@@ -1264,6 +1285,26 @@ APP_VERSION_RE = re.compile(r'[0-9A-Za-z.+-]{1,16}')
 # Private like 'eid': stored and shown to the admin, never in /log or /log.txt.
 TEMP_MIN, TEMP_MAX = 0.0, 50.0
 TEMP_SOURCES = {'manual', 'climate', 'default'}
+# Context for statistics (app 3.8+), private like the temperature: stored and
+# shown to the admin (/admin/detections, /admin/stats, /admin/export.csv),
+# never in /log, /log.txt or /hotspots. Each is a small closed vocabulary, so
+# none of them can carry a free-text fingerprint.
+#   country     — ISO 3166-1 alpha-2. The server's own, from the sent point
+#                 (_country_at: countrySource 'location'); else the one the
+#                 client derived from its time zone ('timezone').
+#   os, formFactor, browser, installed — the device class, coarse (no model,
+#                 no version): which platforms the detector runs and alarms on.
+#   sens        — the sensitivity level (0-5): the operating point of the find.
+#   sampleRate  — the audio sample rate, Hz.
+#   utcOffset   — the phone's UTC offset, minutes: the local hour of a find.
+COUNTRY_RE   = re.compile(r'[A-Z]{2}')
+COUNTRY_SOURCES = ('location', 'timezone')
+OS_NAMES     = ('android', 'ios', 'windows', 'macos', 'linux', 'chromeos', 'other')
+FORM_FACTORS = ('phone', 'tablet', 'desktop')
+BROWSERS     = ('chrome', 'safari', 'firefox', 'edge', 'samsung', 'opera', 'other')
+SENS_MIN, SENS_MAX = 0, 5
+SAMPLE_RATES = (8000, 11025, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000, 176400, 192000)
+UTC_OFFSET_MIN, UTC_OFFSET_MAX = -720, 840
 # The level a row is published at (app 3.3+; docs/CATALOGUE.md §6): 'species'
 # — a species row; 'presence' — "a mosquito was heard here", no taxon at all.
 # A row without one (every client before 3.3) is a species row.
@@ -1336,6 +1377,72 @@ RETENTION_EVERY       = 24 * 3600     # seconds between compaction passes (and o
 PRUNE_EVERY           = 3600
 _next_prune           = [0.0]
 _compact_skipped      = [False]   # the last compaction pass was skipped or failed
+
+# ── Country of a located row (private statistics) ─────────────────────────────
+# A 0.05° grid of ISO 3166-1 alpha-2 codes rasterised from Natural Earth
+# (public domain; tools/build_country_grid.py), with land grown ~33 km into
+# the sea so a coastal shared point still gets its country. Loaded at boot
+# (and on first use, if that failed to run); a missing or damaged file only means no 'location' country (the
+# client's time-zone country is used instead), never a failed detection.
+COUNTRY_GRID_FILE = os.environ.get('COUNTRY_GRID_FILE') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), 'server_data', 'country-grid.json.gz')
+_country_grid = None            # None: not loaded yet; False: unavailable
+_country_grid_lock = threading.Lock()
+
+def _load_country_grid():
+    global _country_grid
+    with _country_grid_lock:
+        if _country_grid is not None:
+            return _country_grid
+        try:
+            with open(COUNTRY_GRID_FILE, 'rb') as fh:
+                doc = json.loads(gzip.decompress(fh.read(8 * 1024 * 1024)))
+            res, codes, raw_rows = float(doc['res']), list(doc['codes']), doc['rows']
+            nrows, ncols = int(round(180 / res)), int(round(360 / res))
+            if len(raw_rows) != nrows or not all(isinstance(c, str) and COUNTRY_RE.fullmatch(c) for c in codes):
+                raise ValueError('malformed grid')
+            rows = []
+            for r in raw_rows:
+                starts, vals, at = [], [], 0
+                for i in range(0, len(r), 2):
+                    v, n = int(r[i]), int(r[i + 1])
+                    if not (0 <= v <= len(codes)) or n <= 0:
+                        raise ValueError('malformed run')
+                    starts.append(at); vals.append(v); at += n
+                if at != ncols:
+                    raise ValueError('row width')
+                rows.append((starts, vals))
+            _country_grid = {'res': res, 'codes': codes, 'rows': rows, 'ncols': ncols}
+            _log(f'[geo] country grid loaded: {len(codes)} codes at {res}°', event='country_grid')
+        except Exception as e:
+            _country_grid = False
+            _log(f'[geo] country grid unavailable ({type(e).__name__}: {_q(str(e), 120)}) — '
+                 f'countries come from the client time zone only', 'warn', event='country_grid_missing')
+        return _country_grid
+
+def _country_at(lat, lng):
+    """ISO alpha-2 code of the country at (lat, lng), or None (sea, no grid)."""
+    lat, lng = _finite(lat), _finite(lng)
+    if lat is None or lng is None or not (-90 <= lat <= 90) or not (-180 <= lng <= 180):
+        return None
+    g = _load_country_grid()
+    if not g:
+        return None
+    res, rows = g['res'], g['rows']
+    r = min(len(rows) - 1, int((lat + 90) / res))
+    c = min(g['ncols'] - 1, int((lng + 180) / res))
+    starts, vals = rows[r]
+    v = vals[bisect.bisect_right(starts, c) - 1]
+    return g['codes'][v - 1] if v else None
+
+def _row_country(e):
+    """(country, source) of a stored row: its own, else — rows stored before
+    app 3.8 — looked up at its stored point now. (None, None) when unknown."""
+    c = e.get('country')
+    if isinstance(c, str) and COUNTRY_RE.fullmatch(c):
+        return c, e.get('countrySource') if e.get('countrySource') in COUNTRY_SOURCES else None
+    c = _country_at(e.get('lat'), e.get('lng'))
+    return (c, 'location') if c else (None, None)
 
 def _public_coord(v, lo, hi):
     if PUBLIC_COORD_STEP:
@@ -1450,8 +1557,11 @@ def _public_version(v):
 
 # Never public: 'device', 'eid', 'conf_updated' (a second detection's time,
 # to the microsecond), the room temperature ('tempC', 'tempSource' — a manual
-# reading says something about the home; kept for the admin only) and the
-# retention bookkeeping ('compacted', 'pdev', 'unmapped').
+# reading says something about the home; kept for the admin only), the
+# statistics context ('country', 'countrySource', 'os', 'formFactor',
+# 'browser', 'installed', 'sens', 'sampleRate', 'utcOffset': a presence row
+# below the k-threshold is published without its point, and its country would
+# place it again) and the retention bookkeeping ('compacted', 'pdev', 'unmapped').
 _PUBLIC_KEYS = ('id', 'level', 'species', 'name', 'disease', 'freq', 'conf', 'risk',
                 'asymptomatic', 'f0', 'genus', 'posterior', 'range', 'snr')
 
@@ -2136,6 +2246,11 @@ _ORIGIN_PATTERNS = [re.compile(p) for p in (
     r'https://([a-z0-9-]+\.)*mosquito\.charity',
     r'https?://(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?',
 )]
+# The App Store build: the same page inside a native WebView, whose origin is
+# always this one (Capacitor on iOS). It may write like the web app, but never
+# use the admin API — the store build has no admin screens, and every other
+# Capacitor app on a phone has this very origin.
+_APP_ORIGINS = frozenset({'capacitor://localhost'})
 
 def _norm_origin(o):
     """'https://Example.org/path/' → 'https://example.org' (origins carry no path)."""
@@ -2156,6 +2271,8 @@ def _origin_allowed(origin):
     o = origin.strip().lower()
     # 'null' (sandboxed iframes, file://) is deliberately NOT allowed: any page
     # can produce it, so it would reopen the drive-by hole.
+    if o in _APP_ORIGINS:
+        return not _is_admin_path()
     return o in _EXTRA_ORIGINS or any(p.fullmatch(o) for p in _ORIGIN_PATTERNS)
 
 def _reject_origin():
@@ -2366,7 +2483,9 @@ def _parse_detection(d, now):
 
     Everything else is best effort. Legacy display fields (speciesName, disease,
     risk, ts) are sanitised/bounded in place. The OPTIONAL v3 fields (f0, genus,
-    posterior, range, snr, appVersion, tempC, tempSource) are validated
+    posterior, range, snr, appVersion, tempC, tempSource, and the statistics
+    context country, os, formFactor, browser, installed, sens, sampleRate,
+    utcOffset) are validated
     individually and an invalid
     one is DROPPED — named in the response's `dropped` list — while the
     detection is still accepted. Rationale: deployed clients delete a queued
@@ -2458,6 +2577,14 @@ def _parse_detection(d, now):
             else:
                 fields['extra'][key] = val
 
+    # Country: the server's own from the sent point (already coarsened and
+    # offset by the client); else the client's time-zone country.
+    tz_country = fields['extra'].pop('country', None)
+    loc_country = _country_at(lat, lng) if lat is not None else None
+    if loc_country or tz_country:
+        fields['extra']['country'] = loc_country or tz_country
+        fields['extra']['countrySource'] = 'location' if loc_country else 'timezone'
+
     fields['dropped'] = dropped
     return fields, None
 
@@ -2481,6 +2608,19 @@ def _opt_temp(v):
         return None
     return math.floor(f * 2 + 0.5) / 2
 
+def _opt_int(allowed):
+    # An integer on the wire (not a bool, a float or a string) in `allowed`.
+    def check(v):
+        return v if _is_int(v) and v in allowed else None
+    return check
+
+def _opt_country(v):
+    return v if isinstance(v, str) and COUNTRY_RE.fullmatch(v) else None
+
+def _opt_offset(v):
+    # Real offsets are whole quarter hours (e.g. +5:45 Nepal).
+    return v if _is_int(v) and UTC_OFFSET_MIN <= v <= UTC_OFFSET_MAX and v % 15 == 0 else None
+
 OPTIONAL_FIELDS = (                                  # (payload key, validator → value | None)
     ('f0',         _opt_number(FREQ_MIN, FREQ_MAX)),             # measured fundamental, Hz
     ('genus',      _opt_choice(GENERA, 24)),
@@ -2490,6 +2630,15 @@ OPTIONAL_FIELDS = (                                  # (payload key, validator �
     ('appVersion', lambda v: v if isinstance(v, str) and APP_VERSION_RE.fullmatch(v) else None),
     ('tempC',      _opt_temp),                                   # room temperature, °C (private)
     ('tempSource', _opt_choice({t: t for t in TEMP_SOURCES}, 12)), # manual | climate | default (private)
+    # Statistics context (private; see COUNTRY_RE above).
+    ('country',    _opt_country),                                # from the phone's time zone
+    ('os',         _opt_choice({o: o for o in OS_NAMES}, 12)),
+    ('formFactor', _opt_choice({f: f for f in FORM_FACTORS}, 12)),
+    ('browser',    _opt_choice({b: b for b in BROWSERS}, 12)),
+    ('installed',  lambda v: v if isinstance(v, bool) else None),
+    ('sens',       _opt_int(range(SENS_MIN, SENS_MAX + 1))),
+    ('sampleRate', _opt_int(SAMPLE_RATES)),
+    ('utcOffset',  _opt_offset),
 )
 
 def _find_entry(det_id):
@@ -3062,6 +3211,114 @@ def admin_detections(_s):
     return jsonify({'total_ever': snap['total_detections'], 'total_log': snap['log_size'],
                     'log_cap': DETECTION_LOG_MAX, 'returned': len(rows), 'detections': rows})
 
+# The statistics breakdowns /admin/stats counts, in this order.
+_STATS_FIELDS = ('country', 'countrySource', 'os', 'formFactor', 'browser', 'installed',
+                 'sens', 'sampleRate', 'utcOffset', 'appVersion', 'level', 'range')
+
+def _stats_value(e, k):
+    if k in ('country', 'countrySource'):
+        return _row_country(e)[0 if k == 'country' else 1]
+    if k == 'appVersion':
+        return _public_version(e.get('appVersion'))
+    if k == 'level':
+        return _row_level(e)
+    v = e.get(k)
+    return v if isinstance(v, (str, bool, int)) else None
+
+def _admin_rows(days):
+    """Copies of the stored rows in memory, newest first, within `days` of now
+    by their time (0: all)."""
+    cutoff = time.time() - days * 86400 if days else None
+    with write_lock:
+        rows = [dict(e) for e in reversed(detection_log)]
+    if cutoff is not None:
+        rows = [e for e in rows if (_ts_epoch(e.get('ts')) or 0) >= cutoff]
+    return rows
+
+@app.route('/admin/stats', methods=['GET'])
+@_admin_only
+def admin_stats(_s):
+    """Counts of the stored rows in memory by country, device class,
+    sensitivity, sample rate, UTC offset, app version, level and range;
+    detections per country per month; and the local hour of the finds (from
+    the UTC time and the phone's UTC offset). `days` limits it to the last N
+    days (default all in memory)."""
+    days = _int_arg('days', 0, 0, 36500)
+    rows = _admin_rows(days)
+    by = {k: {} for k in _STATS_FIELDS}
+    months, hours, devices = {}, [0] * 24, {}
+    for e in rows:
+        for k in _STATS_FIELDS:
+            v = _stats_value(e, k)
+            key = 'unknown' if v is None else str(v).lower() if isinstance(v, bool) else str(v)
+            by[k][key] = by[k].get(key, 0) + 1
+        country = _row_country(e)[0] or 'unknown'
+        t = _ts_epoch(e.get('ts'))
+        if t is not None:
+            m = datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m')
+            months.setdefault(country, {})
+            months[country][m] = months[country].get(m, 0) + 1
+            off = e.get('utcOffset')
+            if _is_int(off):
+                hours[int(((t / 60 + off) // 60) % 24)] += 1
+        dev = e.get('device')
+        if isinstance(dev, str):
+            devices.setdefault(country, set()).add(dev)
+    order = lambda d: dict(sorted(d.items(), key=lambda kv: (-kv[1], kv[0])))
+    return jsonify({
+        'rows': len(rows), 'days': days or None, 'log_cap': DETECTION_LOG_MAX,
+        'by': {k: order(v) for k, v in by.items()},
+        'country_month': {c: dict(sorted(v.items())) for c, v in sorted(months.items())},
+        'devices_by_country': order({c: len(v) for c, v in devices.items()}),
+        'local_hour': hours,
+    })
+
+# Columns of /admin/export.csv: the statistics fields of each row, with its
+# time, point and app version in their PUBLIC form (to the hour, the public
+# grid point, major.minor): a downloaded file has no retention, so it must not
+# keep what the server itself deletes after RETENTION_DAYS. Never the device
+# hash, the eventId or the network tag. The country is the server's own,
+# from the stored point.
+_EXPORT_COLS = ('id', 'ts', 'level', 'species', 'genus', 'conf', 'freq', 'f0', 'snr', 'range',
+                'lat', 'lng', 'country', 'countrySource', 'os', 'formFactor', 'browser', 'installed',
+                'sens', 'sampleRate', 'utcOffset', 'tempC', 'tempSource', 'appVersion', 'compacted')
+
+@app.route('/admin/export.csv', methods=['GET'])
+@_admin_only
+def admin_export(_s):
+    """The stored rows in memory as CSV, oldest first, for offline statistics
+    (`days` as /admin/stats), in their public form (_EXPORT_COLS)."""
+    rows = _admin_rows(_int_arg('days', 0, 0, 36500))
+    rows.reverse()
+    out = io.StringIO()
+    out.write(','.join(_EXPORT_COLS) + '\n')
+    for e in rows:
+        country, src = _row_country(e)
+        pt = _public_point(e)
+        pub = {'country': country, 'countrySource': src, 'ts': _public_ts(e.get('ts')),
+               'lat': pt[0] if pt else None, 'lng': pt[1] if pt else None,
+               'appVersion': _public_version(e.get('appVersion'))}
+        vals = []
+        for k in _EXPORT_COLS:
+            v = pub[k] if k in pub else e.get(k)
+            if v is None:
+                vals.append('')
+            elif isinstance(v, bool):
+                vals.append('true' if v else 'false')
+            elif isinstance(v, (int, float)):
+                vals.append(repr(v) if isinstance(v, float) else str(v))
+            else:
+                # Stored strings are bounded and control-free; quote any comma,
+                # quote, or a leading formula character (spreadsheet injection).
+                v = str(v)
+                if v[:1] in ('=', '+', '-', '@'):
+                    v = "'" + v
+                vals.append('"' + v.replace('"', '""') + '"' if any(ch in v for ch in ',"\n\r') else v)
+        out.write(','.join(vals) + '\n')
+    resp = Response(out.getvalue(), mimetype='text/csv')
+    resp.headers['Content-Disposition'] = 'attachment; filename="mosquitonet-detections.csv"'
+    return resp
+
 @app.route('/admin/logs', methods=['GET'])
 @_admin_only
 def admin_logs(_s):
@@ -3276,6 +3533,7 @@ _acquire_single_writer_lock()
 _join_writers()          # before reading the log: waits out a compaction in progress
 load_all()
 _compact_log()          # retention: rows past RETENTION_DAYS lose their device hash and eventId
+_load_country_grid()    # ~30 ms; at boot, so no detection waits for it
 # Started in the process that serves requests. (Under gunicorn do NOT use
 # --preload: the thread would live in the master and die at fork.)
 threading.Thread(target=_flusher, daemon=True, name='flusher').start()

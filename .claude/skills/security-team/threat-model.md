@@ -15,7 +15,10 @@ at `https://uriiger-sketch.github.io/mosquito/` that calls the API
 cross-origin. Every push to `main` runs CI, then `deploy-pages.yml` builds the
 site, pushes it with the server code to the `release` branch (Railway deploys
 it) and to Pages. An operator can open an admin session with the server's
-`ADMIN_PASSWORD`.
+`ADMIN_PASSWORD`. The App Store app (`native/`, Capacitor) is the same built
+site in a native iOS shell, served from the app bundle at
+`capacitor://localhost` with no service worker; it reaches the same API
+cross-origin and shows no admin screens.
 
 ## Assets (what an attacker wants)
 
@@ -57,6 +60,8 @@ it) and to Pages. An operator can open an admin session with the server's
 |---|---|---|
 | Internet → server | `POST /heartbeat`, `/detection`, `/federated/upload`; `GET /log`, `/log.txt`, `/hotspots`, `/health`, `/federated/model`, `/federated/stats`; site files; `OPTIONS` | Per-IP and per-device token buckets, 64 KB body cap, strict validation with bounded strings, control-char stripping, `_q()` log escaping, JSON-only errors, security headers, idempotent eventIds |
 | Browser origin → server writes | All POSTs | Origin allowlist enforced server-side (403), reflected CORS only for first-party |
+| Native shell → server writes | All POSTs from `capacitor://localhost` | Allowed like a first-party origin for writes (`_APP_ORIGINS`), refused for `/admin/*` (403, no CORS): that origin is every Capacitor app's, and a native client can forge `Origin` anyway, so it grants nothing a script outside a browser did not already have; rate limits and validation apply as for any client |
+| Native shell ↔ page | `window.Capacitor` bridge: `Geolocation` (plugin), `KeepAwake` (`CapacitorView.swift`) | The WebView loads only the app bundle (no `server.url`, no navigation allowlist: other hosts open in Safari); the page's CSP `<meta>` applies there too; the bridge exposes only the two plugins plus Capacitor's built-ins; no secrets in the bundle |
 | Admin | `POST /admin/login`, `/admin/logout`; `GET /admin/*` | Off unless `ADMIN_PASSWORD`; constant-time compare; non-scaled login throttles; bearer token (hash stored), expiry, cap; first-party CORS only; SW never caches `/admin/`; `[Admin]` audit lines |
 | Server → public | `/log`, `/log.txt`, `/hotspots`, stats | Allowlisted fields, secret per-device offset + rounding, keyed pseudonyms (per row for presence rows, per UTC day for species rows), time to the UTC hour, `appVersion` major.minor, rows released by the hour (one public watermark for all outputs and the public counts, `PUBLIC_TIME_STEP`); public ids shuffled within each release (rank of a keyed HMAC of the row id: a full-key pseudorandom permutation, not a small-domain cipher); nothing public moves on a held detection: `/health` and `/federated/stats` count as of the watermark, the model and its counters change by the hour, and the eventId count, last state save, free disk and the counters an accepted row or a model round moves (`dropped_fields`, `presence_unmapped`, `clipped_updates`) are admin-only (`/admin/server`); `detection_id` is `null` until release; ~5 km hotspot cells |
 | Server → public: presence squares (3.3) | `/hotspots` `presence`, and the point of presence rows in `/log`/`/log.txt` | The row's public point (no more precise than `/log`); a square is published only while `PRESENCE_MIN_INSTALLS` (3) installs **and** 3 networks (keyed tag of the /24, IPv6 /48, from the rate limiter's address; private, pruned after `RETENTION_DAYS`; no readable address = no network) were heard there within `PRESENCE_WINDOW_DAYS` (30); a row shows the point only if its square was public at its release, recorded in the log (`{"op":"rel"}`) so restarts, rebuilds and compaction never reveal it later; at most `PRESENCE_PUBLIC_MAX` (2000) squares, those public longest, listed in key order (a later flood cannot push them off the map, nor does the order say which square was heard last); per-address budget for new squares (`ip:pcell`, IPv6 per /48: over it a row is stored and counted, not mapped); eviction prefers non-public squares; the client draws at most 2000 |
@@ -81,8 +86,18 @@ it) and to Pages. An operator can open an admin session with the server's
   point instead (a shift of at most one cell, accepted).
 - The private JSONL keeps the stable device hash, eventIds, exact times and
   client-offset points for `RETENTION_DAYS` (30); older rows keep only their
-  public form plus acoustic fields and `tempC`/`tempSource` (no device hash).
+  public form plus acoustic fields, `tempC`/`tempSource` and the coarse
+  statistics context `country`/`countrySource`/`os`/`formFactor` (`utcOffset`
+  only on a row without a point; no device hash).
   Insider/backup exposure only; backups taken earlier keep the full rows.
+- Statistics context (app 3.8): closed-set private fields per row (country,
+  os, formFactor, browser, installed, sens, sampleRate, utcOffset), never
+  public; `/admin/stats` (aggregates) and `/admin/export.csv` (public time,
+  point and version only, no hash/eid/net) are admin-only. A presence row may
+  go without a point, with the time-zone country, when location is off and
+  there is no fix at all (`countryOnly`): never mappable, so square counts and
+  the k-threshold are unchanged. Accepted: a `utcOffset` on such a row narrows
+  a multi-zone country to a region, for the operator only.
 - A public row still dates a detection to its UTC hour at a ~5 km point that
   at least 3 installs on 3 networks were heard at; nights an install did not
   listen are not attributable to it at a busy point. `active_now` (heartbeat
@@ -129,6 +144,13 @@ it) and to Pages. An operator can open an admin session with the server's
   storage sessions; the server's public offset hides it from public outputs.
 - The Pages copy's `script-src 'self'` is the whole `uriiger-sketch.github.io`
   origin: every Pages site of that account. Keep third-party code off them.
+- The App Store app is updated only through App Review: a fix to the page
+  reaches it days after the web. Its npm packages (`native/package.json`,
+  exact versions, lockfile, installed with `--ignore-scripts` in CI) and the
+  Swift packages they pull at build time (Capacitor, `ion-ios-geolocation`)
+  are compiled into the app: review them on every bump. Signing keys and the
+  App Store Connect login live with the account holder, never in this
+  repository or its CI.
 - `/federated/upload` is sent as `application/json` (a CORS preflight), unlike
   the other writes; it is not on the no-lost-detections path.
 - Releases up to v3.1.11 shipped an unsalted SHA-256 of the old in-page

@@ -83,7 +83,7 @@ default (a typo never stops the server from booting).
 |---|---|---|
 | `DATA_DIR` | `/tmp` (`/data` in Docker) | Where `detections.jsonl` and `mosquitonet_state.json` live. **Must be a persistent volume.** |
 | `PORT` | `5001` standalone, `8080` Docker | Listen port (gunicorn binds `0.0.0.0:$PORT`). |
-| `ALLOWED_ORIGINS` | — | Comma-separated **extra** origins allowed to POST (e.g. `https://my-fork.netlify.app`). The GitHub Pages app (`https://uriiger-sketch.github.io`), `https://mosquito.charity` and its subdomains, and `localhost`/`127.0.0.1` on any port are always allowed. `ALLOWED_ORIGIN` (older name) is read too. |
+| `ALLOWED_ORIGINS` | — | Comma-separated **extra** origins allowed to POST (e.g. `https://my-fork.netlify.app`). The GitHub Pages app (`https://uriiger-sketch.github.io`), `https://mosquito.charity` and its subdomains, and `localhost`/`127.0.0.1` on any port are always allowed; so is the App Store app's WebView (`capacitor://localhost`), for writes only — never for `/admin/*`. `ALLOWED_ORIGIN` (older name) is read too. |
 | `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of gunicorn whose `X-Forwarded-For` is trusted for per-IP rate limits. `1` for Railway / Render / Fly / nginx / Caddy, `2` for Cloudflare → Railway, **`0` if gunicorn is exposed directly** (otherwise clients can spoof their IP). |
 | `RATE_LIMIT_SCALE` | `1` | Multiplies every rate limit below. `0` disables rate limiting. |
 | `DETECTION_LOG_MAX` | `20000` | Detections kept in RAM for `/log`. Also the most rows waiting for release at once (`PUBLIC_TIME_STEP`): past it the oldest are released early, so a flood cannot grow memory; at boot, waiting rows the in-memory log no longer holds are released (counted, never with a point), not held. |
@@ -243,8 +243,24 @@ a **Server** tab appears with health, the most recent ~1000 server log records
 of this process (the hosting platform keeps the full log), the stored detection
 records (private device hash and stored coordinates, as the phone sent them:
 snapped to its ~2 km grid and moved by its secret offset of up to ~1.5 km —
-never a raw GPS fix), the files in `DATA_DIR` (names and sizes only, never
+never a raw GPS fix — with their country, device class and sensitivity),
+**Statistics** (`GET /admin/stats`: counts by country, country source,
+OS, form factor, browser, installed, sensitivity, sample rate, UTC offset, app
+version, level and range; detections per country per month; phones per
+country; the local hour of the finds; over all rows in memory or the last 7 /
+30 days) with an **Export CSV** button (`GET /admin/export.csv`: every row in
+memory, oldest first, with its statistics fields and its time, point and
+version in their public form — never the device hash, eventId or network
+tag), the files in `DATA_DIR` (names and sizes only, never
 contents) and the configuration.
+
+The country of a located row comes from the server's own lookup at the point
+the phone shared (`server_data/country-grid.json.gz`, a 0.05° grid built from
+Natural Earth by `tools/build_country_grid.py`; the Docker image copies
+`server_data/`, and the site build leaves it out). Rows stored before app 3.8
+get theirs from the same lookup when the statistics are read. The file can be
+moved with `COUNTRY_GRID_FILE`; without it the server logs a warning and uses
+the phone's time-zone country only.
 
 There is deliberately **no list of connected or listening devices**: the
 "N listening" pill is a count for everyone, admin included. For that count the

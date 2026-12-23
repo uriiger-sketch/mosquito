@@ -8,6 +8,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+// The private statistics context every report carries (FederatedLearningClient.statsContext).
+const STATS_CONTEXT = ['country', 'os', 'formFactor', 'browser', 'installed', 'sens', 'sampleRate', 'utcOffset'];
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const src = html.match(/^class FederatedLearningClient \{[\s\S]*?\n\}\n/m);
@@ -217,7 +219,8 @@ test('a genus-, presence- or unlabelled find is queued as a presence row with no
     const p = JSON.parse(JSON.stringify(fc._loadQueue().pop()));
     assert.equal(p.level, 'presence', String(taxonLevel));
     for (const k of TAXON) assert.ok(!(k in p), `${taxonLevel}: a presence row carries no "${k}"`);
-    assert.deepEqual(Object.keys(p).sort(), ['appVersion', 'confidence', 'deviceId', 'eventId', 'f0', 'frequency', 'lat', 'level',
+    // (The private statistics context, tests/stats-context.test.js, aside.)
+    assert.deepEqual(Object.keys(p).filter(k => !STATS_CONTEXT.includes(k)).sort(), ['appVersion', 'confidence', 'deviceId', 'eventId', 'f0', 'frequency', 'lat', 'level',
                                              'lng', 'range', 'snr', 'tempC', 'tempSource', 'ts'], String(taxonLevel));
     assert.deepEqual([p.confidence, p.frequency, p.f0, p.snr, p.range, p.tempC, p.tempSource], [0.9, 455, 455, 12.3, 'far', 22.5, 'manual']);
     // From the shared point, like any row; queued, so the grid cell moved with it.

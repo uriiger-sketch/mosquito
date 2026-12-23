@@ -116,6 +116,9 @@ const climate = C.ClimateNormals.fromJSON(JSON.parse(fs.readFileSync(path.join(R
 const BKK = [13.75, 100.5];
 const SECRET = { dLat: 0.004, dLng: -0.006 };
 const TAXON = ['species', 'speciesName', 'name', 'disease', 'risk', 'asymptomatic', 'genus', 'posterior'];
+// The private statistics context (FederatedLearningClient.statsContext;
+// tests/stats-context.test.js): never published, the operator's only.
+const STATS_CONTEXT = ['country', 'os', 'formFactor', 'browser', 'installed', 'sens', 'sampleRate', 'utcOffset'];
 const PRESENCE_KEYS = ['appVersion', 'confidence', 'deviceId', 'eventId', 'f0', 'frequency', 'lat', 'level', 'lng', 'range', 'snr',
                        'tempC', 'tempSource', 'ts'];
 // A row without what differs between two reports of the same find anyway —
@@ -124,7 +127,7 @@ const PRESENCE_KEYS = ['appVersion', 'confidence', 'deviceId', 'eventId', 'f0', 
 // the private room temperature. The point is part of it: no per-report jitter
 // since 3.3.x, so two installs at one shared point send the same coordinates.
 const publicPart = (p) => JSON.stringify(Object.fromEntries(Object.entries(p)
-  .filter(([k]) => !['eventId', 'ts', 'deviceId', 'tempC', 'tempSource'].includes(k)).sort()));
+  .filter(([k]) => !['eventId', 'ts', 'deviceId', 'tempC', 'tempSource', ...STATS_CONTEXT].includes(k)).sort()));
 
 // A page-like vm: wipeable localStorage (optionally throwing), stub DOM, a
 // recording fetch (the federated upload) and XMLHttpRequest (the row upload).
@@ -229,7 +232,7 @@ test('(a, c) a listening session sends the same rows — whether, how many, ever
     for (const p of r) {
       assert.equal(p.level, 'presence');
       for (const k of TAXON) assert.ok(!(k in p), `a presence row carries no "${k}"`);
-      assert.deepEqual(Object.keys(p).sort(), PRESENCE_KEYS);
+      assert.deepEqual(Object.keys(p).filter(k => !STATS_CONTEXT.includes(k)).sort(), PRESENCE_KEYS);
       assert.ok(p.confidence >= 0.7, `confident only: ${p.confidence}`);
       assert.equal(p.tempSource, source);
     }

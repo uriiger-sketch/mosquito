@@ -230,8 +230,10 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   level of its **public** identification (docs/CATALOGUE.md §6): a **presence
   row** — "a mosquito was heard here", with no species, name, disease, risk,
   genus or probabilities — unless that identification names a species, which
-  this version never does. A presence row is sent only with a shared location,
-  at most one per minute per device. Both kinds carry the confidence, wingbeat
+  this version never does. A presence row is sent with a shared location, at
+  most one per minute per device — or, when location is off (refused or not
+  available) and the phone has no fix at all, with only the country of its
+  time zone and no point (app 3.8+). Both kinds carry the confidence, wingbeat
   frequency, signal-to-noise ratio, near/far estimate, app version and a
   location **snapped to a
   fixed ~2 km grid and moved by a secret per-device offset of up to ~1.5 km**
@@ -289,6 +291,27 @@ the HumBug group pointed out is optimistic; the old figures are kept in
   - what remains: a species row's probabilities can reveal which 0.5°
     climate cell the already-offset shared point lies in, about what the public coarse location
     shows anyway. See `docs/TEMPERATURE.md` §6.
+- **Statistics context** (app 3.8+), private like the room temperature: each
+  uploaded detection also carries the country of the phone's time zone, the
+  device class (OS family, phone / tablet / desktop, browser family, installed
+  or not — never a model or version), the sensitivity level, the audio sample
+  rate and the UTC offset (for the local hour of the find). Each is a closed
+  set; anything else is dropped. A row with a shared point carries no
+  time-zone country: the server looks the country up at the point itself
+  (`server_data/country-grid.json.gz`, Natural Earth, built by
+  `tools/build_country_grid.py`); the time-zone country is sent, and used,
+  only on a row without one. None of it is published: the
+  operator sees it in the admin view, in per-country / per-device counts
+  (`/admin/stats`) and in a CSV export (`/admin/export.csv`: no device hash
+  or eventId, and each row's time, point and version only in their public
+  form, since a downloaded file has no retention). After `RETENTION_DAYS` a
+  row keeps only its country, OS and form factor (and its UTC offset if it
+  has no point): the rest would fingerprint an install at its public point
+  and link its rows again once the hash is gone.
+- **Sharing can be switched off** (Settings → Share detections, app 3.10+; on
+  by default, after the introduction has said what is shared). Off, no
+  detection is reported or kept in the queue for later, no model update is
+  sent, and the heartbeat carries neither the device ID nor the session.
 - While the app is open it sends a heartbeat (no location: just that it is open).
   Small noise-added updates to the detector's model are shared only after
   training on a find whose genus or species the app names; this version names
@@ -323,6 +346,23 @@ December 2026 it holds 1,404 records:
   datasets are listed in the file with DOI and licence, and the map shows the
   dataset and licence in every popup.
 
+**A vector only where the disease is transmitted** (version 3.9.0). Being
+present is not the same as spreading a disease: *Ae. albopictus* lives across
+most of Europe, but dengue has appeared there only in isolated clusters. Each
+record carries its country (`cc`) and, where the disease its species carries
+is endemic or caught locally in most seasons of 2015–2025, that disease (`tx`:
+malaria, dengue or West Nile fever; `focal` where transmission covers only
+parts of the country). The areas are a curated, cited, deliberately
+conservative table in `tools/transmission.py` (WHO World Malaria Report, WHO
+and PAHO dengue surveillance, ECDC, CDC ArboNET), drawn as whole countries or
+as boxes around the affected region; isolated outbreaks and malaria-free
+certified countries are not listed, and species without proven field
+transmission (*Ae. japonicus*, *Ae. vexans*, *Mansonia*, nuisance species)
+are never marked. The map draws only marked records as vectors (327 of
+1,404); the others appear as hollow grey rings only when the user switches
+them on in the legend. `python3 tools/build_map_data.py --annotate` re-marks
+the file after the table changes, without fetching anything.
+
 Only records under **CC0 and CC BY 4.0** are included. Records under CC BY-NC
 (most of iNaturalist and several national surveillance programmes) would add
 about 1,390 squares and 48 countries, mostly in the Americas, Asia and
@@ -354,8 +394,14 @@ tests/                   unit/contract tests, tests/server (pytest), tests/e2e (
 docs/EVALUATION.md       evaluation method and results
 docs/TEMPERATURE.md      room-temperature conditioning: model, climate data + licence, privacy
 tools/build_climate_data.py  rebuilds assets/climate-normals.json from the NOAA source
+server_data/country-grid.json.gz  the server's country lookup (Natural Earth, public domain)
+tools/build_country_grid.py  rebuilds it; tools/build_tz_country.py: the app's time zone → country table
 docs/REAL_DATA.md        real recordings: sources, held-out results, findings
 tools/real/              real-data fetch, tuning, training and held-out evaluators
+native/                  App Store wrapper: the built site in a native iOS shell (Capacitor project + Xcode project)
+appstore/                App Store launch checklist, listing text, App Privacy answers, review notes, screenshots
+tools/build-native.sh    builds the site into native/www and syncs the Xcode project
+privacy.html, support.html  the privacy policy and support pages the store listing links to
 DEPLOY.md                backend and Pages deployment guide
 OUTREACH.md              launch and outreach copy
 ```
@@ -376,6 +422,28 @@ pip install -r requirements.txt -r requirements-dev.txt && pytest   # server sui
 CI (`.github/workflows/ci.yml`) runs all of the above plus a Docker smoke
 test; the GitHub Pages deploy only publishes after CI passes, and publishes
 only the static site.
+
+## App Store build (iOS)
+
+The App Store app is the same site inside a native shell: `native/` is a
+[Capacitor](https://capacitorjs.com) project whose iOS app serves the build of
+`tools/build-site.sh` from its own bundle (`capacitor://localhost`) — no remote
+code, no service worker. Inside it (`NativeApp` in `index.html`) the page takes
+its position from the shell's location plugin, so iOS asks once and in the
+app's name; the shell keeps the screen on for station mode; and the install
+instructions, other platforms' steps and the operator console are not shown.
+The backend accepts that origin for writes, never for `/admin/*`.
+
+```bash
+npm ci && (cd native && npm ci)    # Node 24+ for the Capacitor CLI
+BUILD=1 tools/build-native.sh      # site → native/www → Xcode project; version X.Y.<BUILD>
+open native/ios/App/App.xcodeproj  # on a Mac: sign, run on a device, archive, upload
+```
+
+`.github/workflows/ios.yml` compiles it for the simulator, unsigned, on every
+change to the wrapper. Everything else — what is done, what only the account
+holder can do, the listing text, the App Privacy answers and the notes for App
+Review — is in [`appstore/README.md`](appstore/README.md).
 
 ## Deployment
 

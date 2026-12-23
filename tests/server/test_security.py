@@ -25,6 +25,7 @@ def test_reads_are_public(client, path):
     FIRST_PARTY, 'https://mosquito.charity', 'https://app.mosquito.charity',
     'http://localhost:8080', 'http://127.0.0.1:5500', 'http://localhost', 'https://localhost:3000',
     'http://[::1]:8080', 'HTTPS://URIIGER-SKETCH.GITHUB.IO',
+    'capacitor://localhost',                                    # the App Store build's WebView
 ])
 def test_first_party_writes_allowed_and_reflected(client, origin):
     r = post(client, '/detection', detection(), origin=origin)
@@ -37,6 +38,8 @@ def test_first_party_writes_allowed_and_reflected(client, origin):
     'https://evil.example', 'null', 'https://uriiger-sketch.github.io.evil.example',
     'https://evilmosquito.charity', 'http://uriiger-sketch.github.io',            # http, not https
     'https://other-user.github.io', 'http://localhost.evil.example', '',
+    'capacitor://evil.example', 'capacitor://localhost.evil.example', 'capacitor://localhost:8080',
+    'ionic://localhost',
 ])
 def test_foreign_origin_writes_rejected(client, srv, origin):
     r = post(client, '/detection', detection(), origin=origin)

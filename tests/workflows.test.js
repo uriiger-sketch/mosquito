@@ -77,10 +77,27 @@ test('every job runs on a named runner image, never a floating -latest label', (
     for (const [name, body] of Object.entries(jobs(read(f)))) {
       if (/^\s+uses:\s*\.\//m.test(body)) continue;          // reusable workflow: its own jobs are checked
       const m = body.match(/^\s+runs-on:\s*(\S+)\s*$/m);
-      if (!m || !/^ubuntu-\d{2}\.\d{2}$/.test(m[1])) loose.push(`${f}: ${name}: ${m ? m[1] : '(none)'}`);
+      if (!m || !/^(ubuntu-\d{2}\.\d{2}|macos-\d{2})$/.test(m[1])) loose.push(`${f}: ${name}: ${m ? m[1] : '(none)'}`);
     }
   }
   assert.deepEqual(loose, [], 'pin runs-on to a versioned image such as ubuntu-24.04');
+});
+
+// The iOS wrapper is compiled on a Mac, unsigned: read-only token, no secrets,
+// no install scripts from the wrapper's npm packages, and never part of the
+// website's deploy gate (a macOS runner must not hold up or fail a deploy).
+test('the iOS build holds no credentials and gates no deploy', () => {
+  const src = read('ios.yml');
+  assert.match(src, /^permissions:\n {2}contents: read$/m);
+  assert.doesNotMatch(src, /secrets\./);
+  assert.doesNotMatch(src, /:\s*write\b/);
+  const checkouts = src.match(/uses: actions\/checkout@\S+[^\n]*\n(?:\s+with:\n(?:\s{8,}.*\n)*)?/g) || [];
+  assert.equal(checkouts.length, 1);
+  assert.match(checkouts[0], /persist-credentials: false/);
+  for (const [, cmd] of src.matchAll(/^\s+(npm (?:ci|install)[^\n]*)$/gm)) assert.match(cmd, /--ignore-scripts/, cmd);
+  assert.match(src, /CODE_SIGNING_ALLOWED=NO/);
+  assert.doesNotMatch(src, /workflow_call/);
+  for (const f of ['ci.yml', 'deploy-pages.yml']) assert.doesNotMatch(read(f), /ios\.yml|macos-/, f);
 });
 
 // ci.yml's release dry run rehearses the deploy's artifact hand-off; it proves

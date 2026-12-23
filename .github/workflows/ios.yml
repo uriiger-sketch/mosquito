@@ -1,0 +1,82 @@
+name: iOS wrapper
+
+# The App Store build (native/, Capacitor): the web app inside a native iOS
+# shell. This compiles it for the simulator, unsigned, on a Mac — the only
+# check of the Xcode project, the Swift in it and the plugin packages that can
+# run without Apple credentials — and runs tools/build-native.sh there, where
+# the real build is made (macOS sed, tar and bash are not the Linux ones).
+# Signing, archiving and the upload to App Store Connect are done by hand in
+# Xcode (appstore/README.md): no certificate or API key lives in this repository.
+#
+# Its own workflow, not a job of ci.yml: the website's deploy must not wait for,
+# or fail with, a macOS runner. Runs only when the wrapper or the build changes.
+on:
+  push:
+    paths:
+      - 'native/**'
+      - 'tools/build-native.sh'
+      - 'tools/build-site.sh'
+      - 'tools/minify-site.js'
+      - 'tools/csp-meta.js'
+      - 'tools/stamp-version.js'
+      - 'package-lock.json'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'native/**'
+      - 'tools/build-native.sh'
+      - 'tools/build-site.sh'
+      - 'tools/minify-site.js'
+      - 'tools/csp-meta.js'
+      - 'tools/stamp-version.js'
+      - 'package-lock.json'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile for the iOS simulator (unsigned)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install the minifiers and the wrapper's packages (no install scripts)
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix native
+      - name: Build the web app into the wrapper and sync the Xcode project
+        run: tools/build-native.sh
+      - name: The build must not change what is committed
+        run: git diff --exit-code -- native
+      - name: Compile (Release, simulator, no signing)
+        run: |
+          xcodebuild -version
+          xcodebuild build \
+            -project native/ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: The app carries its permission texts, privacy manifest and the web app
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          test -f "$APP/public/index.html"
+          test ! -e "$APP/public/sw.js"
+          /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :NSLocationWhenInUseUsageDescription' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"

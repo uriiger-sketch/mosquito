@@ -35,7 +35,7 @@ def beat(c, device, listening):
     return post(c, '/heartbeat', {'deviceId': device, 'listening': listening, 'sess': 1761650000000})
 
 
-ADMIN_GETS = ['/admin/detections', '/admin/logs', '/admin/server']
+ADMIN_GETS = ['/admin/detections', '/admin/logs', '/admin/server', '/admin/stats', '/admin/export.csv']
 
 
 # ── Off by default ────────────────────────────────────────────────────────────
@@ -104,6 +104,22 @@ def test_login_from_a_foreign_origin_is_rejected(ac, admin_srv):
     r = login(ac, origin='https://evil.example')
     assert r.status_code == 403
     assert not admin_srv._admin_sessions
+
+
+# The App Store build's WebView origin may write detections, but it is the
+# origin of every Capacitor app on a phone: the admin API stays closed to it.
+def test_the_native_app_origin_cannot_use_the_admin_api(ac, admin_srv):
+    app_origin = 'capacitor://localhost'
+    r = login(ac, origin=app_origin)
+    assert r.status_code == 403 and 'Access-Control-Allow-Origin' not in r.headers
+    assert not admin_srv._admin_sessions
+    auth = {'Authorization': 'Bearer ' + login(ac).get_json()['token']}
+    r = ac.get('/admin/server', headers={**auth, 'Origin': app_origin})
+    assert r.status_code == 403 and 'Access-Control-Allow-Origin' not in r.headers
+    r = ac.open('/admin/server', method='OPTIONS', headers={
+        'Origin': app_origin, 'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization'})
+    assert 'Access-Control-Allow-Origin' not in r.headers
 
 
 # ── Sessions ──────────────────────────────────────────────────────────────────

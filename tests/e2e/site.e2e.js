@@ -165,13 +165,26 @@ test('built site served by the backend: CSP-clean, same-origin API, detection, s
     await until(() => page.evaluate(() => /\[Admin\] login from/.test(document.querySelector('#adm-log').textContent)),
                 10000, 'the server log in the Server tab');
     assert.match(await page.textContent('#adm-health'), /Status\s*ok/);
-    assert.match(await page.textContent('#adm-files'), /mosquitonet_state\.json/);
+    // The state file is written by the server's background flusher, up to
+    // FLUSH_INTERVAL (5 s) after the first change: a fast run opens this view
+    // before it exists, so ask again (Refresh) until it is listed.
+    await until(async () => {
+      if (/mosquitonet_state\.json/.test(await page.textContent('#adm-files'))) return true;
+      await page.click('#adm-refresh');
+      return false;
+    }, 15000, 'the state file in the Server tab\'s file list');
+    // The private statistics: the find heard above, with its device class.
+    await until(() => page.evaluate(() => /Detections\s*[1-9]/.test(document.querySelector('#adm-stats').textContent)),
+                10000, 'the statistics card');
+    assert.match(await page.textContent('#adm-stats'), /System\s*\S/);
+    assert.match(await page.textContent('#adm-det'), /Country/);
 
     await page.click('#adm-logout');
     await page.waitForSelector('#tab-server[hidden]', { state: 'attached' });
     assert.equal(await page.evaluate(() => document.querySelector('#about-advanced').open), false, 'Advanced locked again');
     assert.equal(await page.evaluate(() => document.querySelector('#adm-log').innerHTML +
-                                           document.querySelector('#adm-det').innerHTML), '', 'admin views wiped');
+                                           document.querySelector('#adm-det').innerHTML +
+                                           document.querySelector('#adm-stats').innerHTML), '', 'admin views wiped');
 
     assert.deepEqual(await page.evaluate(() => window.__csp), [], 'Content-Security-Policy violations');
     assert.deepEqual(errors, [], 'errors in the page');

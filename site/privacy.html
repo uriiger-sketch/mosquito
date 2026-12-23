@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1114">
+  <meta name="color-scheme" content="dark">
+  <title>Privacy policy — MosquitoNet</title>
+  <meta name="description" content="What MosquitoNet does with sound, location and detections: nothing is recorded, a detection is shared pseudonymously and coarsely, and you can switch sharing off.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; }
+    html { background: #0a1114; color: #e6eef0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; padding: calc(env(safe-area-inset-top, 0px) + 24px) calc(env(safe-area-inset-right, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 48px) calc(env(safe-area-inset-left, 0px) + 20px); }
+    main { max-width: 44rem; margin: 0 auto; }
+    a { color: #00e8c0; text-underline-offset: 0.18em; }
+    .back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+    h1 { font-size: 1.75rem; line-height: 1.2; margin: 0.5rem 0 0.25rem; }
+    h2 { font-size: 1.125rem; margin: 2rem 0 0.5rem; }
+    p, li { color: #c3d0d4; }
+    li { margin: 0.4rem 0; }
+    strong { color: #e6eef0; }
+    .meta { color: #8b9a9f; font-size: 0.875rem; margin: 0 0 1.5rem; }
+    .note { border: 1px solid #22323a; border-radius: 12px; padding: 0.75rem 1rem; background: #0f191d; }
+  </style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← MosquitoNet</a>
+  <h1>Privacy policy</h1>
+  <p class="meta">MosquitoNet — the app, on the web at mosquito.charity and from the App Store. Last updated 21 December 2026.</p>
+
+  <p class="note"><strong>In short:</strong> the microphone is analysed on your device and the sound is thrown away at once — it is never recorded, stored or sent. When the app is confident it heard a mosquito, it shares “a mosquito was heard here” under a pseudonym, with a location that is rounded and shifted before it leaves your device. There are no accounts, no advertising, no analytics or tracking libraries, and you can switch sharing off in Settings.</p>
+
+  <h2>What stays on your device</h2>
+  <ul>
+    <li><strong>Sound.</strong> Audio from the microphone is analysed in real time, on the device, to find the wingbeat tone of a mosquito, and is discarded immediately. No audio is recorded, stored or transmitted, in any form.</li>
+    <li><strong>Your exact position.</strong> If you allow location, the exact position is used on the device only: to pick the mosquito species of your region and to centre the map. It never leaves the device.</li>
+    <li><strong>Your history and settings.</strong> The list of your detections and your settings are kept in the app’s own storage on your device. Deleting the app (or the site’s data in a browser) deletes them.</li>
+  </ul>
+
+  <h2>What is shared when the app hears a mosquito</h2>
+  <p>A detection is shared only when the app is at least 70% confident, and at most once a minute. A shared detection contains:</p>
+  <ul>
+    <li>that a mosquito was heard, with its wingbeat frequency, the confidence, the signal strength, a near/far estimate and the time;</li>
+    <li>a <strong>coarse location</strong>: your position rounded to a grid of about 2&nbsp;km and then moved by a fixed, secret offset of up to about 1.5&nbsp;km, both on your device. If location is off, no position is shared at all — only the country of your device’s time zone;</li>
+    <li>a <strong>random device ID</strong> created by the app. The server keeps it only as a hash. It is not your name, e-mail address, phone number, advertising identifier or any identifier of the device itself;</li>
+    <li>for the operator’s statistics: the country, the kind of device (operating system; phone, tablet or computer; browser family; installed or not — never the model or the system version), your sensitivity setting, the microphone’s sample rate, your time zone’s UTC offset, the room temperature the app assumed (to 0.5&nbsp;°C) and the app version.</li>
+  </ul>
+  <p>While the app is open it also sends a small “heartbeat” every few seconds, with the random device ID and no location, so the service can count how many devices are listening.</p>
+  <p>Like any internet service, the servers see the IP address a request comes from. MosquitoNet stores no IP address with a detection: it keeps a keyed tag of the network, which cannot be turned back into the address, and uses it only to count how many different networks heard mosquitoes in one place. The hosting provider may keep ordinary access logs for a short time.</p>
+
+  <h2>What is published</h2>
+  <ul>
+    <li>The public map and the public log show a detection only after the hour it arrived in has ended, with its time to the hour, a pseudonym of its own (not one per device), and its location shifted a second time and rounded to a square of about 5&nbsp;km.</li>
+    <li>A square appears on the map only while at least 3 devices on 3 different networks have heard mosquitoes there within 30 days.</li>
+    <li>The statistics fields listed above, the room temperature, the device ID hash and the network tag are never published. Only the service’s operator can see them.</li>
+  </ul>
+
+  <h2>How long it is kept</h2>
+  <p>After 30 days a stored detection keeps no device ID hash and no network tag, its time only to the hour and its location only as published. Of the statistics fields, only the country, the operating system and the kind of device are kept after that. What remains is no longer connected to a device.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li><strong>Sharing:</strong> Settings → “Share detections” switches all sharing off. Nothing about your detections or your device is then sent, detections waiting to be sent are deleted, and the heartbeat carries no device ID. Listening and your history work the same.</li>
+    <li><strong>Location</strong> is optional and can be refused or withdrawn at any time in your device’s settings. Detection works without it.</li>
+    <li><strong>The microphone</strong> is needed to listen. You can withdraw it at any time in your device’s settings; the app then cannot listen.</li>
+    <li><strong>Starting over:</strong> deleting the app (or the site’s data in a browser) deletes the random device ID with everything else on the device. A new installation gets a new one.</li>
+  </ul>
+  <p>MosquitoNet has no accounts and never learns who you are, so it cannot look up “your” detections by name or e-mail address. The link between a detection and a device ends by itself after 30 days, as described above.</p>
+
+  <h2>Others involved</h2>
+  <ul>
+    <li><strong>Hosting.</strong> The service runs on rented servers (Railway) and the web app is also served from GitHub Pages. They process requests on MosquitoNet’s behalf.</li>
+    <li><strong>Map background.</strong> The map’s background images are loaded from the OpenStreetMap Foundation’s tile servers when you open the map, so those servers see your IP address and which map squares you look at. See the <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap Foundation privacy policy</a>.</li>
+    <li>Nothing is sold, and nothing is given to advertisers or data brokers. MosquitoNet contains no advertising and no third-party analytics or tracking code, and does not track you across other apps or websites.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>MosquitoNet is not directed at children and collects no names, contact details or other information that identifies a person, from anyone.</p>
+
+  <h2>Not a medical device</h2>
+  <p>MosquitoNet is an awareness tool. It does not diagnose, prevent or treat any disease, and hearing nothing does not mean there is no mosquito. Sound alone cannot tell the species.</p>
+
+  <h2>Changes and contact</h2>
+  <p>If this policy changes, the new version is published here with its date, and changes to what is shared are also described in the app (About → Privacy). Questions and requests: <a href="support.html">Support</a>.</p>
+</main>
+</body>
+</html>
